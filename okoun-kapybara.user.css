@@ -1,7 +1,7 @@
 /* ==UserStyle==
 @name         Okoun · Hlubina (kapybara)
 @namespace    github.com/trendspotter/okoun-cz
-@version      1.9.0
+@version      1.9.1
 @description  Výrazný vzhled pro kapybara.okoun.cz – svislý panel, dlaždice, plovoucí okna. Aktualizuje se sám.
 @author       trendspotter
 @homepageURL  https://github.com/trendspotter/okoun-cz
@@ -12,7 +12,7 @@
 @-moz-document domain("kapybara.okoun.cz") {
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.9
+   verze 1.9.1
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -3015,11 +3015,23 @@ html[data-ui-mode="standard"] .welcome-section img[alt="okoun-ikona"] {
 
 /* Nápověda po najetí (jen počítač) – společný vzhled */
 @media (hover: hover) and (pointer: fine) {
-  html[data-ui-mode="standard"] :is(article.post .🐟-reply-action, article.post .thread-link, .🐟-view-toggle__option)::after {
+  /* :not(#hbx-nic): Okoun 12/2026 kreslí přes ::after aktivní volby přepínače
+     vlastní čáru – bez toho se míchala s nápovědou (čára přes ikonu). */
+  html[data-ui-mode="standard"]:not(#hbx-nic) :is(article.post .🐟-reply-action, article.post .thread-link, .🐟-view-toggle__option)::after {
     content: var(--hb-tip);
     position: absolute;
+    top: auto;
+    right: auto;
     left: 50%;
     bottom: calc(100% + 6px);
+    width: auto;
+    height: auto;
+    min-width: 0;
+    margin: 0;
+    border: 0;
+    transform: none;
+    scale: none;
+    box-shadow: none;
     translate: -50% 0;
     padding: 2px 8px;
     border-radius: 6px;
@@ -3032,7 +3044,7 @@ html[data-ui-mode="standard"] .welcome-section img[alt="okoun-ikona"] {
     transition: opacity .12s var(--hb-ease) .25s;
     z-index: 5;
   }
-  html[data-ui-mode="standard"] :is(article.post .🐟-reply-action, article.post .thread-link, .🐟-view-toggle__option):is(:hover, :focus-visible)::after { opacity: 1; }
+  html[data-ui-mode="standard"]:not(#hbx-nic) :is(article.post .🐟-reply-action, article.post .thread-link, .🐟-view-toggle__option):is(:hover, :focus-visible)::after { opacity: 1; }
 }
 
 /* „Reakce na“ → ↳ ; z čipu odpovědi zmizí i přesné datum (jen jméno) */
@@ -4121,7 +4133,7 @@ html[data-ui-mode="standard"] .avatar > img {
   html[data-ui-mode="standard"] .board-toolbar .🐟-view-toggle { flex-direction: column; padding: 3px; gap: 3px; border-radius: 14px; }
   html[data-ui-mode="standard"] .board-toolbar .🐟-view-toggle__option { min-width: 34px; min-height: 34px; border-radius: 11px; }
   /* nápovědy v pruhu vyjíždějí doprava, ne nahoru */
-  html[data-ui-mode="standard"] .board-toolbar :is(.🐟-view-toggle__option, .entry-prispet)::after {
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar :is(.🐟-view-toggle__option, .entry-prispet)::after {
     left: calc(100% + 10px);
     bottom: auto;
     top: 50%;
