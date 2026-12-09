@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.8
+   verze 1.8.1
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -5668,7 +5668,13 @@ html[data-ui-mode="standard"] .hbx-cas {
 @media not ((width >= 1200px) and (hover: hover) and (pointer: fine)) {
   html[data-ui-mode="standard"] .hbx-cas { left: 12px; right: 12px; top: auto; bottom: 84px; width: auto; }
 }
-html[data-ui-mode="standard"] .hbx-cas__hlava { display: flex; align-items: baseline; gap: 10px; }
+html[data-ui-mode="standard"] .hbx-cas__hlava { display: flex; align-items: center; gap: 10px; margin: -6px -8px 0; padding: 6px 8px; border-radius: 12px; cursor: grab; touch-action: none; user-select: none; }
+html[data-ui-mode="standard"] .hbx-cas__hlava:hover { background: var(--hb-surface-2); }
+html[data-ui-mode="standard"].hbx-tahani .hbx-cas__hlava { cursor: grabbing; }
+html[data-ui-mode="standard"] .hbx-cas__pin { opacity: .45; }
+html[data-ui-mode="standard"] .hbx-cas--volne .hbx-cas__pin { opacity: 1; }
+/* přetažené okno: drží souřadnice ze skriptu, ne výchozí místo u panelu */
+html[data-ui-mode="standard"]:not(#hbx-nic) .hbx-cas--volne { right: auto; bottom: auto; width: min(560px, calc(100vw - 24px)); }
 html[data-ui-mode="standard"] .hbx-cas__nadpis { font: 700 1rem/1.2 var(--hb-font-display); }
 html[data-ui-mode="standard"] .hbx-cas__kde { flex: 1; min-width: 0; font-size: .76rem; color: var(--hb-ink-3); }
 

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.10.0
+// @version      0.11.0
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -82,7 +82,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.10';
+  var VERZE = '0.11';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -1153,8 +1153,27 @@
     var r = rozsahStranky();
     var kde = el('span', 'hbx-cas__kde', r ? 'Tahle stránka: ' + datumText(r.od) + (datumText(r.od) !== datumText(r.do) ? ' – ' + datumText(r.do) : '') + ' · ' + stariText((Date.now() - r.do) / DEN) : '');
     hlava.appendChild(kde);
+    var pin = tlacitko('hbx-okno__btn hbx-cas__pin', '📌', 'Připnout zpět na výchozí místo (okno jde přetáhnout za lištu)', function () {
+      uloz('hbx2-cas-okno', null);
+      casPanel.classList.remove('hbx-cas--volne');
+      casPanel.style.left = ''; casPanel.style.top = '';
+      oznam('Stroj času je zase na svém místě.');
+    });
+    hlava.appendChild(pin);
     hlava.appendChild(tlacitko('hbx-okno__btn', '×', 'Zavřít (Esc)', zavriCas));
+    hlava.title = 'Přetáhni za lištu kamkoli · 📌 vrátí na místo';
     casPanel.appendChild(hlava);
+    var poloha = nacti('hbx2-cas-okno', null);
+    if (poloha && typeof poloha.x === 'number') {
+      casPanel.classList.add('hbx-cas--volne');
+      casPanel.style.left = poloha.x + 'px';
+      casPanel.style.top = poloha.y + 'px';
+    }
+    udelejTahatelne(casPanel, hlava, function () {
+      var rr = casPanel.getBoundingClientRect();
+      casPanel.classList.add('hbx-cas--volne');
+      uloz('hbx2-cas-okno', { x: Math.round(rr.left), y: Math.round(rr.top) });
+    });
 
     // posuvník s osou
     var osa = el('div', 'hbx-cas__osa');
@@ -1214,6 +1233,7 @@
     casPanel.appendChild(el('p', 'hbx-cas__tip', 'Tip: T otevře stroj času, [ a ] listují starší / novější, Shift+T vrátí do přítomnosti, Backspace zpět na místo před skokem.'));
 
     document.body.appendChild(casPanel);
+    if (casPanel.classList.contains('hbx-cas--volne')) omez(casPanel);
     range.focus();
   }
 
