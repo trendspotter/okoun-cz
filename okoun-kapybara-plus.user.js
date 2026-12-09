@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.46
+// @version      0.46.1
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -100,7 +100,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.46';
+  var VERZE = '0.46.1';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -2909,10 +2909,11 @@
         lista.remove();
         if (tb.hbxRO) { tb.hbxRO.disconnect(); tb.hbxRO = null; }
         ['left', 'top', 'width', 'height', '--hbx-psani-h'].forEach(function (k) { tb.style.removeProperty(k); });
-        tb.classList.remove('hbx-psani--volne');
+        tb.classList.remove('hbx-psani--volne', 'hbx-psani--otevrene');
       }
       return;
     }
+    tb.classList.add('hbx-psani--otevrene');   // pro prohlížeče bez :has (Firefox 115)
     if (lista) return;
     lista = el('div', 'hbx-psani-lista');
     lista.appendChild(el('span', 'hbx-psani-lista__nadpis', '✎ Nový příspěvek'));
