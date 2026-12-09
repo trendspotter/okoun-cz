@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.24
+// @version      0.25
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -98,7 +98,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.24';
+  var VERZE = '0.25';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -3726,9 +3726,10 @@
      zarovnané na svou velikost co nejblíž středu (gravitace); směr se
      otáčí po zlatém úhlu, takže blok roste rovnoměrně na všechny strany
      a čtverce do sebe zapadnou bez děr. */
-  /* patra: 2 největší vedle sebe · 6 · 12 · všichni ostatní (velikosti 8 · 4 · 2 · 1) */
-  function pritPatro(n) { return n < 2 ? 0 : n < 8 ? 1 : n < 20 ? 2 : 3; }
-  function pritRozloz(pocet, pomer, smery) {
+  /* patra: 2 největší vedle sebe · 6 · 12 · 24 · všichni ostatní (velikosti 16 · 8 · 4 · 2 · 1) */
+  function pritPatro(n) { return n < 2 ? 0 : n < 8 ? 1 : n < 20 ? 2 : n < 44 ? 3 : 4; }
+  function pritRozloz(pocet, pomer, smery, hranice) {
+    hranice = hranice == null ? 44 : hranice;   // kolik lidí ještě dostane úroveň 4 (zbytek = 5)
     pomer = Math.max(.6, Math.min(3, pomer || 1.4));
     var sx = Math.sqrt(pomer), sy = 1 / sx;     // gravitace do obdélníku podle tvaru okna
     var obsazeno = {}, mista = [];
@@ -3745,9 +3746,10 @@
     var zlaty = Math.PI * (3 - Math.sqrt(5));
     for (var n = 0; n < pocet; n++) {
       var patro = pritPatro(n);
-      var s = 8 >> patro;
-      if (n === 0) { obsad(-8, -4, 8); continue; }
-      if (n === 1) { obsad(0, -4, 8); continue; }
+      if (patro >= 3) patro = n < hranice ? 3 : 4;
+      var s = 16 >> patro;
+      if (n === 0) { obsad(-16, -8, 16); continue; }
+      if (n === 1) { obsad(0, -8, 16); continue; }
       var smer = smery && smery[n] != null ? smery[n] : n * zlaty, nej = null, nejSkore = Infinity;
       var tah = smery ? .7 : .15;            // v režimu „podle klubů“ silnější tah do výseče
       var krok = Math.max(1, s / 2);          // půlkrok: větší čtverce můžou sedět uprostřed hrany
@@ -4058,8 +4060,13 @@
       lide.forEach(function (o, n) { smery[n] = poradiV[o.n + '@' + o.kde.klic]; });
     }
     var sirka = (sekce.getBoundingClientRect().width || 900) - 8;
-    var roz = pritRozloz(lide.length, sirka / (window.innerHeight * .78), smery);
-    var u = Math.max(9, Math.min(26, Math.floor(Math.min(sirka / roz.w, window.innerHeight * .78 / roz.h))));
+    // Úrovně pevně: 2 · 6 · 12 · 24 · zbytek (úroveň 5 = nejmenší, 1u). Jednotka u se řídí
+    // místem: blok vyplní šířku a ~78 % výšky okna; největší čtverec nejvýš ~224 px.
+    // Když je lidí moc, u se zmenšuje (až na 3 px), takže se zmenší všechny poměry.
+    var vyska = window.innerHeight * .78;
+    var hranice = 44;
+    var roz = pritRozloz(lide.length, sirka / vyska, smery, hranice);
+    var u = Math.max(3, Math.min(14, Math.floor(Math.min(sirka / roz.w, vyska / roz.h) * 2) / 2));
     var blok = el('div', 'hbx-prit__blok');
     blok.style.width = roz.w * u + 'px';
     blok.style.height = roz.h * u + 'px';
