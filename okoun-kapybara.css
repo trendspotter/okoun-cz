@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.2
+   verze 1.3
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -61,7 +61,8 @@
    41. DROBEČKOVÁ NAVIGACE V ZÁHLAVÍ KLUBU („Téma: Diskuze / Nezávazné…“)
    42. JEDNOTNÉ PRVKY NAPŘÍČ STRÁNKAMI (závěrečné sjednocení)
   43. VLÁKNA S MĚNITELNOU VÝŠKOU (jen CSS)
-  44. DOPLNĚK 0.2: PLOVOUCÍ OKNA, VIDEO, KONCEPTY, PALETA, ZEN
+  44. DOPLNĚK (skript): PLOVOUCÍ OKNA, VIDEO, KONCEPTY, PALETA, ZEN, STROJ ČASU, PANEL
+  45. TISK (a čistý režim skriptu)
    ========================================================================== */
 
 
@@ -2329,7 +2330,7 @@ html[data-ui-mode="standard"] .welcome-section img[alt="okoun-ikona"] {
 }
 
 /* --- B) katalog: kde se ikona vykresluje (nesahat) --- */
-html[data-ui-mode="standard"] :is(.boards-section, .favorites-page) a.row .name::before,
+html[data-ui-mode="standard"] :is(.boards-section, .favorites-page, .topic-boards) a.row .name::before,
 html[data-ui-mode="standard"] .board-header a.title-link h1::before {
   content: var(--club-emoji, none);
   display: inline-block;
@@ -2348,6 +2349,55 @@ html[data-ui-mode="standard"] .active-users li .activity a::before {
 html[data-ui-mode="standard"] .active-users li .activity a {
   background-image: none;
 }
+
+
+/* --- B2) AUTOMATICKÉ PIKTOGRAMY podle slov v adrese klubu ---------------
+   Kluby, které nejsou v katalogu níže, dostanou piktogram podle toho, co
+   mají v adrese (např. …/boards/kocky_s_kockama → 🐈, …/boards/linux → 🐧).
+   Je to jednoduchý slovník, ne umělá inteligence: hledá kousky slov bez
+   diakritiky. Když se trefí špatně, stačí klub zapsat do katalogu níže –
+   ruční zápis vždy vyhraje. Slova můžeš přidávat podle vzoru. */
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="zvir"], [href*="zvire"]) { --club-emoji: "🐾"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="kock"], [href*="kocic"], [href*="kocka"], [href*="kocour"]) { --club-emoji: "🐈"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="pes_"], [href*="_pes"], [href*="psi_"], [href*="pejsk"], [href*="psu_"]) { --club-emoji: "🐕"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="foto"]) { --club-emoji: "📷"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="film"], [href*="kino"]) { --club-emoji: "🎬"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="serial"], [href*="televiz"]) { --club-emoji: "📺"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="hudb"], [href*="music"], [href*="kapel"], [href*="koncert"]) { --club-emoji: "🎵"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="knih"], [href*="literat"], [href*="poezi"], [href*="basn"], [href*="cteni"]) { --club-emoji: "📚"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="komiks"]) { --club-emoji: "💬"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="anime"], [href*="manga"]) { --club-emoji: "🌸"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="linux"]) { --club-emoji: "🐧"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="pocitac"], [href*="hardware"], [href*="software"], [href*="program"], [href*="linux_"]) { --club-emoji: "💻"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="mobil"], [href*="telefon"]) { --club-emoji: "📱"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="hry_"], [href*="_hry"], [href*="game"], [href*="herni"]) { --club-emoji: "🎮"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="auta"], [href*="auto_"], [href*="_auto"], [href*="automobil"]) { --club-emoji: "🚗"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="motork"], [href*="motocykl"]) { --club-emoji: "🏍️"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="vlak"], [href*="zeleznic"]) { --club-emoji: "🚆"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="letadl"], [href*="letect"], [href*="letist"]) { --club-emoji: "✈️"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="cest"], [href*="vylet"], [href*="turist"]) { --club-emoji: "🧭"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="fotbal"]) { --club-emoji: "⚽"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="hokej"]) { --club-emoji: "🏒"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="cyklo"], [href*="kolo_"], [href*="_kolo"]) { --club-emoji: "🚴"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="sport"], [href*="beh_"], [href*="behani"]) { --club-emoji: "🏃"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="pivo"], [href*="pivn"]) { --club-emoji: "🍺"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="vino"], [href*="vinar"]) { --club-emoji: "🍷"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="vareni"], [href*="recept"], [href*="kuchar"], [href*="jidl"]) { --club-emoji: "🍳"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="zahrad"], [href*="rostlin"], [href*="kytk"]) { --club-emoji: "🌱"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="ekolog"], [href*="prirod"]) { --club-emoji: "🌿"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="politik"], [href*="volby"]) { --club-emoji: "🏛️"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="zdravi"], [href*="lekar"], [href*="medic"]) { --club-emoji: "🩺"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="prace"], [href*="kariera"]) { --club-emoji: "💼"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="penize"], [href*="financ"], [href*="invest"], [href*="akcie"]) { --club-emoji: "💰"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="vtip"], [href*="humor"], [href*="srand"]) { --club-emoji: "😄"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="histor"], [href*="archeolog"]) { --club-emoji: "🏺"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="veda"], [href*="vedci"], [href*="fyzik"], [href*="matemat"], [href*="chemi"]) { --club-emoji: "🔬"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="astro"], [href*="vesmir"]) { --club-emoji: "🔭"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="umeni"], [href*="kresb"], [href*="malov"], [href*="obraz"]) { --club-emoji: "🎨"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="moda"], [href*="obleck"], [href*="obleceni"]) { --club-emoji: "👗"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="deti"], [href*="rodic"], [href*="materstv"]) { --club-emoji: "🧸"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="bydlen"], [href*="stavb"], [href*="rekonstruk"]) { --club-emoji: "🏠"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="ryby"], [href*="rybar"]) { --club-emoji: "🎣"; }
 
 /* --- B) KATALOG IKON – šablona. Jeden řádek na klub:
        emoji:   --club-emoji: "⚽";
@@ -5706,4 +5756,241 @@ html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-lis
 html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-list ul):not(details *) > li:has(.pin-icon:is(.pinned, .active, .on, [aria-pressed="true"], [aria-label^="Odepnout"], [aria-label*="odepnout"])) .pin-icon {
   opacity: 1;
   color: var(--hb-primary);
+}
+
+
+/* ==========================================================================
+   45. TISK (Ctrl+P, nebo 🖨 ve skriptu)
+   Na papíře / v PDF jen obsah: název klubu, drobečky a příspěvky jako
+   čistý tok textu. Pryč je levý panel, pruh ovládání, hledání, stránkování,
+   tlačítka akcí, efekty a tmavé pozadí. Autor a celé datum u každého
+   příspěvku, za odkazem v textu jeho adresa, obrázky v rozumné velikosti.
+   !important: v této části všude, protože tisk musí přebít všechna
+   obrazovková pravidla (fixní polohy, mřížky, výšky oken, barvy témat).
+   ========================================================================== */
+@media print {
+  @page { margin: 14mm 12mm; }
+  html[data-ui-mode="standard"] {
+    --hb-bg: #fff; --hb-surface: #fff; --hb-surface-2: #f3f3f3;
+    --hb-ink: #111; --hb-ink-2: #333; --hb-ink-3: #666;
+    --hb-line: #ccc; --hb-line-strong: #999;
+    --hb-primary: #1d5c55; --hb-link: #1a4f8a;
+    color-scheme: light;
+  }
+  html[data-ui-mode="standard"], html[data-ui-mode="standard"] body {
+    background: #fff !important;
+    color: #111 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    font-size: 11pt !important;
+  }
+  html[data-ui-mode="standard"] body::before,
+  html[data-ui-mode="standard"] body::after { display: none !important; }
+
+  /* Ovládání a doplňky pryč */
+  html[data-ui-mode="standard"] :is(
+    .🐟-header, .🐟-docked-nav, .mobile-bottom-nav, .🐟-footer, .board-toolbar, .chrome-desktop, .chrome-mobile,
+    .chrome-mobile-wrap, .mobile-search-gap, .pager-shell, .pager, .view-slot, .🐟-view-toggle, .tab-section .strip,
+    .actions, .header-menu, .dismiss-x, .post-dismiss-x, .reply-preview-anchor .🐟-icon-button,
+    .title-actions, .back-button, a.back, .gear, .🐟-new-pill, .create-board-footer, .create-board-divider,
+    .hbx-dok, .hbx-pin, .hbx-misto, .hbx-okno__lista, .hbx-video-btn, .hbx-akce, .hbx-koncept, .hbx-paleta,
+    .hbx-paleta-zastena, .hbx-toast, .hbx-cas, .hbx-cas-pruh, .hbx-cas-btn, .hbx-tisk-btn, .hbx-help-card,
+    .hbx-panel-ovl, .hbx-panel-vyska, .hbx-panel-jazyk, .hbx-usporadat-btn, .hbx-usporadat-zrus
+  ) { display: none !important; }
+
+  /* Vše zpět do běžného toku: žádné fixní polohy, mřížky, sloupce ani výšky */
+  html[data-ui-mode="standard"] :is(.🐟-main, .🐟-shell, .🐟-page-column, .threads, .posts, .side-scope, .plain-board-main, .plain-board-layout) {
+    display: block !important;
+    columns: auto !important;
+    max-width: none !important;
+    width: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: none !important;
+  }
+  html[data-ui-mode="standard"] :is(.threads > section.thread, .posts > article.post, article.post, .body-wrap, .body.🐟-content, .post-main) {
+    position: static !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+    animation: none !important;
+    box-shadow: none !important;
+    background: none !important;
+    resize: none !important;
+    color: #111 !important;
+  }
+  html[data-ui-mode="standard"] .threads > section.thread {
+    margin: 0 0 5mm !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-top: 1.5pt solid #333 !important;
+    border-radius: 0 !important;
+    break-inside: auto !important;
+  }
+  html[data-ui-mode="standard"] .threads > section.thread::before,
+  html[data-ui-mode="standard"] .threads > section.thread::after,
+  html[data-ui-mode="standard"] .posts > article.post::after,
+  html[data-ui-mode="standard"] .posts > article.post::before { display: none !important; }
+  /* balíčky karet (část 17): v tisku všechny příspěvky */
+  html[data-ui-mode="standard"] .threads > section.thread > article.post {
+    max-height: none !important;
+    padding-block: 2mm !important;
+  }
+  html[data-ui-mode="standard"] article.post {
+    display: grid !important;
+    grid-template-columns: 12mm 1fr !important;
+    grid-template-rows: auto !important;
+    gap: 0 3mm !important;
+    padding: 2mm 0 !important;
+    border: 0 !important;
+    border-bottom: .5pt solid #ccc !important;
+    break-inside: avoid;
+  }
+  html[data-ui-mode="standard"] article.post .avatar-col :is(button, span, img) {
+    width: 10mm !important;
+    height: 10mm !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    border-radius: 2mm !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+  html[data-ui-mode="standard"] article.post :is(.post-header .meta, .date-row, button.date) {
+    display: inline-flex !important;
+    width: auto !important;
+    min-width: max-content !important;
+    flex: none !important;
+    overflow: visible !important;
+    margin-left: 0 !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    max-height: none !important;
+    position: static !important;
+  }
+  html[data-ui-mode="standard"] article.post .post-main > * { margin-block: 0 1mm !important; }
+  html[data-ui-mode="standard"] article.post :is(.post-main, .body-wrap, .body.🐟-content) { padding: 0 !important; min-height: 0 !important; }
+  html[data-ui-mode="standard"] article.post :is(.post-boundary, .post-boundary-border) { display: none !important; }
+  html[data-ui-mode="standard"] .threads > section.thread > article.post:last-of-type { border-bottom: 0 !important; }
+  html[data-ui-mode="standard"] article.post .avatar-col { height: auto !important; min-height: 0 !important; padding: 0 !important; align-self: start !important; }
+  html[data-ui-mode="standard"] article.post .body-wrap { padding: 0 !important; border: 0 !important; }
+  html[data-ui-mode="standard"] article.post .post-header { display: flex !important; gap: 3mm !important; align-items: baseline !important; }
+  html[data-ui-mode="standard"] article.post .author { color: #111 !important; font-weight: 700 !important; }
+  html[data-ui-mode="standard"] article.post .tagline-wide { display: inline !important; color: #666 !important; font-size: 9pt !important; }
+  /* celé datum místo „před 3 h“ */
+  html[data-ui-mode="standard"] article.post button.date .date-face { display: none !important; }
+  html[data-ui-mode="standard"] article.post button.date::after {
+    content: attr(aria-label) !important;
+    position: static !important;
+    transition: none !important;
+    display: inline !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+    translate: none !important;
+    width: auto !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    color: #555 !important;
+    font-size: 9pt !important;
+    white-space: nowrap !important;
+  }
+  html[data-ui-mode="standard"] article.post button.date { opacity: 1 !important; border: 0 !important; background: none !important; padding: 0 !important; }
+  html[data-ui-mode="standard"] .reply-ref { display: block !important; font-size: 9pt !important; color: #555 !important; }
+
+  /* text a odkazy */
+  html[data-ui-mode="standard"] .body.🐟-content { font-size: 11pt !important; line-height: 1.45 !important; }
+  html[data-ui-mode="standard"] .body.🐟-content a { color: #1a4f8a !important; text-decoration: underline !important; background: none !important; border: 0 !important; padding: 0 !important; }
+  html[data-ui-mode="standard"] .body.🐟-content a[href^="http"]:not(:has(img))::after {
+    content: " (" attr(href) ")";
+    color: #555;
+    font-size: 8.5pt;
+    word-break: break-all;
+  }
+  html[data-ui-mode="standard"] .body.🐟-content a::before { display: none !important; }
+  html[data-ui-mode="standard"] .body.🐟-content :is(img, video, .okimg-sized) {
+    max-width: 100% !important;
+    max-height: 90mm !important;
+    width: auto !important;
+    height: auto !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+  /* Obrázky: rozumná velikost, bez ořezu, nerozdělí se mezi stránky.
+     Víc obrázků v jednom příspěvku = menší náhledy vedle sebe. */
+  html[data-ui-mode="standard"] .body.🐟-content :is(img, .okimg-sized) {
+    max-width: min(100%, 120mm) !important;
+    max-height: 80mm !important;
+    object-fit: contain !important;
+  }
+  html[data-ui-mode="standard"] .body.🐟-content .okimg-sized { display: inline-block !important; margin: 0 2mm 2mm 0 !important; vertical-align: top !important; }
+  html[data-ui-mode="standard"] .body.🐟-content .html-body:has(.okimg-sized ~ .okimg-sized) :is(img, .okimg-sized) { max-width: 55mm !important; max-height: 45mm !important; }
+  /* Videa se netisknou: místo přehrávače jen řádek „▶ video“ s adresou */
+  html[data-ui-mode="standard"] .body.🐟-content :is(video, iframe, audio) { display: none !important; }
+  html[data-ui-mode="standard"] .body.🐟-content .okoun-embed {
+    display: block !important;
+    position: static !important;
+    max-width: none !important;
+    width: auto !important;
+    height: auto !important;
+    aspect-ratio: auto !important;
+    margin: 1mm 0 !important;
+    padding: 1mm 2mm !important;
+    border: .5pt dashed #999 !important;
+    border-radius: 1.5mm !important;
+    background: none !important;
+    color: #333 !important;
+    font-size: 9pt !important;
+  }
+  html[data-ui-mode="standard"] .body.🐟-content .okoun-embed > :not(a):not(.okoun-embed__title) { display: none !important; }
+  html[data-ui-mode="standard"] .body.🐟-content .okoun-embed::before { content: "▶ video (v tisku není) " !important; position: static !important; display: inline !important; color: #333 !important; background: none !important; }
+  html[data-ui-mode="standard"] .body.🐟-content .okoun-embed :is(a, .okoun-embed__title) { display: inline !important; position: static !important; color: #1a4f8a !important; }
+  html[data-ui-mode="standard"] .body.🐟-content .okoun-embed a::after { content: " (" attr(href) ")"; color: #555; font-size: 8.5pt; word-break: break-all; }
+  html[data-ui-mode="standard"] .body.🐟-content :is(.okimg-sized, .okimg-sized img) { background: none !important; aspect-ratio: auto !important; border-radius: 0 !important; }
+  html[data-ui-mode="standard"] .body.🐟-content blockquote { border-left: 2pt solid #999 !important; color: #333 !important; }
+
+  /* Hlavička klubu jako titulek tisku */
+  html[data-ui-mode="standard"] .board-header { position: static !important; margin: 0 0 6mm !important; padding: 0 !important; border: 0 !important; background: none !important; }
+  html[data-ui-mode="standard"] .board-header .title-row { position: static !important; background: none !important; box-shadow: none !important; padding: 0 !important; }
+  html[data-ui-mode="standard"] .board-header h1 { font-size: 18pt !important; color: #111 !important; white-space: normal !important; }
+  html[data-ui-mode="standard"] .board-header :is(.topic-path, .meta) { max-height: none !important; opacity: 1 !important; color: #555 !important; font-size: 9pt !important; }
+  html[data-ui-mode="standard"] .welcome-section { display: none !important; }
+
+  /* Dlaždice (úvodní strana, oblíbené, témata) jako jednoduchý seznam */
+  html[data-ui-mode="standard"] :is(.boards-section .list, .topic-boards ul.list, .favorites-page ul.list) { display: block !important; }
+  html[data-ui-mode="standard"] :is(.boards-section .list, .topic-boards ul.list, .favorites-page ul.list) > li {
+    border: 0 !important;
+    border-bottom: .5pt solid #ccc !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: none !important;
+    break-inside: avoid;
+  }
+  html[data-ui-mode="standard"] :is(.boards-section .list, .topic-boards ul.list, .favorites-page ul.list) > li::before { display: none !important; }
+}
+
+/* Čistý režim (skript, klávesa C): tisková úprava na obrazovce.
+   Tlačítko pro návrat je vidět jen na obrazovce, do tisku nejde. */
+html[data-ui-mode="standard"] .hbx-cisty-zpet { display: none; }
+html[data-ui-mode="standard"].hbx-cisty .hbx-cisty-zpet {
+  position: fixed;
+  top: 10px;
+  right: 14px;
+  z-index: 1600;
+  display: block;
+  padding: 6px 14px;
+  border: 1px solid #999;
+  border-radius: 999px;
+  background: #fff;
+  color: #111;
+  font: 600 .8rem/1.3 system-ui, sans-serif;
+  cursor: pointer;
+}
+html[data-ui-mode="standard"].hbx-cisty body { max-width: 900px; margin-inline: auto !important; padding: 20px 24px 40px !important; } /* !important: přebíjí odsazení panelu z části 12 a 35 */
+@media print {
+  html[data-ui-mode="standard"] .hbx-cisty-zpet { display: none !important; } /* !important: dtto jako část 45 */
 }

@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.4.0
-// @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
+// @version      0.5.0
+// @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
 // @grant        none
@@ -41,6 +41,9 @@
               klubu, rychlé skoky, datum; ↩ zpět, kde jsi byl, ⏭ do přítomnosti.
   - panel:    ‹ a ⧉ na horní hraně levého panelu (nebo B) – panel sbalit
               k okraji, nebo uvolnit jako plovoucí (přesun, výška).
+  - tisk:     🖨 v pruhu klubu – vytisknout nebo uložit jako PDF (úpravu
+              pro papír dělá CSS, funguje i obyčejné Ctrl+P). Klávesa C
+              zapne „čistý režim“ = tiskový vzhled přímo na obrazovce.
   - poradi:   „⇅ Uspořádat“ v Oblíbených – dlaždice klubů si poskládáš
               přetažením (nebo Alt+šipkami), pořadí se pamatuje.
   - klavesy:  J/K další/předchozí, Enter otevřít, N napsat, / hledat,
@@ -60,6 +63,7 @@
     koncepty: true,
     paleta: true,
     cas: true,              // stroj času: posuvník do historie klubu, návrat zpět
+    tisk: true,             // tlačítko 🖨 v pruhu klubu
     panel: true,            // levý panel: připnutý / sbalený / plovoucí
     poradi: true,           // vlastní rozložení dlaždic v Oblíbených
     zen: true,
@@ -68,7 +72,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.4';
+  var VERZE = '0.5';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -838,6 +842,10 @@
       if (vMinulosti()) seznam.push({ ikona: '⏭', text: 'Zpět do přítomnosti', popis: 'příkaz · Shift+T', vaha: 8, akce: function () { skokNa(''); } });
     }
     if (NASTAVENI.poradi && seznamOblibenych()) seznam.push({ ikona: '⇅', text: 'Uspořádat oblíbené kluby', popis: 'příkaz', vaha: 6, akce: function () { prepniUsporadani(true); } });
+    if (NASTAVENI.tisk) {
+      seznam.push({ ikona: '🖨', text: 'Vytisknout / uložit jako PDF', popis: 'příkaz · Ctrl+P', vaha: 3, akce: tiskni });
+      seznam.push({ ikona: '▤', text: 'Čistý režim: jen text bez ovládání', popis: 'příkaz · C', vaha: 3, akce: function () { prepniCisty(); } });
+    }
     seznam.push({ ikona: '?', text: 'Klávesové zkratky', popis: 'příkaz · ?', vaha: 2, akce: function () { napoveda(true); } });
     return seznam;
   }
@@ -1202,10 +1210,14 @@
     html.classList.toggle('hbx-klub', klub);
     // tlačítko ⏳ do pruhu ovládání klubu
     var lista = $('.chrome-desktop .board-toolbar') || $('.board-toolbar');
-    if (klub && lista && !$('.hbx-cas-btn', lista)) {
+    if (klub && lista && !$('.hbx-cas-btn:not(.hbx-tisk-btn)', lista)) {
       var b = tlacitko('hbx-cas-btn', '⏳', 'Stroj času (T)', otevriCas);
       b.setAttribute('aria-expanded', 'false');
       lista.appendChild(b);
+    }
+    // 🖨 tisk (vzhled tisku řeší CSS, část 45)
+    if (NASTAVENI.tisk && lista && !$('.hbx-tisk-btn', lista)) {
+      lista.appendChild(tlacitko('hbx-cas-btn hbx-tisk-btn', '🖨', 'Vytisknout / uložit jako PDF', tiskni));
     }
     // jsme v minulosti? → pruh nahoře a patina
     var pruh = $('.hbx-cas-pruh');
@@ -1236,6 +1248,11 @@
     }
     if (casPanel && !klub) zavriCas();
     obnovScroll();
+  }
+  function tiskni() {
+    zavriCas(); zavriPaletu(); napoveda(false);
+    if (html.classList.contains('hbx-cisty')) prepniCisty(false);
+    window.print();
   }
   function listuj(smer) {                  // smer 1 = starší, -1 = novější
     var a = $('.pager a[aria-label^="' + (smer > 0 ? 'Starší' : 'Novější') + ' příspěvky"]');
@@ -1348,6 +1365,40 @@
     if (mqPanel.addEventListener) mqPanel.addEventListener('change', pouzijPanel);
   }
 
+
+  /* ======================================================================
+     ČISTÝ REŽIM (C): tisková úprava z CSS (část 45) i na obrazovce –
+     černobílý text bez panelů a tlačítek, vhodný ke čtení a kopírování.
+     Skript jen přepne tiskové pravidlo stylu z „print“ na „all“.
+     ====================================================================== */
+  function tiskovaPravidla() {
+    var vysledek = [];
+    var listy = Array.prototype.slice.call(document.styleSheets);
+    if (document.adoptedStyleSheets) listy = listy.concat(Array.prototype.slice.call(document.adoptedStyleSheets));
+    listy.forEach(function (list) {
+      var pravidla;
+      try { pravidla = list.cssRules; } catch (e) { return; }   // cizí soubory nejdou číst
+      if (!pravidla) return;
+      Array.prototype.forEach.call(pravidla, function (r) {
+        if (r.media && r.cssText.indexOf('hbx-tisk-btn') >= 0) vysledek.push(r);   // jen naše část 45
+      });
+    });
+    return vysledek;
+  }
+  function prepniCisty(zap) {
+    zap = zap == null ? !html.classList.contains('hbx-cisty') : zap;
+    var pravidla = tiskovaPravidla();
+    if (!pravidla.length) { oznam('Čistý režim potřebuje styl okoun-kapybara.css verze 1.2 a novější.'); return; }
+    pravidla.forEach(function (r) { r.media.mediaText = zap ? 'all' : 'print'; });
+    html.classList.toggle('hbx-cisty', zap);
+    var b = $('.hbx-cisty-zpet');
+    if (zap && !b) {
+      b = tlacitko('hbx-cisty-zpet', '✕ Zpět z čistého režimu (C)', 'Vypnout čistý režim', function () { prepniCisty(false); });
+      document.body.appendChild(b);
+    }
+    if (zap) oznam('Čistý režim: jen text, vhodné ke čtení a kopírování. C nebo Esc vypne.');
+  }
+
   /* ======================================================================
      REŽIM ZEN, SBALENÍ VŠEHO
      ====================================================================== */
@@ -1427,7 +1478,7 @@
     ['Ctrl+K', 'paleta: kluby, stránky, příkazy'], ['J / K', 'další / předchozí'], ['Enter', 'otevřít'],
     ['N', 'napsat příspěvek'], ['/', 'hledat'], ['P', 'vlákno do okna / zpět'],
     ['V', 'video do okénka'], ['R', 'odpověď v okně'], ['M', 'sbalit všechna okna'],
-    ['Z', 'režim zen'], ['T', 'stroj času'], ['B', 'sbalit / rozbalit levý panel'], ['[ / ]', 'starší / novější stránka'],
+    ['Z', 'režim zen'], ['T', 'stroj času'], ['B', 'sbalit / rozbalit levý panel'], ['C', 'čistý režim (jen text)'], ['[ / ]', 'starší / novější stránka'],
     ['Shift+T', 'zpět do přítomnosti'], ['Backspace', 'zpět, kde jsem byl'], ['?', 'tato nápověda'], ['Esc', 'zavřít']
   ];
   function modulKlavesy() {
@@ -1442,6 +1493,7 @@
         if (paleta) { zavriPaletu(); return; }
         if (html.classList.contains('hbx-usporadat')) { prepniUsporadani(false); return; }
         if (casPanel) { zavriCas(); return; }
+        if (html.classList.contains('hbx-cisty')) { prepniCisty(false); return; }
         napoveda(false); $$('.hbx-focus').forEach(function (x) { x.classList.remove('hbx-focus'); }); return;
       }
       if (piseSe(e)) return;
@@ -1463,6 +1515,7 @@
       else if (k === 'm' && NASTAVENI.okna) sbalVse();
       else if (k === 'z' && NASTAVENI.zen) prepniZen();
       else if (k === 'b' && NASTAVENI.panel && mqPanel.matches) prepniSbaleni();
+      else if (k === 'c' && NASTAVENI.tisk) prepniCisty();
       else if (k === 't' && NASTAVENI.cas && e.shiftKey) { if (jeKlub()) skokNa(''); }
       else if (k === 't' && NASTAVENI.cas) otevriCas();
       else if (k === '[' && NASTAVENI.cas && jeKlub()) listuj(1);

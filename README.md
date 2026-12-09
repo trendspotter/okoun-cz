@@ -2,7 +2,7 @@
 
 Uživatelský styl pro novou verzi Okouna (kapybara.okoun.cz). Styl mění jen vzhled, nic neukládá a nic nikam neposílá. Volitelný skript přidává plovoucí okna a další funkce.
 
-**Verze 1.2** · soubory:
+**Verze 1.3** · soubory:
 - `okoun-kapybara.css` – samotný styl (jediné, co je potřeba)
 - `okoun-kapybara-plus.user.js` – volitelný doplněk se skriptem: plovoucí okna, plovoucí video, rozepsané odpovědi, paleta příkazů (viz níže)
 - `nahled/` – náhledy jednotlivých stránek
@@ -105,6 +105,7 @@ Katalog obarví klub všude: jeho stránku, dlaždici na úvodní straně, v té
 - Přepnutí: v části 24 jsou tři bloky „PRESET“. Jeden z nich zkopíruj na konec souboru a odkomentuj. Mrak jmen u Přítomných funguje v Chrome, Edge a Safari, ve Firefoxu zůstanou tečky.
 
 ### Ikona klubu
+- **Automaticky:** klub, který nemá vlastní ikonu, dostane piktogram podle slov v adrese – „kocky“ → 🐈, „linux“ → 🐧, „ekologie“ → 🌿, „prace“ → 💼, „programovani“ → 💻, „knihou“ → 📚 a asi 40 dalších témat. Je to obyčejný slovník v CSS (část 25 B2), žádná umělá inteligence, takže se občas trefí vedle. Pak stačí klub zapsat do katalogu – ruční zápis vždy vyhraje.
 - **Zakladatel** vloží do záhlaví `<img src="https://…/ikona.png" alt="okoun-ikona">`. Na stránce klubu se ikona ukáže jako znak v hlavičce, ale jen při rozbaleném záhlaví. Jinde v Okounu ji CSS nevidí.
 - **Katalog** (část 25): ke každému klubu emoji nebo obrázek podle adresy. Ikona se pak ukáže všude: na hlavní stránce, v Mých klubech, u Přítomných i v názvu klubu. Ukázkově je vyplněno pět klubů.
 
@@ -135,6 +136,12 @@ Katalog obarví klub všude: jeho stránku, dlaždici na úvodní straně, v té
 - Štítek skrytých odpovědí je „⋯ +N“. Na telefonu má spodní lišta popisek jen u aktivní položky.
 - Na počítači se po najetí myší ukáže krátká nápověda. Texty zůstávají pro čtečky obrazovky.
 
+## Tisk a čistý režim
+- **Tisk (Ctrl+P, nebo 🖨 v pruhu klubu se skriptem):** na papír nebo do PDF jde jen obsah – název klubu, drobečky a příspěvky jako čistý černobílý text. Bez panelů, tlačítek a pozadí. U každého příspěvku autor a celé datum, za odkazem jeho adresa.
+- **Obrázky** v tisku dostanou rozumnou velikost (nejvýš asi polovina stránky, víc obrázků v jednom příspěvku jako menší náhledy vedle sebe) a nerozdělí se mezi dvě stránky.
+- **Videa** se netisknou. Místo přehrávače je řádek „▶ video (v tisku není)“ s názvem a adresou.
+- **Čistý režim (C, se skriptem):** stejná úprava přímo na obrazovce – hodí se ke klidnému čtení a ke kopírování textu bez „bordelu“ kolem. Vypne se znovu klávesou C, Esc nebo tlačítkem vpravo nahoře.
+
 ## Jak přepínat téma
 Téma se přepíná přímo v Okounu (ikona palety „Vzhled a ovládání“):
 - **Tmavé** → Hlubina
@@ -143,7 +150,7 @@ Téma se přepíná přímo v Okounu (ikona palety „Vzhled a ovládání“):
 
 Barvy se dají doladit na začátku souboru v části 1 (proměnné `--hb-*`).
 
-## Doplněk se skriptem (volitelný) – verze 0.4
+## Doplněk se skriptem (volitelný) – verze 0.5
 Styl umí jen měnit vzhled. Skript `okoun-kapybara-plus.user.js` přidává to, co CSS neumí: věci, které se dají chytit a posunout, a věci, které si je potřeba pamatovat. Bez stylu skript funguje, ale jeho prvky nebudou mít vzhled. Styl bez skriptu funguje beze změny.
 
 ### Co umí
@@ -160,8 +167,9 @@ Styl umí jen měnit vzhled. Skript `okoun-kapybara-plus.user.js` přidává to,
 | **Stroj času** | Na stránce klubu ⏳ v pruhu ovládání (nebo **T**). Posuvník s osou *teď · den · týden · měsíc · rok · 5 let · 20 let* – blízká minulost jde jemně, dávná zhruba. Táhneš a vidíš datum, pustíš a jsi tam. Dál rychlé skoky (úplný začátek, konkrétní datum), **↩ Zpět, kde jsem byl** (vrátí i na stejné místo na stránce) a **⏭ Teď**. **[** a **]** listují starší / novější stránkou. |
 | **Jsi v minulosti** | Když neprohlížíš nejnovější příspěvky, visí nahoře uprostřed jantarová pilulka s datem a tlačítky *zpět* a *teď*. Okraje obrazovky dostanou jemnou teplou patinu – čím hlouběji v historii, tím o kousek výraznější. |
 | **Levý panel** | Na horní hraně panelu je malé ovládání: **‹** panel sbalí k okraji (zůstane tenký jazýček; najetím panel vyjede přes obsah, kliknutím se vrátí) a **⧉** ho uvolní jako plovoucí – celý sloupec (panel, pruh klubu, stránkování) chytíš za úchyt ⋮ ⋮ a přesuneš, spodním úchytem měníš výšku. **📌** ho zase připne k okraji. Klávesa **B** sbalí / rozbalí. Rozepsaný příspěvek zůstane vidět i při sbaleném panelu. |
+| **Tisk a čistý režim** | 🖨 v pruhu klubu vytiskne nebo uloží PDF. **C** zapne čistý režim: tiskový černobílý vzhled na obrazovce, ke čtení a kopírování. |
 | **Režim zen** | **Z**: vše kromě vlákna pod myší ustoupí, pruhy a hlavička se ztlumí, dokud na ně nenajedeš. |
-| **Klávesy** | **J/K** další/předchozí, **Enter** otevřít, **N** napsat, **/** hledat, **P** okno, **V** video, **R** odpověď v okně, **M** sbalit všechna okna, **Z** zen, **T** stroj času, **[ / ]** starší / novější stránka, **Shift+T** do přítomnosti, **Backspace** zpět kam jsem skočil, **B** levý panel, **?** nápověda, **Esc** zavřít. |
+| **Klávesy** | **J/K** další/předchozí, **Enter** otevřít, **N** napsat, **/** hledat, **P** okno, **V** video, **R** odpověď v okně, **M** sbalit všechna okna, **Z** zen, **T** stroj času, **[ / ]** starší / novější stránka, **Shift+T** do přítomnosti, **Backspace** zpět kam jsem skočil, **B** levý panel, **C** čistý režim, **?** nápověda, **Esc** zavřít. |
 
 Plovoucí okna jsou jen na okně prohlížeče širokém aspoň 900 px. Na telefonu se koncept otevře jako list ze spodu obrazovky a ostatní funguje jako bez skriptu.
 
@@ -171,7 +179,7 @@ Plovoucí okna jsou jen na okně prohlížeče širokém aspoň 900 px. Na telef
    - **Firefox:** [Violentmonkey](https://violentmonkey.github.io/) nebo Tampermonkey z addons.mozilla.org.
 2. Otevři v prohlížeči soubor skriptu přímo z GitHubu: <https://raw.githubusercontent.com/trendspotter/okoun-cz/main/okoun-kapybara-plus.user.js>. Správce skriptů sám nabídne instalaci → **Instalovat**.
    (Jinak: správce → *Nový skript* → smazat předvyplněný text → vložit celý obsah souboru → uložit.)
-3. Načti Okoun znovu (F5). Na `<html>` se objeví `data-hbx="0.4"` a u vláken 📌.
+3. Načti Okoun znovu (F5). Na `<html>` se objeví `data-hbx="0.5"` a u vláken 📌.
 4. Styl `okoun-kapybara.css` měj dál ve Stylusu jako dosud.
 
 Aktualizace: když skript nainstaluješ z odkazu na GitHub, správce sám hlídá nové verze.
@@ -213,9 +221,10 @@ Skrývání a tlumení jednotlivých příspěvků i uživatelů má Okoun vlast
 - **Dlaždice prvního klubu na úvodní straně** nemůže ukazovat obsah klubu – na úvodní stránce žádné příspěvky nejsou. Je proto jen o něco větší (2×2).
 
 ## Struktura souboru
-Styl je rozdělený do 44 číslovaných částí, jejich seznam je na začátku `okoun-kapybara.css`. Části 1–10 jsou základ (barvy, typografie, hlavní prvky), 11–43 jednotlivé stránky a funkce, 36 a 44 vzhled prvků skriptu. Každou funkční část jde smazat samostatně, zbytek bude fungovat dál.
+Styl je rozdělený do 45 číslovaných částí, jejich seznam je na začátku `okoun-kapybara.css`. Části 1–10 jsou základ (barvy, typografie, hlavní prvky), 11–43 jednotlivé stránky a funkce, 36 a 44 vzhled prvků skriptu. Každou funkční část jde smazat samostatně, zbytek bude fungovat dál.
 
 ## Historie
+- **1.3** – tisk a uložení do PDF (část 45: čistý text, celé datum, adresy odkazů, obrázky v rozumné velikosti, videa jako odkaz), čistý režim na obrazovce (skript 0.5, klávesa C), automatické piktogramy klubů podle slov v adrese, připnuté Oblíbené jako dlaždice, oprava mizejícího panelu.
 - **1.2** – skript 0.4: stroj času (posuvník do historie klubu s logaritmickou osou, rychlé skoky, datum, návrat zpět i do přítomnosti, pilulka „jsi v minulosti“ a patina), levý panel připnutý / sbalený / plovoucí.
 - **1.1** – skript 0.2: plovoucí okna vláken se špendlíkem a lištou, okno vpředu/vzadu, plovoucí video (i automaticky při odrolování), rozepsané odpovědi v oknech, paleta příkazů Ctrl+K, vlastní rozložení Oblíbených, režim zen. Styl: výška okna vlákna tažením za roh, okamžité výsledky hledání jako široká mozaika dlaždic, oprava lišty s názvem klubu přetékající přes levý panel, přehledový návod na vlastní barvy a obrázky.
 - **1.0** – drobečková navigace, Témata, téma klubu, Moje příspěvky, Novinky, Nastavení účtu, stránkování jako posuvný sloupec s čísly, čipy odkazů na kluby, počet přítomných v záložce, oprava menu v panelu, kompatibilita s Chrome 109 a Firefox 115, závěrečné sjednocení.
