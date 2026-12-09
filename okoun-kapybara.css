@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.18
+   verze 1.19
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -7497,16 +7497,21 @@ html[data-ui-mode="standard"][data-hbx] .hbx-prit__karta-clovek--ted small { col
 /* --- 44.18 Emoce v příspěvcích (skript, klávesa E) ------------------------
    Štítek u jména: znak emoce + název + síla (1–3 čárky). Barvy tlumené,
    jen odstín říká, o jakou emoci jde. Avatar dostane tenký prstenec. */
-html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo, .hbx-emo-panel__radek, .hbx-emo-panel__clovek, article.post) { --emo-h: 210; }
-html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--radost, article.post[data-hbx-emo="radost"]) { --emo-h: 45; }
-html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--laska, article.post[data-hbx-emo="laska"]) { --emo-h: 345; }
-html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--nadseni, article.post[data-hbx-emo="nadseni"]) { --emo-h: 26; }
-html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--udiv, article.post[data-hbx-emo="udiv"]) { --emo-h: 188; }
-html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--ironie, article.post[data-hbx-emo="ironie"]) { --emo-h: 268; }
-html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--smutek, article.post[data-hbx-emo="smutek"]) { --emo-h: 215; }
-html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--strach, article.post[data-hbx-emo="strach"]) { --emo-h: 160; }
-html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--vztek, article.post[data-hbx-emo="vztek"]) { --emo-h: 4; }
-html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--odpor, article.post[data-hbx-emo="odpor"]) { --emo-h: 88; }
+/* Barvy emocí podle Plutchikova kola: radost žlutá, přátelství (důvěra) světle zelená,
+   strach zelená, překvapení tyrkysová, smutek modrá, znechucení fialová, hněv červená,
+   nadšení (očekávání) oranžová; láska (radost + důvěra) růžová, ironie šedomodrá. */
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo, .hbx-emo-panel__radek, .hbx-emo-panel__clovek, [data-hbx-emo]) { --emo-h: 210; --emo-s: 75%; }
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--radost, [data-hbx-emo="radost"]) { --emo-h: 50; }
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--pratelstvi, [data-hbx-emo="pratelstvi"]) { --emo-h: 95; }
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--laska, [data-hbx-emo="laska"]) { --emo-h: 335; }
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--nadseni, [data-hbx-emo="nadseni"]) { --emo-h: 28; }
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--udiv, [data-hbx-emo="udiv"]) { --emo-h: 190; }
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--ironie, [data-hbx-emo="ironie"]) { --emo-h: 250; }
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--smutek, [data-hbx-emo="smutek"]) { --emo-h: 220; }
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--strach, [data-hbx-emo="strach"]) { --emo-h: 150; }
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--vztek, [data-hbx-emo="vztek"]) { --emo-h: 2; }
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--odpor, [data-hbx-emo="odpor"]) { --emo-h: 285; }
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--ironie, [data-hbx-emo="ironie"]) { --emo-s: 35%; }
 
 html[data-ui-mode="standard"][data-hbx] .hbx-emo {
   display: inline-flex;
@@ -7542,21 +7547,73 @@ html[data-ui-mode="standard"][data-hbx][data-theme="dark"] .hbx-emo[data-sila="3
 @container (max-width: 420px) {
   html[data-ui-mode="standard"][data-hbx] .hbx-emo__n { display: none; }
 }
-/* Prstenec kolem avataru */
-html[data-ui-mode="standard"][data-hbx] article.post[data-hbx-emo-sila] .avatar-col .avatar {
-  outline: 2px solid hsl(var(--emo-h) 55% 55%);
-  outline-offset: -2px;
+/* Záře kolem ikonky: barva = emoce, síla 1–3 = jak daleko záře sahá */
+html[data-ui-mode="standard"][data-hbx] article.post[data-hbx-emo-sila] { --emo-z: 5px; --emo-a: .55; --emo-w: 2px; }
+html[data-ui-mode="standard"][data-hbx] article.post[data-hbx-emo-sila="2"] { --emo-z: 10px; --emo-a: .7; }
+html[data-ui-mode="standard"][data-hbx] article.post[data-hbx-emo-sila="3"] { --emo-z: 16px; --emo-a: .85; --emo-w: 3px; }
+/* avatar: záře uvnitř okraje (sloupec avatarů ořezává, co je venku) */
+html[data-ui-mode="standard"][data-hbx] article.post[data-hbx-emo-sila] .avatar-col .avatar { position: relative; filter: none; opacity: 1; }
+html[data-ui-mode="standard"][data-hbx] article.post[data-hbx-emo-sila] .avatar-col .avatar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 var(--emo-w) hsl(var(--emo-h) var(--emo-s) 55%), inset 0 0 var(--emo-z) calc(var(--emo-z) / 3) hsl(var(--emo-h) var(--emo-s) 55% / var(--emo-a));
 }
-html[data-ui-mode="standard"][data-hbx] article.post[data-hbx-emo-sila="3"] .avatar-col .avatar { outline-width: 3px; outline-offset: -3px; }
-html[data-ui-mode="standard"][data-hbx]:is([data-theme="light"], [data-theme="traditional"]) article.post[data-hbx-emo-sila="3"] .avatar-col .avatar { filter: none; opacity: 1; }
+html[data-ui-mode="standard"][data-hbx] :is([data-theme="light"], [data-theme="traditional"]) article.post[data-hbx-emo-sila] .avatar-col .avatar { filter: none; opacity: 1; }
+/* jméno autora: záře kolem jmenovky – vidět i když jsou avatary vypnuté */
+html[data-ui-mode="standard"][data-hbx] article.post[data-hbx-emo-sila] .post-header .author {
+  box-shadow: 0 0 0 1.5px hsl(var(--emo-h) var(--emo-s) 55%), 0 0 var(--emo-z) calc(var(--emo-z) / 4) hsl(var(--emo-h) var(--emo-s) 55% / var(--emo-a));
+}
+/* Přítomní a tváře na titulce: záře kolem celého čtverce / karty */
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-prit__tvar, .hbx-tvar)[data-hbx-emo-sila]:not(.hbx-prit--mimo) { --emo-z: 5px; --emo-a: .6; filter: drop-shadow(0 0 var(--emo-z) hsl(var(--emo-h) var(--emo-s) 55% / var(--emo-a))); }
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-prit__tvar, .hbx-tvar)[data-hbx-emo-sila="2"]:not(.hbx-prit--mimo) { --emo-z: 9px; --emo-a: .75; }
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-prit__tvar, .hbx-tvar)[data-hbx-emo-sila="3"]:not(.hbx-prit--mimo) { --emo-z: 14px; --emo-a: .9; }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar--nikde[data-hbx-emo-sila]:not(.hbx-prit--mimo) { filter: saturate(.75) drop-shadow(0 0 var(--emo-z) hsl(var(--emo-h) var(--emo-s) 55% / var(--emo-a))); }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar[data-hbx-emo-sila]::before,
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar[data-hbx-emo-sila] > img { box-shadow: 0 0 0 max(2px, var(--ram)) hsl(var(--emo-h) var(--emo-s) 55%); }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar[data-hbx-emo-sila]:nth-child(-n+2)::before,
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar[data-hbx-emo-sila]:nth-child(-n+2) > img { box-shadow: 0 0 0 3px var(--hb-bg), 0 0 0 6px hsl(var(--emo-h) var(--emo-s) 55%); }
+/* Legenda emocí (Přítomní, panel nálady) */
+html[data-ui-mode="standard"][data-hbx] .hbx-emo-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 12px;
+  max-width: 980px;
+  font-size: .74rem;
+  color: var(--hb-ink-2);
+}
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__emo-legenda { display: none; }
+html[data-ui-mode="standard"][data-hbx] .hbx-pritomni:has(.hbx-prit__tvar[data-hbx-emo-sila]) .hbx-prit__emo-legenda { display: flex; }
+html[data-ui-mode="standard"][data-hbx] .hbx-emo-legenda__titul { color: var(--hb-ink-3); }
+html[data-ui-mode="standard"][data-hbx] .hbx-emo-legenda__polozka { display: inline-flex; align-items: center; gap: 6px; }
+html[data-ui-mode="standard"][data-hbx] .hbx-emo-legenda__polozka i,
+html[data-ui-mode="standard"][data-hbx] .hbx-emo-panel__radek > i {
+  display: inline-grid;
+  place-items: center;
+  width: 1.55em;
+  height: 1.55em;
+  border-radius: 50%;
+  font-style: normal;
+  font-size: .95em;
+  background: var(--hb-surface);
+  box-shadow: 0 0 0 2px hsl(var(--emo-h) var(--emo-s) 55%), 0 0 8px 2px hsl(var(--emo-h) var(--emo-s) 55% / .7);
+}
 /* Skryté emoce (E) */
 html[data-ui-mode="standard"][data-hbx].hbx-emo-vyp .hbx-emo { display: none; }
-html[data-ui-mode="standard"][data-hbx].hbx-emo-vyp article.post[data-hbx-emo-sila] .avatar-col .avatar { outline: none; }
+html[data-ui-mode="standard"][data-hbx].hbx-emo-vyp article.post[data-hbx-emo-sila] .avatar-col .avatar::after,
+html[data-ui-mode="standard"][data-hbx].hbx-emo-vyp article.post[data-hbx-emo-sila] .post-header .author { box-shadow: none; }
+html[data-ui-mode="standard"][data-hbx].hbx-emo-vyp :is(.hbx-prit__tvar, .hbx-tvar)[data-hbx-emo-sila] { filter: none; }
+html[data-ui-mode="standard"][data-hbx].hbx-emo-vyp .hbx-emo-legenda { display: none !important; }
 html:not([data-ui-mode="standard"]) :is(.hbx-emo, .hbx-emo-panel, .hbx-emo-btn) { display: none !important; }
 /* Výběr jedné emoce: ostatní příspěvky ustoupí */
 html[data-ui-mode="standard"][data-hbx][data-hbx-emo-filtr] article.post { transition: opacity .2s var(--hb-ease); }
 html[data-ui-mode="standard"][data-hbx][data-hbx-emo-filtr="radost"] article.post:not([data-hbx-emo="radost"]),
 html[data-ui-mode="standard"][data-hbx][data-hbx-emo-filtr="laska"] article.post:not([data-hbx-emo="laska"]),
+html[data-ui-mode="standard"][data-hbx][data-hbx-emo-filtr="pratelstvi"] article.post:not([data-hbx-emo="pratelstvi"]),
 html[data-ui-mode="standard"][data-hbx][data-hbx-emo-filtr="nadseni"] article.post:not([data-hbx-emo="nadseni"]),
 html[data-ui-mode="standard"][data-hbx][data-hbx-emo-filtr="udiv"] article.post:not([data-hbx-emo="udiv"]),
 html[data-ui-mode="standard"][data-hbx][data-hbx-emo-filtr="ironie"] article.post:not([data-hbx-emo="ironie"]),
@@ -7583,7 +7640,7 @@ html[data-ui-mode="standard"][data-hbx] .hbx-emo-panel__titul { font: 700 .95rem
 html[data-ui-mode="standard"][data-hbx] .hbx-emo-panel__pod { margin: 2px 0 8px; font-size: .72rem; color: var(--hb-ink-3); }
 html[data-ui-mode="standard"][data-hbx] .hbx-emo-panel__radek {
   display: grid;
-  grid-template-columns: 1.4em 5.6em 1fr 2em;
+  grid-template-columns: 1.8em 6.4em 1fr 2em;
   align-items: center;
   gap: 6px;
   width: 100%;
@@ -7622,7 +7679,8 @@ html[data-ui-mode="standard"][data-hbx] .hbx-emo-panel__akce {
 html[data-ui-mode="standard"][data-hbx] .hbx-emo-panel__akce:is(:hover, :focus-visible) { border-color: var(--hb-primary); color: var(--hb-ink); }
 @media print {
   html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo, .hbx-emo-panel, .hbx-emo-btn) { display: none !important; }
-  html[data-ui-mode="standard"][data-hbx] article.post .avatar-col .avatar { outline: none !important; }
+  html[data-ui-mode="standard"][data-hbx] article.post .avatar-col .avatar::after,
+  html[data-ui-mode="standard"][data-hbx] article.post .post-header .author { box-shadow: none !important; }
   html[data-ui-mode="standard"][data-hbx][data-hbx-emo-filtr] article.post { opacity: 1 !important; }
 }
 

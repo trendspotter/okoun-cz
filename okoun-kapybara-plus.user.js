@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.23
+// @version      0.24
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -98,7 +98,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.23';
+  var VERZE = '0.24';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -2711,6 +2711,7 @@
     t.style.setProperty('--hbx-tvar-h', tvareOdstin(o.n));
     t.style.setProperty('--i', poradi);
     var karta = el('span', 'hbx-tvar__karta');
+    if (o.x) emoOznac(t, emoAnalyza(o.x));
     var lic = el('span', 'hbx-tvar__lic');
     lic.setAttribute('data-hbx-pismeno', (o.n.replace(/[^0-9A-Za-zÀ-ž]/g, '').charAt(0) || o.n.charAt(0) || '?').toUpperCase());
     var rub = el('span', 'hbx-tvar__rub');
@@ -3833,6 +3834,9 @@
     rub.setAttribute('data-hbx-klic', klic);
     rub.setAttribute('aria-hidden', 'true');
     var m = v && v.m && (v.m.typ === 'video' || !v.x) ? v.m : null;   // video vždy, fotka jen když chybí text
+    var emV = NASTAVENI.emoce && v && v.x ? emoAnalyza(v.x) : null;
+    emoOznac(t, emV);
+    if (emV) t.title = t.title.replace(/ · klik = profil$/, '') + ' · prožívá: ' + EMO_MAPA[emV.k].n + ' (' + SILA_SLOVY[emV.sila] + ') · klik = profil';
     if (m) {
       rub.classList.add('hbx-prit__rub--media');
       if (m.nsfw) rub.classList.add('hbx-prit__rub--nsfw');
@@ -3852,7 +3856,7 @@
       rub.appendChild(sp);
     } else {
       var kde = o.kde.druh === 'nikde' ? 'rozhlíží se' : (o.kde.druh === 'zona' ? (PRIT_ZONY[o.kde.n.toLowerCase()] || '•') + ' ' : '') + o.kde.n;
-      var em = NASTAVENI.emoce && v && v.x ? emoAnalyza(v.x) : null;
+      var em = emV;
       rub.appendChild(el('b', 'hbx-prit__kdo', (em ? EMO_MAPA[em.k].z + ' ' : '') + o.n + (patro < 2 ? ' · ' + kde : '')));
       var nic = o.kde.druh === 'klub' ? (c ? 'Tady zatím jen čte.' : '…') : o.kde.druh === 'zona' ? 'Právě je v sekci ' + kde + '.' : 'Rozhlíží se po Okounu.';
       var text = v && v.x ? zkrat(v.x, [320, 150, 70][patro]) : nic;
@@ -4104,6 +4108,7 @@
     zr.addEventListener('click', function () { pritStav.vyber = []; pritStav.okno = 0; pritStav.hledat = ''; hl.value = ''; pritUlozStav(); pritFiltruj(box); });
     ovl.appendChild(zr);
     box.appendChild(ovl);
+    if (NASTAVENI.emoce) box.appendChild(emoLegenda('hbx-prit__emo-legenda'));
 
     // štítky míst: klik = přidat / ubrat z výběru, dvojklik = jen tento, najetí = náhled
     var leg = el('div', 'hbx-prit__legenda');
@@ -4156,14 +4161,18 @@
   function slova(vzor) { return new RegExp('(?<![\\p{L}\\d])(?:' + vzor + ')(?![\\p{L}])', 'giu'); }
   var EMO = [
     { k: 'radost', z: '😄', n: 'radost',
-      e: /[😀😃😄😁😆😂🤣😊🙂☺😇🥳🎉👍😎😺😸]/gu,
+      e: /[😀😃😄😁😆😂🤣😊🙂☺😇🥳🎉😎😺😸]/gu,
       t: /(?:^|\s)(?::-?\)+|:-?D+|x-?D+|=\)+|\^_?\^)(?=\s|$|[.,!?])/gi,
       s: slova('(?:(?:c?ha){2,}\\p{L}*|(?:he){2,}\\p{L}*|lol|jupí+|hurá+|paráda|super|skvěl\\p{L}*|bezva|výborn\\p{L}*|radost\\p{L}*|těš[íi]m)') },
-    { k: 'laska', z: '❤', n: 'náklonnost',
+    { k: 'laska', z: '❤', n: 'láska',
       e: /[❤♥💕💖💗💘💙💚💛💜🧡🖤🤍💞💓😍🥰😘😻🤗]/gu,
       t: /<3+/g,
       s: slova('(?:miluj\\p{L}*|miluji|zbožňuj\\p{L}*|lásk\\p{L}*|láska|pusinky|objímám)') },
-    { k: 'udiv', z: '😮', n: 'údiv',
+    { k: 'pratelstvi', z: '🤝', n: 'přátelství',
+      e: /[🤝🙏👍👋🍻🫂🫶]/gu,
+      t: null,
+      s: slova('(?:díky|dík\\p{L}*|děkuj\\p{L}*|souhlas\\p{L}*|máš pravdu|přesně tak|držím palce|kamarád\\p{L}*|přátel\\p{L}*|podpor\\p{L}*|jsem s tebou|chápu tě|vítej\\p{L}*|zdravím)') },
+    { k: 'udiv', z: '😮', n: 'překvapení',
       e: /[😮😯😲😳🤯😵]/gu,
       t: /(?:^|\s)(?::-?[oO0]+)(?=\s|$|[.,!?])|\?!|!\?/g,
       s: slova('(?:wow|páni|cože|vážně\\?|fakt\\?|no teda|jéje|ty jo|neuvěřiteln\\p{L}*|šok\\p{L}*)') },
@@ -4175,15 +4184,15 @@
       e: /[😢😭😞😔☹🙁😿💔🥺😥]/gu,
       t: /(?:^|\s)(?::-?\(+|:'-?\(+|;-?\()(?=\s|$|[.,!?])/g,
       s: slova('(?:bohužel|škoda|smut\\p{L}*|chudá\\p{L}*|rip|soustrast\\p{L}*|stýská|brečím|bulím|je mi líto)') },
-    { k: 'strach', z: '😨', n: 'obava',
+    { k: 'strach', z: '😨', n: 'strach',
       e: /[😨😰😱😧😟😬]/gu,
       t: null,
       s: slova('(?:bojím|strach\\p{L}*|děs\\p{L}*|hrůz\\p{L}*|panik\\p{L}*|pomoc\\p{L}*|obáv\\p{L}*|nervóz\\p{L}*)') },
-    { k: 'vztek', z: '😠', n: 'vztek',
+    { k: 'vztek', z: '😠', n: 'hněv',
       e: /[😠😡🤬👿💢🖕]/gu,
       t: /(?:^|\s)>:-?\(/g,
       s: slova('(?:kurv\\p{L}*|sakra|krucinál|prdel\\p{L}*|hajzl\\p{L}*|debil\\p{L}*|idiot\\p{L}*|kret[ée]n\\p{L}*|zmrd\\p{L}*|štve|naser\\p{L}*|nasr\\p{L}*|vztek\\p{L}*|zuř\\p{L}*|hnusák\\p{L}*)') },
-    { k: 'odpor', z: '🤢', n: 'odpor',
+    { k: 'odpor', z: '🤢', n: 'znechucení',
       e: /[🤢🤮💩😒]/gu,
       t: null,
       s: slova('(?:fuj+|bl[eé]+h?|hnus\\p{L}*|nechutn\\p{L}*|odporn\\p{L}*|eklhaft\\p{L}*)') },
@@ -4232,6 +4241,25 @@
     return (kopie.textContent || '').replace(/\s+/g, ' ').trim();
   }
   var SILA_SLOVY = ['', 'lehce', 'zřetelně', 'silně'];
+  function emoLegenda(cls) {
+    var l = el('div', 'hbx-emo-legenda ' + (cls || ''));
+    l.appendChild(el('span', 'hbx-emo-legenda__titul', 'Záře kolem ikonky = emoce:'));
+    EMO.forEach(function (e) {
+      var x = el('span', 'hbx-emo-legenda__polozka');
+      x.setAttribute('data-hbx-emo', e.k);
+      x.setAttribute('data-hbx-emo-sila', '2');
+      x.appendChild(el('i', null, e.z));
+      x.appendChild(document.createTextNode(e.n));
+      l.appendChild(x);
+    });
+    return l;
+  }
+  function emoOznac(prvek, v) {
+    if (!prvek) return;
+    if (!v || !NASTAVENI.emoce) { prvek.removeAttribute('data-hbx-emo'); prvek.removeAttribute('data-hbx-emo-sila'); return; }
+    prvek.setAttribute('data-hbx-emo', v.k);
+    prvek.setAttribute('data-hbx-emo-sila', v.sila);
+  }
   function emoAutor(a) {
     var t = $('.avatar-trigger[aria-label]', a);
     return t ? (t.getAttribute('aria-label') || '').replace(/^Profil uživatele\s+/, '') : (($('.author', a) || {}).textContent || '').trim();
@@ -4319,7 +4347,7 @@
     var c = emoStranka.pocty, celkem = 0;
     Object.keys(c).forEach(function (k) { celkem += c[k]; });
     p.appendChild(el('div', 'hbx-emo-panel__titul', 'Nálada stránky'));
-    p.appendChild(el('div', 'hbx-emo-panel__pod', celkem + ' z ' + (emoStranka.celkem || 0) + ' příspěvků nese emoci'));
+    p.appendChild(el('div', 'hbx-emo-panel__pod', celkem + ' z ' + (emoStranka.celkem || 0) + ' příspěvků nese emoci · barva záře kolem ikonky = emoce'));
     var max = 0;
     EMO.forEach(function (e) { max = Math.max(max, c[e.k] || 0); });
     var filtr = html.getAttribute('data-hbx-emo-filtr');
