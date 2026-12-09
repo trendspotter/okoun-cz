@@ -3493,7 +3493,8 @@ html[data-ui-mode="standard"] .create-board-form .🐟-field-control { width: 10
    - šipky ⇈ ▲ zůstávají přilepené nahoře, ▼ ⇊ dole, i při posouvání;
    - spodní kopie stránkování pod příspěvky je skrytá. */
 @media (width >= 1200px) and (height >= 560px) and (hover: hover) and (pointer: fine) {
-  html[data-ui-mode="standard"] .pager-shell.bottom:has(.pager) { display: none; }
+  /* bez :has – starší Firefox (Win7, ESR 115) :has neumí a spodní řada pak zůstávala */
+  html[data-ui-mode="standard"] .pager-shell.bottom { display: none; }
 
   html[data-ui-mode="standard"] .board-toolbar .pager.desktop-only {
     top: 300px;

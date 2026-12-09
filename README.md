@@ -230,7 +230,7 @@ Skrývání a tlumení jednotlivých příspěvků i uživatelů má Okoun vlast
 Styl je rozdělený do 45 číslovaných částí, jejich seznam je na začátku `okoun-kapybara.css`. Části 1–10 jsou základ (barvy, typografie, hlavní prvky), 11–43 jednotlivé stránky a funkce, 36 a 44 vzhled prvků skriptu. Každou funkční část jde smazat samostatně, zbytek bude fungovat dál.
 
 ## Historie
-- **1.4.1** – avatary se po najetí myší už nezvětšují; skript 0.6.1: stránkování hluboko v historii (kde Okoun ukazuje jen kolečka) dostane krátká data stran; připnuté Oblíbené jako dlaždice i v jiném seznamu.
+- **1.4.1** – stránkování jen v bočním panelu i ve starším Firefoxu; avatary se po najetí myší už nezvětšují; skript 0.6.1: stránkování hluboko v historii (kde Okoun ukazuje jen kolečka) dostane krátká data stran; připnuté Oblíbené jako dlaždice i v jiném seznamu.
 - **1.4** – čistý režim na obrazovce jako scénář (jména a čas na levém okraji), tři papíry (bílý, sépie, noc; klávesa O), skript 0.6: ⧉ Zkopírovat jako text.
 - **1.3.1** – čistý režim a tisk hutnější (bez avatarů, tenké linky, šipka směru čtení, datum drobně u každého příspěvku, obrázky obtékané textem, celá šíře stránky, bez štítku „čeká na schválení“ a „zobrazit více“), 52 záložních ikon klubů; skript 0.5.1 schová rozbité obrázky i s místem.
 - **1.3** – tisk a uložení do PDF (část 45: čistý text, celé datum, adresy odkazů, obrázky v rozumné velikosti, videa jako odkaz), čistý režim na obrazovce (skript 0.5, klávesa C), automatické piktogramy klubů podle slov v adrese a 52 záložních ikon pro ostatní, připnuté Oblíbené jako dlaždice, oprava mizejícího panelu.
