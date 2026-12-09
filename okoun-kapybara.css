@@ -63,6 +63,7 @@
   43. VLÁKNA S MĚNITELNOU VÝŠKOU (jen CSS)
   44. DOPLNĚK (skript): PLOVOUCÍ OKNA, VIDEO, KONCEPTY, PALETA, ZEN, STROJ ČASU, PANEL
   45. TISK (a čistý režim skriptu)
+  46. PŘIHLÁŠENÍ, REGISTRACE, ZAPOMENUTÉ HESLO
    ========================================================================== */
 
 
@@ -6338,3 +6339,240 @@ html[data-ui-mode="standard"].hbx-cisty[data-hbx-papir="noc"] {
   html[data-ui-mode="standard"].hbx-cisty:is([data-hbx-papir="sepie"], [data-hbx-papir="noc"]):not(#hbx-nic) .body.🐟-content a::after { color: var(--hbx-papir-ink-2) !important; }
   html[data-ui-mode="standard"].hbx-cisty[data-hbx-papir="noc"]:not(#hbx-nic) .body.🐟-content img { filter: brightness(.85); }
 }
+
+
+/* ==========================================================================
+   46. PŘIHLÁŠENÍ, REGISTRACE, ZAPOMENUTÉ HESLO (.auth-page)
+   Jedna skleněná karta uprostřed, nad ní velké logo s plovoucí rybkou,
+   pod kartou tichá patička. Pole jako pilulky s plovoucím popiskem,
+   hlavní tlačítko v barvě rozhraní, přihlášení přes Seznam/Google jako
+   dvě dlaždice vedle sebe. Pozadí: hlubina (tmavé) / mělčina (světlé)
+   s jemnými „bublinami“ světla.
+   ========================================================================== */
+html[data-ui-mode="standard"] body:has(main.auth-page) {
+  background:
+    radial-gradient(900px 600px at 15% 10%, color-mix(in srgb, var(--hb-primary) 16%, transparent), transparent 70%),
+    radial-gradient(700px 500px at 90% 85%, color-mix(in srgb, var(--hb-primary) 10%, transparent), transparent 70%),
+    var(--hb-bg);
+  background-attachment: fixed;
+}
+@supports not (color: color-mix(in srgb, red, blue)) { html[data-ui-mode="standard"] body:has(main.auth-page) { background: var(--hb-bg); } }
+html[data-ui-mode="standard"] main.auth-page {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 32px 16px;
+  background: none;
+}
+html[data-ui-mode="standard"] .auth-page .auth-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: min(440px, 100%);
+  margin: 0 auto;
+}
+/* logo: velké, rybka pomalu pluje */
+html[data-ui-mode="standard"] .auth-page .auth-logo .logo {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-decoration: none;
+}
+html[data-ui-mode="standard"] .auth-page .auth-logo .text {
+  font-family: var(--hb-font-display);
+  font-size: 2.6rem;
+  font-weight: 800;
+  letter-spacing: -.04em;
+  line-height: 1;
+  color: var(--hb-ink);
+}
+html[data-ui-mode="standard"] .auth-page .auth-logo .orange-o { color: var(--hb-hot, #ff6a3d); }
+html[data-ui-mode="standard"] .auth-page .auth-logo .fish {
+  display: inline-block;
+  font-size: .9rem;
+  color: var(--hb-primary);
+  animation: hb-auth-ryba 7s ease-in-out infinite;
+}
+@keyframes hb-auth-ryba {
+  0%, 100% { transform: translateX(-14px); }
+  50%      { transform: translateX(14px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-ui-mode="standard"] .auth-page .auth-logo .fish { animation: none; }
+}
+/* karta */
+html[data-ui-mode="standard"] .auth-page .auth-paper {
+  width: 100%;
+  margin: 0;
+  padding: 28px 28px 22px;
+  border: 1px solid var(--hb-line);
+  border-radius: 24px;
+  background: var(--hb-glass);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: var(--hb-shadow), 0 30px 80px -30px rgb(0 0 0 / .45);
+}
+html[data-ui-mode="standard"] .auth-page .auth-paper h1 {
+  margin: 0 0 18px;
+  font-family: var(--hb-font-display);
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  color: var(--hb-ink);
+}
+html[data-ui-mode="standard"] .auth-page form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* pole */
+html[data-ui-mode="standard"] .auth-page .🐟-field { display: block; position: relative; width: 100%; margin: 0; }
+html[data-ui-mode="standard"] .auth-page .🐟-field-control {
+  width: 100%;
+  height: 50px;
+  padding: 18px 16px 4px;
+  border: 1px solid var(--hb-line-strong);
+  border-radius: 14px;
+  background: var(--hb-surface);
+  color: var(--hb-ink);
+  font: 500 1rem/1.2 var(--hb-font-ui);
+  outline: none;
+  transition: border-color .15s var(--hb-ease), box-shadow .15s var(--hb-ease);
+}
+html[data-ui-mode="standard"] .auth-page .🐟-field--trailing .🐟-field-control { padding-right: 48px; }
+html[data-ui-mode="standard"] .auth-page .🐟-field-control:focus {
+  border-color: var(--hb-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--hb-primary) 22%, transparent);
+}
+@supports not (color: color-mix(in srgb, red, blue)) { html[data-ui-mode="standard"] .auth-page .🐟-field-control:focus { box-shadow: 0 0 0 2px var(--hb-primary); } }
+html[data-ui-mode="standard"] .auth-page .🐟-float-label {
+  position: absolute;
+  left: 16px;
+  top: 15px;
+  color: var(--hb-ink-3);
+  font-size: .95rem;
+  pointer-events: none;
+  transition: top .15s var(--hb-ease), font-size .15s var(--hb-ease), color .15s var(--hb-ease);
+}
+html[data-ui-mode="standard"] .auth-page .🐟-field-control:is(:focus, :not(:placeholder-shown)) + .🐟-float-label {
+  top: 6px;
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  color: var(--hb-primary);
+}
+html[data-ui-mode="standard"] .auth-page .🐟-field .trailing {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  translate: 0 -50%;
+}
+html[data-ui-mode="standard"] .auth-page .forgot-row { margin-top: 6px; text-align: right; font-size: .8rem; }
+html[data-ui-mode="standard"] .auth-page :is(.forgot-row, p) a { color: var(--hb-link, var(--hb-primary)); font-weight: 600; }
+html[data-ui-mode="standard"] .auth-page .remember-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .85rem;
+  color: var(--hb-ink-2);
+}
+html[data-ui-mode="standard"] .auth-page .remember { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+html[data-ui-mode="standard"] .auth-page .remember input { width: 18px; height: 18px; accent-color: var(--hb-primary); }
+html[data-ui-mode="standard"] .auth-page .info-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--hb-ink-3);
+  cursor: help;
+}
+html[data-ui-mode="standard"] .auth-page .info-btn svg { width: 16px; height: 16px; }
+/* hlavní tlačítko */
+html[data-ui-mode="standard"] .auth-page button[type="submit"] {
+  width: 100%;
+  height: 50px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--hb-primary);
+  color: var(--hb-primary-ink, #fff);
+  font: 800 1rem/1 var(--hb-font-ui);
+  letter-spacing: .01em;
+  box-shadow: 0 10px 30px -12px var(--hb-primary);
+  cursor: pointer;
+  transition: filter .15s var(--hb-ease), translate .15s var(--hb-ease);
+}
+html[data-ui-mode="standard"] .auth-page button[type="submit"]:hover { filter: brightness(1.08); translate: 0 -1px; }
+/* „nebo“ */
+html[data-ui-mode="standard"] .auth-page .divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 6px 0 0;
+  color: var(--hb-ink-3);
+  font-size: .75rem;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+html[data-ui-mode="standard"] .auth-page .divider::before,
+html[data-ui-mode="standard"] .auth-page .divider::after { content: ""; flex: 1; height: 1px; background: var(--hb-line); }
+/* Seznam / Google: dvě dlaždice vedle sebe */
+html[data-ui-mode="standard"] .auth-page .oauth-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+html[data-ui-mode="standard"] .auth-page .oauth-buttons > a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 46px;
+  padding: 0 10px;
+  border: 1px solid var(--hb-line-strong);
+  border-radius: 14px;
+  background: var(--hb-surface);
+  color: var(--hb-ink);
+  font-size: .82rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+html[data-ui-mode="standard"] .auth-page .oauth-buttons > a:hover { border-color: var(--hb-primary); }
+html[data-ui-mode="standard"] .auth-page .oauth-label { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-ui-mode="standard"] .auth-page .oauth-icon { flex: none; }
+html[data-ui-mode="standard"] .auth-page form > p {
+  margin: 6px 0 0;
+  text-align: center;
+  font-size: .88rem;
+  color: var(--hb-ink-2);
+}
+/* patička */
+html[data-ui-mode="standard"] .auth-page .auth-footer {
+  text-align: center;
+  font-size: .75rem;
+  color: var(--hb-ink-3);
+}
+html[data-ui-mode="standard"] .auth-page .auth-footer p { margin: 2px 0; }
+html[data-ui-mode="standard"] .auth-page .auth-footer a { color: var(--hb-ink-2); text-decoration: none; }
+html[data-ui-mode="standard"] .auth-page .auth-footer a:hover { color: var(--hb-primary); text-decoration: underline; }
+@media (width < 420px) {
+  html[data-ui-mode="standard"] .auth-page .oauth-buttons { grid-template-columns: 1fr; }
+  html[data-ui-mode="standard"] .auth-page .auth-paper { padding: 22px 18px 18px; }
+}
+html[data-ui-mode="standard"] .auth-page button[type="submit"] { display: flex; align-items: center; justify-content: center; }
+/* krátké popisky dlaždic: „Seznam“, „Google“ (dlouhý text se nevešel) */
+html[data-ui-mode="standard"] .auth-page .oauth-buttons .oauth-label { font-size: 0; gap: 8px; overflow: visible; }
+html[data-ui-mode="standard"] .auth-page .oauth-buttons .oauth-label::after { font-size: .9rem; font-weight: 700; }
+html[data-ui-mode="standard"] .auth-page .oauth-buttons a[href*="seznam"] .oauth-label::after { content: "Seznam"; }
+html[data-ui-mode="standard"] .auth-page .oauth-buttons a[href*="google"] .oauth-label::after { content: "Google"; }
+html[data-ui-mode="standard"] .auth-page .oauth-buttons a:not([href*="seznam"]):not([href*="google"]) .oauth-label { font-size: .82rem; }
+/* ovládání panelu ze skriptu tu nemá co dělat (stránka panel nemá) */
+html[data-ui-mode="standard"]:has(main.auth-page) :is(.hbx-panel-ovl, .hbx-panel-jazyk, .hbx-panel-vyska) { display: none !important; } /* !important: přebíjí režimy panelu z části 44.11 */
+html[data-ui-mode="standard"]:has(main.auth-page):not(#hbx-nic) body { padding-left: 0; }
