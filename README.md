@@ -175,6 +175,7 @@ Styl umí jen měnit vzhled. Skript `okoun-kapybara-plus.user.js` přidává to,
 | **Jsi v minulosti** | Když neprohlížíš nejnovější příspěvky, visí nahoře uprostřed jantarová pilulka s datem a tlačítky *zpět* a *teď*. Okraje obrazovky dostanou jemnou teplou patinu – čím hlouběji v historii, tím o kousek výraznější. |
 | **Levý panel** | Na horní hraně panelu je malé ovládání: **‹** panel sbalí k okraji (zůstane tenký jazýček; najetím panel vyjede přes obsah, kliknutím se vrátí) a **⧉** ho uvolní jako plovoucí – celý sloupec (panel, pruh klubu, stránkování) chytíš za úchyt ⋮ ⋮ a přesuneš, spodním úchytem měníš výšku. **📌** ho zase připne k okraji. Klávesa **B** sbalí / rozbalí. Rozepsaný příspěvek zůstane vidět i při sbaleném panelu. |
 | **Tisk a čistý režim** | 🖨 v pruhu klubu vytiskne nebo uloží PDF. **C** zapne čistý režim: tiskový vzhled na obrazovce jako scénář (jména na okraji), papír bílý / sépiový / noční (**O**), tlačítko ⧉ zkopíruje stránku jako text. |
+| **Nahrát obrázek** 🖼 / **U** | Plovoucí okno pro nahrávání na opu.peklo.biz: obrázky přetáhneš, vybereš nebo vložíš Ctrl+V. U každého nahraného je náhled, adresa a tlačítka *Vložit do příspěvku* (jako obrázek, nebo jen odkaz), *Odkaz* a *<img>* do schránky. Posledních 24 obrázků zůstává v historii okna. Nahrává se do původní velikosti; jsi-li na opu přihlášený, obrázky přibudou k tvému účtu. |
 | **Rozbité obrázky** | Obrázek, který se nenačte (smazaný, mrtvý odkaz), úplně zmizí – žádná ikonka porušeného obrázku, žádné prázdné místo. Samotné CSS to poznat neumí, dělá to skript. |
 | **Režim zen** | **Z**: vše kromě vlákna pod myší ustoupí, pruhy a hlavička se ztlumí, dokud na ně nenajedeš. |
 | **Klávesy** | **J/K** další/předchozí, **Enter** otevřít, **N** napsat, **/** hledat, **P** okno, **V** video, **R** odpověď v okně, **M** sbalit všechna okna, **Z** zen, **T** stroj času, **[ / ]** starší / novější stránka, **Shift+T** do přítomnosti, **Backspace** zpět kam jsem skočil, **B** levý panel, **C** čistý režim, **?** nápověda, **Esc** zavřít. |
@@ -196,7 +197,7 @@ Aktualizace: když skript nainstaluješ z odkazu na GitHub, správce sám hlíd�
 Na začátku skriptu je blok `NASTAVENI`. Každou funkci vypneš přepsáním `true` na `false` (např. `autoVideo: false`, když nechceš, aby se video samo zmenšovalo do rohu).
 
 ### Soukromí
-Skript nic neodesílá a na Okounu nic nemění. Polohy oken a panelu, koncepty, seznam navštívených klubů, historie skoků v čase a tvoje rozložení Oblíbených ukládá jen do tohoto prohlížeče (localStorage, klíče `hbx2-…`). Smažeš je vymazáním dat webu kapybara.okoun.cz. Text konceptu se do Okouna dostane jen tehdy, když klikneš na *Vložit do Okouna*, a odeslán je až tvým kliknutím na odeslání v Okounu.
+Skript na Okounu nic nemění a nic tam sám neodesílá. Jediné spojení ven je nahrávání obrázku na opu.peklo.biz – jen když sám vybereš obrázek v okně 🖼 (proto skript od verze 0.8 žádá v Tampermonkey/Violentmonkey povolení pro opu.peklo.biz; při aktualizaci ho potvrď). Polohy oken a panelu, koncepty, seznam navštívených klubů, historie skoků v čase a tvoje rozložení Oblíbených ukládá jen do tohoto prohlížeče (localStorage, klíče `hbx2-…`). Smažeš je vymazáním dat webu kapybara.okoun.cz. Text konceptu se do Okouna dostane jen tehdy, když klikneš na *Vložit do Okouna*, a odeslán je až tvým kliknutím na odeslání v Okounu.
 
 ### Co by šlo dál
 - **Radar:** v liště tečka u klubu, kde od posledního pohledu přibyly příspěvky (skript se může v pozadí ptát Okouna).
@@ -232,6 +233,7 @@ Skrývání a tlumení jednotlivých příspěvků i uživatelů má Okoun vlast
 Styl je rozdělený do 45 číslovaných částí, jejich seznam je na začátku `okoun-kapybara.css`. Části 1–10 jsou základ (barvy, typografie, hlavní prvky), 11–43 jednotlivé stránky a funkce, 36 a 44 vzhled prvků skriptu. Každou funkční část jde smazat samostatně, zbytek bude fungovat dál.
 
 ## Historie
+- **1.6** – skript 0.8: plovoucí okno pro nahrávání obrázků na opu.peklo.biz (🖼 v pruhu klubu, klávesa U, paleta Ctrl+K) s vložením do příspěvku; styl okna část 44.13.
 - **1.5** – nová stránka přihlášení (část 46: skleněná karta, plovoucí rybka, Seznam/Google jako dlaždice); Přihlásit/Registrovat v panelu jako čitelné dlaždičky s ikonou; hledání nahoře vpravo (jediné pole v celém Okounu – filtr „Hledat klub“ v šuplíku skrytý), průsvitná lišta s názvem klubu, oprava lišty klubu vyjíždějící doprostřed při plovoucím panelu; skript 0.7: hledání jde úchytem ⠿ přetáhnout kamkoli (plovoucí), 📌 ho vrátí nahoru.
 - **1.4.1** – stránkování jen v bočním panelu i ve starším Firefoxu; avatary se po najetí myší už nezvětšují; skript 0.6.1: stránkování hluboko v historii (kde Okoun ukazuje jen kolečka) dostane krátká data stran; připnuté Oblíbené jako dlaždice i v jiném seznamu.
 - **1.4** – čistý režim na obrazovce jako scénář (jména a čas na levém okraji), tři papíry (bílý, sépie, noc; klávesa O), skript 0.6: ⧉ Zkopírovat jako text.
