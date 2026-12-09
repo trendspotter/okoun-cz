@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.31
+   verze 1.32
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -6457,6 +6457,18 @@ html[data-ui-mode="standard"] .hbx-opu-pruh {
   background: var(--hb-surface-2);
   font-size: .92rem;
   color: var(--hb-ink-2);
+}
+/* Pruh je vždy samostatný řádek pod celým editorem, nikdy sloupec vedle pole */
+html[data-ui-mode="standard"] .hbx-opu-pruh { flex: none; max-width: 100%; min-width: 0; align-self: stretch; float: none; }
+/* Editor (hlavně odpověď přímo ve vlákně): zdroj a náhled v úzkém místě pod sebou,
+   pole pro psaní nikdy užší než rozumný řádek */
+html[data-ui-mode="standard"] .hbx-ed-blok { container: hbx-ed / inline-size; min-width: 0; }
+html[data-ui-mode="standard"] .hbx-ed-split > * { min-width: 0; }
+html[data-ui-mode="standard"] .hbx-ed-split :is(textarea, [contenteditable="true"]):not(.hbx-opu-pruh *) { min-width: min(100%, 12rem); width: 100%; box-sizing: border-box; }
+@container hbx-ed (max-width: 640px) {
+  html[data-ui-mode="standard"] .hbx-ed-split { display: flex !important; flex-direction: column !important; align-items: stretch !important; } /* !important: přebíjí mřížku editoru z aplikace */
+  html[data-ui-mode="standard"] .hbx-ed-split > * { width: auto !important; max-width: none !important; flex: none !important; } /* !important: dtto */
+  html[data-ui-mode="standard"] .hbx-ed-split > :not(:has(textarea, [contenteditable="true"])) { min-height: 3rem; border-top: 1px solid var(--hb-line); }
 }
 html[data-ui-mode="standard"] .hbx-opu-pruh--cil { border-style: solid; border-color: var(--hb-primary); background: var(--hb-surface); }
 html[data-ui-mode="standard"] .hbx-opu-pruh__hlava {
