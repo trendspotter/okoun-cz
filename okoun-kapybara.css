@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.41
+   verze 1.42
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -4280,8 +4280,9 @@ html[data-ui-mode="standard"] .hbx-help-card__sekce--klavesy { grid-template-col
 html[data-ui-mode="standard"] .hbx-help-card__sekce--klavesy > .hbx-help-card__titul { grid-column: 1 / -1; }
 html[data-ui-mode="standard"] .hbx-help-card__sekce--tady { padding: 10px 12px; border-radius: 12px; background: var(--hb-surface-2); }
 html[data-ui-mode="standard"] .hbx-help-card__titul { font: 700 .72rem/1.4 var(--hb-font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--hb-ink-3); }
-html[data-ui-mode="standard"] .hbx-help-card .hbx-help-card__sekce--co .hbx-help-card__row { grid-template-columns: 120px 1fr; }
-html[data-ui-mode="standard"] .hbx-help-card .hbx-help-card__sekce--co kbd { border: 0; padding: 0; font: 600 .8rem/1.4 var(--hb-font-ui); }
+html[data-ui-mode="standard"] .hbx-help-card :is(.hbx-help-card__sekce--co, .hbx-help-card__sekce--soukromi) .hbx-help-card__row { grid-template-columns: 120px 1fr; }
+html[data-ui-mode="standard"] .hbx-help-card .hbx-help-card__sekce--soukromi .hbx-help-card__row { grid-template-columns: 34px 1fr; }
+html[data-ui-mode="standard"] .hbx-help-card :is(.hbx-help-card__sekce--co, .hbx-help-card__sekce--soukromi) kbd { border: 0; padding: 0; font: 600 .8rem/1.4 var(--hb-font-ui); }
 html[data-ui-mode="standard"] .hbx-help-card__pata { margin: 0; color: var(--hb-ink-3); font-size: .72rem; }
 html[data-ui-mode="standard"] .hbx-help-card__row { display: grid; grid-template-columns: 84px 1fr; align-items: baseline; gap: 8px; line-height: 1.4; }
 html[data-ui-mode="standard"] .hbx-help-card kbd {
