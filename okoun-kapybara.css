@@ -1952,12 +1952,13 @@ html[data-ui-mode="standard"] .boards-section .list > li:nth-child(n+13) { align
       Funguje, když je záhlaví na stránce rozbalené (aplikace ho vykreslí
       do stránky až po rozbalení; sbalený náhled je jen text).
       Syntaxe – stačí vložit do záhlaví:
-        Barva klubu:  <a href="#vzhled-fialova">vzhled</a>
+        Barva klubu:  <a href="https://kapybara.okoun.cz/#vzhled-fialova">vzhled</a>
                       hodnoty: tyrkys, modra, fialova, ruzova, cervena,
                                oranzova, zlata, zelena, seda
         Tapeta:       <img src="https://…/obrazek.jpg" alt="okoun-tapeta">
         Jemná tapeta: <img src="https://…/obrazek.jpg" alt="okoun-tapeta-jemna">
-      Značky samotné se v záhlaví nezobrazí.
+      Značky samotné se v záhlaví nezobrazí. Okoun odkaz začínající „#“
+      odmítne – proto celá adresa (ověřeno naživo, Dec 2026).
 
    B) ČTENÁŘ – vlastní katalog podle adresy klubu (funguje vždy)
       Viz šablona na konci této části. Obarví klub i jeho dlaždici

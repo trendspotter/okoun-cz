@@ -62,7 +62,7 @@ Grafiku si může přizpůsobit **zakladatel klubu** (pro všechny čtenáře, k
 
 | Kdo | Kam | Co vložit | Co se stane |
 |---|---|---|---|
-| Zakladatel | uvítací zpráva (záhlaví) klubu | `<a href="#vzhled-fialova">vzhled</a>` | barva klubu (tlačítka, stránkování, pozadí) |
+| Zakladatel | uvítací zpráva (záhlaví) klubu | `<a href="https://kapybara.okoun.cz/#vzhled-fialova">vzhled</a>` | barva klubu (tlačítka, stránkování, pozadí) |
 | Zakladatel | záhlaví klubu | `<img src="https://…/tapeta.jpg" alt="okoun-tapeta">` | tapeta za celou stránkou klubu |
 | Zakladatel | záhlaví klubu | `<img src="https://…/tapeta.jpg" alt="okoun-tapeta-jemna">` | rozmazaná, decentní tapeta |
 | Zakladatel | záhlaví klubu | `<img src="https://…/ikona.png" alt="okoun-ikona">` | znak klubu v hlavičce |
@@ -85,13 +85,15 @@ Klub si může nastavit barvu a tapetu dvěma způsoby.
 
 | Co | Co vložit do záhlaví |
 |---|---|
-| Barva klubu | `<a href="#vzhled-fialova">vzhled</a>` |
+| Barva klubu | `<a href="https://kapybara.okoun.cz/#vzhled-fialova">vzhled</a>` |
 | Tapeta | `<img src="https://…/obrazek.jpg" alt="okoun-tapeta">` |
 | Jemná (rozmazaná) tapeta | `<img src="https://…/obrazek.jpg" alt="okoun-tapeta-jemna">` |
 
 Barvy: `tyrkys`, `modra`, `fialova`, `ruzova`, `cervena`, `oranzova`, `zlata`, `zelena`, `seda`. Barva se propíše do tlačítek, stránkování a pozadí klubu. Tapeta je za celou stránkou a karty jsou nad ní lehce průsvitné. Ve světlém tématu jsou barva i tapeta jen jemný náznak. Značky samy v záhlaví nejsou vidět. Uvidí je jen lidé, kteří mají tento styl, ostatní nic nepoznají.
 
-> Podmínka: záhlaví musí být na stránce **rozbalené**. Okoun vkládá jeho obsah do stránky až po rozbalení, sbalený náhled je jen text. Ještě je potřeba ověřit naživo, že Okoun při ukládání záhlaví odkaz `#vzhled-…` a atribut `alt` nesmaže.
+> Okoun v záhlaví odmítne odkaz začínající `#` („nepovolené hodnoty atributů“), proto je potřeba celá adresa `https://kapybara.okoun.cz/#vzhled-BARVA`. Ověřeno naživo: tapeta i barva fungují.
+>
+> Podmínka: záhlaví musí být na stránce **rozbalené**. Okoun vkládá jeho obsah do stránky až po rozbalení, sbalený náhled je jen text.
 
 **B) Čtenář: vlastní katalog.** Na konci části 22 je šablona. Podle adresy klubu (část URL za `/boards/`) nastavíš barvu, případně tapetu, a obarví se i dlaždice klubu na hlavní stránce. Funguje vždy, nezávisle na záhlaví. Ukázkově je v ní obarvený klub „Všední dny pro asociální nuly“ na oranžovo.
 
