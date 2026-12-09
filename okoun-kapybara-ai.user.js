@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara AI agent
 // @namespace    okoun-kapybara-ai
-// @version      0.1
+// @version      0.1.1
 // @description  Plovoucí okno s AI agentem pro nový Okoun: shrnutí klubu a vlákna, návrh odpovědi, vysvětlení, překlad, volný chat. Vlastní API klíč (Claude, OpenAI, Gemini, Mistral, OpenRouter, Pollinations) nebo AI v počítači (Ollama, LM Studio). Nic neodesílá do Okouna sám a z uzamčených klubů nic neposílá.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -1262,7 +1262,7 @@
     uiNastaveni.appendChild(zaskrt('Pamatovat si klíče i po zavření prohlížeče', 'pamatovatKlic', function (ano) {
       PORADI.forEach(function (k) { var h = klic(k); if (h) ulozKlic(k, h, ano); });
     }));
-    uiNastaveni.appendChild(zaskrt('Plovoucí tlačítko ✦ vpravo dole (kde není lišta klubu)', 'spoustec', function () { obnovSpoustec(); }));
+    uiNastaveni.appendChild(zaskrt('Tlačítko ✦ ve svislé liště doplňků (kde není lišta klubu)', 'spoustec', function () { obnovSpoustec(); }));
 
     // spotřeba
     var sp = nacti('hbx2-ai-spotreba', {});
@@ -1312,11 +1312,39 @@
     var maListu = !!$('.board-toolbar .hbx-ai-btn');
     var sp = $('.hbx-ai-spoustec');
     var chci = nast().spoustec && !maListu;
-    if (chci && !sp) {
-      sp = tlacitko('hbx-ai-spoustec', '✦', 'AI agent (I)', prepni);
-      document.body.appendChild(sp);
-    } else if (!chci && sp) sp.remove();
+    if (chci) {
+      if (!sp) sp = tlacitko('hbx-ai-spoustec', '✦', 'AI agent (I)', prepni);
+      doLisy(sp, 52);                       // do svislé lišty doplňků (dok)
+    } else if (sp) { sp.remove(); doLisy(null); }
   }
+  /* Zařazení tlačítka do svislé lišty – dohoda doplňků okoun-kapybara:
+     v klubu (širší okno s myší) do pruhu .board-toolbar jako hbx-cas-btn,
+     jinde do společného doku #hbx-dok-doplnku (svislý sloupec vedle levého
+     panelu, na úzkém okně řada vpravo dole). Pořadí určuje style.order. */
+  function doLisy(b, poradi) {
+    if (!b) { var d0 = document.getElementById('hbx-dok-doplnku'); document.documentElement.classList.toggle('hbx-ma-dok', !!(d0 && d0.querySelector('.hbx-dok-btn:not([hidden])'))); return; }
+    var siroke = window.matchMedia('(min-width: 1200px) and (hover: hover) and (pointer: fine)').matches;
+    var tb = siroke && (document.querySelector('.chrome-desktop .board-toolbar') || document.querySelector('.board-toolbar'));
+    var cil = tb;
+    if (!cil) {
+      cil = document.getElementById('hbx-dok-doplnku');
+      if (!cil) {
+        cil = document.createElement('div');
+        cil.id = 'hbx-dok-doplnku';
+        cil.setAttribute('role', 'toolbar');
+        cil.setAttribute('aria-label', 'Doplňky');
+      }
+      if (!cil.isConnected) document.body.appendChild(cil);
+    }
+    if (b.classList.contains('hbx-cas-btn') !== !!tb) b.classList.toggle('hbx-cas-btn', !!tb);
+    b.classList.add('hbx-dok-btn');
+    b.style.order = String(poradi);
+    if (!cil.contains(b)) cil.appendChild(b);
+    var dok = document.getElementById('hbx-dok-doplnku');
+    var plny = !!(dok && dok.isConnected && dok.querySelector('.hbx-dok-btn:not([hidden])'));
+    if (document.documentElement.classList.contains('hbx-ma-dok') !== plny) document.documentElement.classList.toggle('hbx-ma-dok', plny);
+  }
+
   document.addEventListener('selectionchange', function () {
     clearTimeout(document.hbxAiVyber);
     document.hbxAiVyber = setTimeout(function () {
@@ -1481,6 +1509,15 @@
     '  color: var(--hb-ink-3, #808a93); font-size: .95rem; cursor: pointer; opacity: .7; transition: opacity .15s, color .15s, background .15s; }',
     '.hbx-ai-akce:is(:hover, :focus-visible) { opacity: 1; color: var(--hb-primary, #2f6f68); background: var(--hb-surface-2, rgba(127,127,127,.12)); }',
     'article.post.hbx-ai-cil { outline: 2px solid var(--hb-primary, #2f6f68); outline-offset: 3px; border-radius: 12px; }',
+    '#hbx-dok-doplnku{position:fixed;z-index:1255;display:flex;align-items:center;gap:8px}',
+    'html:not(.hbx-ma-dok) #hbx-dok-doplnku{display:none}',
+    '@media (min-width:1200px) and (hover:hover) and (pointer:fine){#hbx-dok-doplnku{left:90px;top:14px;flex-direction:column;width:52px;padding:10px 0;border:1px solid var(--hb-line,rgba(0,0,0,.12));border-radius:20px;background:var(--hb-surface,#fff);box-shadow:var(--hb-shadow,0 10px 30px -12px rgba(0,0,0,.35))}html.hbx-ma-dok[data-ui-mode="standard"] body{padding-left:156px}}',
+    '@media (max-width:1199.98px),(hover:none),(pointer:coarse){#hbx-dok-doplnku{right:12px;bottom:12px;flex-direction:row}}',
+    '.hbx-dok-btn{position:relative!important;inset:auto!important;width:40px;height:40px;padding:0!important;justify-content:center;border-radius:14px!important;box-shadow:none!important;font-size:1.15rem!important}',
+    '#hbx-dok-doplnku .hbx-dok-btn{border:1px solid var(--hb-line,rgba(0,0,0,.12));background:var(--hb-surface,#fff);color:var(--hb-ink,#1b1d22);cursor:pointer}',
+    '.hbx-dok-btn:hover{border-color:var(--hb-primary,#3b6fd8)}',
+    '.hbx-dok-btn > b{position:absolute;top:-5px;right:-7px;z-index:1}',
+    '.hbx-dok-btn [class$="__popis"]{display:none}',
     /* plovoucí spouštěč – pevně v rohu */
     '.hbx-ai-spoustec { position: fixed; right: 18px; bottom: 18px; z-index: 1450; width: 46px; height: 46px; padding: 0; border: 1px solid var(--ai-cara2); border-radius: 16px;',
     '  background: var(--ai-bg); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: var(--ai-hl); font-size: 1.25rem; cursor: pointer;',

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara · Sítě (čtečka českých a slovenských sítí)
 // @namespace    okoun-kapybara-site
-// @version      0.1
+// @version      0.1.1
 // @description  Plovoucí okno na Okounovi, které jen čte veřejné novinky z Mastodonu, Bluesky, Lemmy a RSS (české a slovenské zdroje) a odkazuje na originál. Nic neodesílá, nikam se nepřihlašuje.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -406,6 +406,15 @@
 
   /* ------------------------------ vzhled ------------------------------- */
   var CSS = [
+    '#hbx-dok-doplnku{position:fixed;z-index:1255;display:flex;align-items:center;gap:8px}',
+    'html:not(.hbx-ma-dok) #hbx-dok-doplnku{display:none}',
+    '@media (min-width:1200px) and (hover:hover) and (pointer:fine){#hbx-dok-doplnku{left:90px;top:14px;flex-direction:column;width:52px;padding:10px 0;border:1px solid var(--hb-line,rgba(0,0,0,.12));border-radius:20px;background:var(--hb-surface,#fff);box-shadow:var(--hb-shadow,0 10px 30px -12px rgba(0,0,0,.35))}html.hbx-ma-dok[data-ui-mode="standard"] body{padding-left:156px}}',
+    '@media (max-width:1199.98px),(hover:none),(pointer:coarse){#hbx-dok-doplnku{right:12px;bottom:12px;flex-direction:row}}',
+    '.hbx-dok-btn{position:relative!important;inset:auto!important;width:40px;height:40px;padding:0!important;justify-content:center;border-radius:14px!important;box-shadow:none!important;font-size:1.15rem!important}',
+    '#hbx-dok-doplnku .hbx-dok-btn{border:1px solid var(--hb-line,rgba(0,0,0,.12));background:var(--hb-surface,#fff);color:var(--hb-ink,#1b1d22);cursor:pointer}',
+    '.hbx-dok-btn:hover{border-color:var(--hb-primary,#3b6fd8)}',
+    '.hbx-dok-btn > b{position:absolute;top:-5px;right:-7px;z-index:1}',
+    '.hbx-dok-btn [class$="__popis"]{display:none}',
     '.hbs-btn{position:fixed;right:16px;bottom:16px;z-index:1500;display:flex;align-items:center;gap:6px;height:40px;padding:0 14px 0 12px;border:1px solid var(--hb-line-strong,rgba(0,0,0,.18));border-radius:999px;background:var(--hb-surface,#fff);color:var(--hb-ink,#1b1d22);font:600 .82rem/1 var(--hb-font-ui,system-ui,sans-serif);box-shadow:0 10px 30px -12px rgba(0,0,0,.45);cursor:pointer}',
     '.hbs-btn:hover,.hbs-btn:focus-visible{border-color:var(--hb-primary,#3b6fd8)}',
     '.hbs-btn:focus-visible{outline:2px solid var(--hb-primary,#3b6fd8);outline-offset:2px}',
@@ -844,14 +853,42 @@
   function postavTlacitko() {
     tlacitko = el('button', 'hbs-btn');
     tlacitko.type = 'button';
-    tlacitko.append(document.createTextNode('📡 Sítě'), el('b'));
+    tlacitko.append(el('span', 'hbs-btn__ikona', '📡'), el('span', 'hbs-btn__popis', ' Sítě'), el('b'));
     tlacitko.addEventListener('click', prepni);
-    document.body.appendChild(tlacitko);
+    doLisy(tlacitko, 50);
   }
+  /* Zařazení tlačítka do svislé lišty – dohoda doplňků okoun-kapybara:
+     v klubu (širší okno s myší) do pruhu .board-toolbar jako hbx-cas-btn,
+     jinde do společného doku #hbx-dok-doplnku (svislý sloupec vedle levého
+     panelu, na úzkém okně řada vpravo dole). Pořadí určuje style.order. */
+  function doLisy(b, poradi) {
+    if (!b) return;
+    var siroke = window.matchMedia('(min-width: 1200px) and (hover: hover) and (pointer: fine)').matches;
+    var tb = siroke && (document.querySelector('.chrome-desktop .board-toolbar') || document.querySelector('.board-toolbar'));
+    var cil = tb;
+    if (!cil) {
+      cil = document.getElementById('hbx-dok-doplnku');
+      if (!cil) {
+        cil = document.createElement('div');
+        cil.id = 'hbx-dok-doplnku';
+        cil.setAttribute('role', 'toolbar');
+        cil.setAttribute('aria-label', 'Doplňky');
+      }
+      if (!cil.isConnected) document.body.appendChild(cil);
+    }
+    if (b.classList.contains('hbx-cas-btn') !== !!tb) b.classList.toggle('hbx-cas-btn', !!tb);
+    b.classList.add('hbx-dok-btn');
+    b.style.order = String(poradi);
+    if (!cil.contains(b)) cil.appendChild(b);
+    var dok = document.getElementById('hbx-dok-doplnku');
+    var plny = !!(dok && dok.isConnected && dok.querySelector('.hbx-dok-btn:not([hidden])'));
+    if (document.documentElement.classList.contains('hbx-ma-dok') !== plny) document.documentElement.classList.toggle('hbx-ma-dok', plny);
+  }
+
 
   function hlidej() {
     // SvelteKit občas přestaví <body> – vrátíme se zpátky
-    if (tlacitko && !tlacitko.isConnected) document.body.appendChild(tlacitko);
+    doLisy(tlacitko, 50);
     if (okno && !okno.isConnected) document.body.appendChild(okno);
     if (!document.getElementById('hbs-styl')) pridejStyl();
   }
