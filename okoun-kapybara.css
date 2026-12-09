@@ -5878,7 +5878,6 @@ html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-lis
   html[data-ui-mode="standard"] article.post .body-wrap { padding: 0 !important; border: 0 !important; }
   html[data-ui-mode="standard"] article.post .post-header { display: flex !important; gap: 3mm !important; align-items: baseline !important; }
   html[data-ui-mode="standard"] article.post .author { color: #111 !important; font-weight: 700 !important; }
-  html[data-ui-mode="standard"] article.post .tagline-wide { display: inline !important; color: #666 !important; font-size: 9pt !important; }
   /* celé datum místo „před 3 h“ */
   html[data-ui-mode="standard"] article.post button.date .date-face { display: none !important; }
   html[data-ui-mode="standard"] article.post button.date::after {
@@ -5901,6 +5900,15 @@ html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-lis
   }
   html[data-ui-mode="standard"] article.post button.date { opacity: 1 !important; border: 0 !important; background: none !important; padding: 0 !important; }
   html[data-ui-mode="standard"] .reply-ref { display: block !important; font-size: 9pt !important; color: #555 !important; }
+
+  /* Bez opakujícího se balastu: žádné podpisy (taglines) ani počet
+     příspěvků klubu. Datum jen jednou – u prvního příspěvku na stránce. */
+  html[data-ui-mode="standard"] article.post .tagline-wide,
+  html[data-ui-mode="standard"] .board-header .post-count,
+  html[data-ui-mode="standard"] .threads > section.thread > article.post .post-main::before { display: none !important; }
+  html[data-ui-mode="standard"] .posts > article.post:not(:first-of-type) .post-header .meta,
+  html[data-ui-mode="standard"] .threads > section.thread:not(:first-of-type) .post-header .meta,
+  html[data-ui-mode="standard"] .threads > section.thread:first-of-type > article.post:not(:first-of-type) .post-header .meta { display: none !important; }
 
   /* text a odkazy */
   html[data-ui-mode="standard"] .body.🐟-content { font-size: 11pt !important; line-height: 1.45 !important; }
