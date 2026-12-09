@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.31
+// @version      0.32
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -100,7 +100,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.31';
+  var VERZE = '0.32';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -3899,7 +3899,7 @@
      a ukáže výstřižek posledního příspěvku v klubu, kde člověk právě je.
      Fotka jen jako náhled, video jen obal se symbolem ▶ (nikdy se nepřehrává). */
   var PRIT_VYS_TTL = 180000;
-  var pritVys = null, pritVysBezi = false;
+  var pritVys = null, pritVysBezi = false, pritDiag = { ok: 0, chyba: '', kdy: 0 };
   function pritVysCache() {
     if (!pritVys) { pritVys = nacti('hbx2-prit-vys', {}); if (!pritVys || typeof pritVys !== 'object') pritVys = {}; }
     return pritVys;
@@ -3974,6 +3974,8 @@
     s.textContent = zari
       ? '✦ Záře u ' + zari + ' z ' + vsech + ' okounů – emoce z jejich posledního příspěvku (za 6 h). Známe poslední příspěvek u ' + znamo + '.'
       : '✦ Záře zatím u nikoho. Oko čte emoce z posledních příspěvků: z klubů, které otevřeš, a z klubů, které si samo načte (pár za 3 minuty). ' + (znamo ? 'U ' + znamo + ' okounů zatím poslední příspěvek bez emoce.' : 'Zatím nemá načtený žádný příspěvek.');
+    s.textContent += ' · skript ' + VERZE + ' · načteno klubů: ' + pritDiag.ok + ' · v paměti ' + Object.keys(emoPamet()).length + ' okounů';
+    if (pritDiag.chyba && Date.now() - pritDiag.kdy < 10 * 60000) s.appendChild(el('b', 'hbx-prit__diag', ' ⚠ ' + pritDiag.chyba));
   }
   function pritDoplnRuby(lide) {
     $$('.hbx-prit__tvar[data-hbx-jmeno]').forEach(function (t, i) {
@@ -4009,16 +4011,24 @@
     (function dalsi(i) {
       if (i >= slugy.length) { pritVysBezi = false; return; }
       fetch('/boards/' + encodeURIComponent(slugy[i]), { credentials: 'same-origin' })
-        .then(function (r) { return r.ok ? r.text() : ''; })
+        .then(function (r) {
+          if (!r.ok) { pritDiag.chyba = slugy[i] + ': HTTP ' + r.status; pritDiag.kdy = Date.now(); }
+          return r.ok ? r.text() : '';
+        })
         .then(function (txt) {
           var mapa = {};
-          if (txt) tvareLideZDokumentu(new DOMParser().parseFromString(txt, 'text/html'), mapa);
+          var dok = txt ? new DOMParser().parseFromString(txt, 'text/html') : null;
+          if (dok && !$('article.post', dok)) {
+            pritDiag.chyba = slugy[i] + ': ' + (/cloudflare|challenge|cf-/i.test(txt.slice(0, 20000)) ? 'ochrana Cloudflare' : 'stránka bez příspěvků');
+            pritDiag.kdy = Date.now();
+          } else if (dok) pritDiag.ok++;
+          if (dok) tvareLideZDokumentu(dok, mapa);
           var lehke = {};
           Object.keys(mapa).forEach(function (n) { lehke[n] = { t: mapa[n].t, x: mapa[n].x || '', m: mapa[n].m || null, p: mapa[n].p || '', v: mapa[n].v || '' }; });
           pritVysUloz(slugy[i], lehke);
           pritDoplnRuby(lide);
         })
-        .catch(function () { pritVysUloz(slugy[i], {}); })
+        .catch(function (e) { pritDiag.chyba = slugy[i] + ': ' + (e && e.message || 'síť'); pritDiag.kdy = Date.now(); pritVysUloz(slugy[i], {}); })
         .then(function () { setTimeout(function () { dalsi(i + 1); }, 400); });
     })(0);
   }
@@ -4145,38 +4155,85 @@
       pritZiveStahni();
     }, PRIT_ZIVE_MS);
   }
-  function pritZaznamenej(prisli, odesli) {
+  function pritZaznamenej(udalosti) {
     var ted = Date.now();
-    if (prisli.length) pritZmeny.unshift({ t: ted, z: '＋', l: prisli });
-    if (odesli.length) pritZmeny.unshift({ t: ted, z: '－', l: odesli });
-    pritZmeny = pritZmeny.filter(function (x) { return ted - x.t < 15 * 60000; }).slice(0, 8);
+    udalosti.forEach(function (u) { u.t = ted; pritZmeny.unshift(u); });
+    pritZmeny = pritZmeny.filter(function (x) { return ted - x.t < 15 * 60000; }).slice(0, 60);
   }
+  /* Výpis „živě“: po klubech. Každý řádek = místo (odkaz do klubu),
+     kdo tam přišel ＋ (klik = jeho aktuální příspěvek), kdo se tam přesunul →,
+     kdo odešel －, a kdy naposledy. Nejčerstvější místo nahoře. */
   function pritVypisZmeny(box) {
     var z = $('.hbx-prit__zmeny', box);
     if (!z) return;
     z.textContent = '';
-    if (!pritZmeny.length) { z.appendChild(el('span', 'hbx-prit__zmeny-nic', '◉ oko sleduje příchody a odchody · obnova každých 30 s')); return; }
-    z.appendChild(el('span', 'hbx-prit__zmeny-tit', '◉ živě:'));
+    var hlava = el('div', 'hbx-prit__zmeny-hlava');
+    hlava.appendChild(el('b', 'hbx-prit__zmeny-tit', '◉ živě'));
+    hlava.appendChild(el('span', null, pritZmeny.length ? 'příchody a odchody za 15 min · podle klubů · obnova každých 30 s' : 'oko sleduje příchody a odchody · obnova každých 30 s'));
+    z.appendChild(hlava);
+    if (!pritZmeny.length) return;
+    var teď = {};
+    (box.hbxLide || []).forEach(function (o) { teď[o.n] = o; });
+    var skupiny = {}, poradi = [];
     pritZmeny.forEach(function (x) {
-      var s = el('span', 'hbx-prit__zmena hbx-prit__zmena--' + (x.z === '＋' ? 'prisel' : 'odesel'));
-      s.appendChild(el('b', null, x.z));
-      s.appendChild(document.createTextNode(' ' + x.l.slice(0, 4).join(', ') + (x.l.length > 4 ? ' +' + (x.l.length - 4) : '')));
-      s.appendChild(el('i', null, ' ' + tvarePred(x.t)));
-      s.title = (x.z === '＋' ? 'Přišli: ' : 'Odešli: ') + x.l.join(', ');
-      z.appendChild(s);
+      var k = x.kde ? x.kde.klic : 'nikde';
+      var g = skupiny[k];
+      if (!g) { g = skupiny[k] = { kde: x.kde || { druh: 'nikde', klic: 'nikde', n: 'Jen se rozhlíží' }, t: x.t, plus: [], sem: [], minus: [] }; poradi.push(g); }
+      var cil = x.z === '＋' ? g.plus : x.z === '→' ? g.sem : g.minus;
+      if (cil.indexOf(x.n) < 0) cil.push(x.n);
+    });
+    poradi.sort(function (a, b) { return (a.kde.druh === 'klub' ? 0 : 1) - (b.kde.druh === 'klub' ? 0 : 1) || b.t - a.t; });
+    poradi.slice(0, 10).forEach(function (g) {
+      var r = el('div', 'hbx-prit__zmeny-radek');
+      if (g.kde.druh === 'klub') {
+        r.style.setProperty('--club-h', g.kde.h || '190');
+        var a = el('a', 'hbx-prit__zmeny-klub', g.kde.n);
+        a.href = '/boards/' + encodeURIComponent(g.kde.slug);
+        a.title = 'Otevřít klub ' + g.kde.n + ' na nejnovějších příspěvcích';
+        var tady = (box.hbxLide || []).filter(function (o) { return o.kde.klic === g.kde.klic; }).length;
+        if (tady) a.appendChild(el('i', null, ' ' + tady));
+        r.appendChild(a);
+      } else r.appendChild(el('span', 'hbx-prit__zmeny-klub hbx-prit__zmeny-klub--jinde', g.kde.druh === 'zona' ? g.kde.n : 'rozhlíží se'));
+      function lidi(seznam, znak, trida, popis) {
+        if (!seznam.length) return;
+        var s = el('span', 'hbx-prit__zmena hbx-prit__zmena--' + trida);
+        s.appendChild(el('b', null, znak));
+        seznam.slice(0, 6).forEach(function (n, i) {
+          var o = teď[n];
+          if (i) s.appendChild(document.createTextNode(', '));
+          if (o && trida !== 'odesel') {
+            var b = el('button', 'hbx-prit__zmena-jm', n);
+            b.type = 'button';
+            b.title = n + ' – skočit na aktuální příspěvek' + (o.kde.druh === 'klub' ? ' v klubu ' + o.kde.n : '');
+            b.addEventListener('click', function (e) { var t = $('.hbx-prit__tvar[data-hbx-n="' + CSS.escape(n) + '"]', box); pritNaPrispevek(o, t || b, e.ctrlKey || e.metaKey); });
+            s.appendChild(b);
+          } else s.appendChild(document.createTextNode(n));
+        });
+        if (seznam.length > 6) s.appendChild(el('i', null, ' +' + (seznam.length - 6)));
+        s.title = popis + seznam.join(', ');
+        r.appendChild(s);
+      }
+      lidi(g.plus, '＋', 'prisel', 'Přišli: ');
+      lidi(g.sem, '→', 'presun', 'Přesunuli se sem: ');
+      lidi(g.minus, '－', 'odesel', 'Odešli: ');
+      r.appendChild(el('span', 'hbx-prit__zmeny-kdy', tvarePred(g.t)));
+      z.appendChild(r);
     });
   }
   /* FLIP: kdo zůstal, plynule přejede ze staré pozice a velikosti na novou */
   function pritPlynule(stary, box) {
     var zpusob = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var stare = {};
+    var stare = {}, stareKde = {};
+    (stary.hbxLide || []).forEach(function (o) { stareKde[o.n] = o.kde; });
     $$('.hbx-prit__tvar[data-hbx-n]', stary).forEach(function (t) { stare[t.getAttribute('data-hbx-n')] = { r: t.getBoundingClientRect(), t: t }; });
     return function () {
-      var nove = {}, prisli = [], odesli = [];
+      var nove = {}, udalosti = [], noveKde = {};
+      (box.hbxLide || []).forEach(function (o) { noveKde[o.n] = o.kde; });
       $$('.hbx-prit__tvar[data-hbx-n]', box).forEach(function (t) {
         var n = t.getAttribute('data-hbx-n'); nove[n] = 1;
         var s = stare[n];
-        if (!s) { prisli.push(n); t.classList.add('hbx-prit--prisel'); return; }
+        if (!s) { udalosti.push({ z: '＋', n: n, kde: noveKde[n] }); t.classList.add('hbx-prit--prisel'); return; }
+        if (stareKde[n] && noveKde[n] && stareKde[n].klic !== noveKde[n].klic && noveKde[n].druh === 'klub') udalosti.push({ z: '→', n: n, kde: noveKde[n] });
         t.classList.add('hbx-prit--zustal');
         if (zpusob) return;
         var r = t.getBoundingClientRect();
@@ -4195,7 +4252,7 @@
       });
       Object.keys(stare).forEach(function (n) {
         if (nove[n]) return;
-        odesli.push(n);
+        udalosti.push({ z: '－', n: n, kde: stareKde[n] });
         if (zpusob) return;
         var r = stare[n].r, duch = stare[n].t;
         if (!r.width || r.bottom < 0 || r.top > window.innerHeight) return;
@@ -4207,7 +4264,7 @@
         document.body.appendChild(duch);
         setTimeout(function () { duch.remove(); }, 1000);
       });
-      if (prisli.length || odesli.length) pritZaznamenej(prisli, odesli);
+      if (udalosti.length) pritZaznamenej(udalosti);
       pritVypisZmeny(box);
     };
   }
