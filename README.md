@@ -225,7 +225,7 @@ Skript na Okounu nic nemění a nic tam sám neodesílá. Jediné spojení ven j
 
 Skrývání a tlumení jednotlivých příspěvků i uživatelů má Okoun vlastní (× u příspěvku → Utlumit / Ignorovat / Blokovat), skript ho proto neduplikuje.
 
-## 📡 Sítě – čtečka českých a slovenských sítí (samostatný skript, verze 0.1)
+## 📡 Sítě – čtečka českých a slovenských sítí (samostatný skript, verze 0.2)
 Samostatný skript `okoun-kapybara-site.user.js` (nezávisí na `okoun-kapybara-plus`, jde mít jen jeden z nich nebo oba). Přidá vpravo dole tlačítko **📡 Sítě** s počtem novinek. Otevře plovoucí okno s novinkami z dalších sítí: **jen čtení**, každá položka má odkaz **originál ↗**, odpovídá se na původní službě.
 
 ![Okno Sítě v tmavém tématu (ukázková data)](nahled/site/site-tmave.png)
@@ -240,13 +240,23 @@ Samostatný skript `okoun-kapybara-site.user.js` (nezávisí na `okoun-kapybara-
 
 ![Zdroje a nastavení](nahled/site/site-zdroje.png)
 
+Od verze 0.2 přibyly Bílé myši, Lemmy c/slovakia a (vypnuté) Fórum Turris. Kdo už skript má, dostane nové zdroje do seznamu automaticky, jednou – co odebere, se nevrátí.
+
+![Bílé myši v okně Sítě (ukázková data)](nahled/site/site-bile-mysi.png)
+
 ### Které sítě jdou a proč (ověřeno 9. 12. 2026)
 | Síť | Jde? | Jak | Výchozí zdroje |
 |---|---|---|---|
 | **Mastodon** (české instance) | ✅ | Veřejné API `timelines/public?local=true`, štítky `timelines/tag/…`, účty přes jejich RSS `…/@nick.rss`. Bez přihlášení, pokud správce instance anonymní čtení nevypnul. | MastodonCzech (mastodonczech.cz, ~5 800 účtů), Witter (witter.cz, ~1 900) |
 | **Bluesky** | ✅ (kanály a účty) / ⚠ (hledání) | Veřejné API `public.api.bsky.app`: kanály (`getFeed`) a účty (`getAuthorFeed`) jdou bez přihlášení. Hledání (`searchPosts`) Bluesky kvůli zátěži bez přihlášení občas blokuje (HTTP 403) – skript to řekne. | CZ+SK média, Slovakia; vypnuté: SK bez politiky, noví Češi |
-| **Lemmy** | ✅ | Veřejné API `api/v3/post/list`. Česká scéna je malá. | lemmy.world c/czech |
+| **Lemmy** | ✅ | Veřejné API `api/v3/post/list`. Česká a slovenská scéna je malá. | lemmy.world c/czech, c/slovakia |
+| **Bílé myši** (bilemysi.cz) | ✅ přehled | Útočiště okounů, vlastní web bez RSS a API. Skript čte jen veřejný **přehled doupat** (tutéž stránku, jakou vidí každý návštěvník, jednou za interval) a ukáže doupata s nejčerstvější aktivitou a počtem příspěvků. Samotné příspěvky nečte, klik vede do doupěte. | Bílé myši |
+| **Fóra na Discourse** (např. Turris) | ✅ přes RSS | Každé Discourse fórum má veřejné `…/latest.rss`. | vypnuté: Fórum Turris |
 | **AbcLinuxu, Root.cz, Lupa.cz, Novinky, …** | ✅ přes RSS | Diskuse/poradna AbcLinuxu má vlastní RSS, ostatní weby RSS článků. Komentáře pod články RSS většinou nemají. | AbcLinuxu diskuse; vypnuté: Root.cz zprávičky, Novinky.cz |
+| **Lopuch.cz** | ❌ | Web v `robots.txt` automatické čtení zakazuje – respektuji. | – |
+| **Kyberia.sk** | ❌ | Před obsahem je ochrana proti robotům (Anubis), bez přihlášení není co číst. | – |
+| **Lidé.cz** (Seznam, nástupce Seznam Diskuzí) | ❌ | Žádné veřejné API ani RSS, profily až po souhlasu s podmínkami. | – |
+| **czech-lemmy.eu, feddit.cz** | ❌ teď | Při ověřování neodpovídaly. Když ožijí, stačí vložit adresu komunity. | – |
 | **Reddit** (r/czech, r/Slovakia) | ❌ | Reddit 13. 11. 2026 vypnul RSS a veřejné API bez registrace ukončuje (leden–březen 2027). | – |
 | **X / Twitter** | ❌ | Čtení přes API je jen placené, veřejné zrcadlo (Nitter) skončilo. | – |
 | **Facebook, Instagram, Threads, TikTok** | ❌ | Bez přihlášení a schválené aplikace nic nevydají; čtení stránek by byl scraping, který podmínky zakazují. | – |

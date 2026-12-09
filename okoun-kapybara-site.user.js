@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara · Sítě (čtečka českých a slovenských sítí)
 // @namespace    okoun-kapybara-site
-// @version      0.1.1
+// @version      0.2
 // @description  Plovoucí okno na Okounovi, které jen čte veřejné novinky z Mastodonu, Bluesky, Lemmy a RSS (české a slovenské zdroje) a odkazuje na originál. Nic neodesílá, nikam se nepřihlašuje.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -15,6 +15,8 @@
 // @connect      www.root.cz
 // @connect      www.lupa.cz
 // @connect      www.novinky.cz
+// @connect      bilemysi.cz
+// @connect      forum.turris.cz
 // @connect      *
 // @noframes
 // @homepageURL  https://github.com/trendspotter/okoun-cz
@@ -54,7 +56,7 @@
   if (window.__hbxSite) return;
   window.__hbxSite = true;
 
-  var VERZE = '0.1';
+  var VERZE = '0.2';
   var KLIC = 'hbx-site-';
   var html = document.documentElement;
   var MAX_POLOZEK = 40;          // na jeden zdroj
@@ -71,9 +73,12 @@
     { id: 'bsk-skp',typ: 'bluesky-feed',   nazev: 'Bluesky · SK bez politiky', ikona: '🦋', feed: 'at://did:plc:eb3icswdf3wkjo5h2a5zfgv3/app.bsky.feed.generator/playgroundsk', zap: false },
     { id: 'bsk-new',typ: 'bluesky-feed',   nazev: 'Bluesky · noví Češi', ikona: '🦋', feed: 'at://did:plc:dpdakfiqogdxvmhubehblkyf/app.bsky.feed.generator/newskie-cs', zap: false },
     { id: 'lem-cz',typ: 'lemmy',           nazev: 'Lemmy · c/czech',    ikona: '🐭', instance: 'lemmy.world', komunita: 'czech', zap: true },
+    { id: 'lem-sk',typ: 'lemmy',           nazev: 'Lemmy · c/slovakia', ikona: '🐭', instance: 'lemmy.world', komunita: 'slovakia', zap: true },
+    { id: 'mysi',  typ: 'bilemysi',        nazev: 'Bílé myši',          ikona: '🐁', url: 'https://bilemysi.cz/doupata.php', zap: true },
     { id: 'abc',   typ: 'rss',             nazev: 'AbcLinuxu · diskuse', ikona: '🐧', url: 'https://www.abclinuxu.cz/auto/diskuse.rss', zap: true },
     { id: 'root',  typ: 'rss',             nazev: 'Root.cz · zprávičky', ikona: '📰', url: 'https://www.root.cz/rss/zpravicky/', zap: false },
-    { id: 'nov',   typ: 'rss',             nazev: 'Novinky.cz',         ikona: '📰', url: 'https://www.novinky.cz/rss', zap: false }
+    { id: 'nov',   typ: 'rss',             nazev: 'Novinky.cz',         ikona: '📰', url: 'https://www.novinky.cz/rss', zap: false },
+    { id: 'turris',typ: 'rss',             nazev: 'Fórum Turris',       ikona: '💬', url: 'https://forum.turris.cz/latest.rss', zap: false }
   ];
 
   var TYPY = {
@@ -83,6 +88,7 @@
     'bluesky-ucet':    'Bluesky · účet',
     'bluesky-hledani': 'Bluesky · hledání (může být blokované)',
     'lemmy':           'Lemmy · komunita',
+    'bilemysi':        'Bílé myši · živá doupata',
     'rss':             'RSS / Atom (i účet na Mastodonu)'
   };
 
@@ -96,6 +102,18 @@
   }
 
   var zdroje = nacti('zdroje', null) || VYCHOZI.map(function (z) { return Object.assign({}, z); });
+  // Nové výchozí zdroje z novějších verzí přidej i těm, kdo už seznam mají
+  // (jen jednou – co si pak odebereš, se nevrátí).
+  (function () {
+    var PUVODNI_01 = ['mcz', 'witt', 'bsk-cz', 'bsk-sk', 'bsk-skp', 'bsk-new', 'lem-cz', 'abc', 'root', 'nov'];
+    var znam = nacti('presety', null) || PUVODNI_01.concat(zdroje.map(function (z) { return z.id; }));
+    var zmena = false;
+    VYCHOZI.forEach(function (v) {
+      if (znam.indexOf(v.id) === -1 && !zdroje.some(function (z) { return z.id === v.id; })) { zdroje.push(Object.assign({}, v)); zmena = true; }
+    });
+    uloz('presety', VYCHOZI.map(function (v) { return v.id; }));
+    if (zmena) uloz('zdroje', zdroje);
+  })();
   var nast = Object.assign({ interval: 10, obrazky: true, tlacitko: true }, nacti('nastaveni', {}));
   var cache = nacti('cache', {});           // id → { cas: ms, polozky: [...] , chyba }
   var videno = nacti('videno', {});         // id → ms nejnovější viděné položky
@@ -284,6 +302,45 @@
     return out;
   }
 
+  // Bílé myši (bilemysi.cz) – útočiště okounů, vlastní PHP bez RSS a API.
+  // Čteme jen veřejný přehled doupat (stejná stránka, jakou vidí každý
+  // návštěvník, jeden dotaz za interval) a ukážeme doupata s nejčerstvější
+  // aktivitou. Samotné příspěvky nečteme – odkaz vede do doupěte.
+  function zBileMysi(text, z) {
+    var d = parser.parseFromString(text, 'text/html');
+    var odkazy = Array.prototype.slice.call(d.querySelectorAll('a[href*="doupe="]'));
+    var mapa = {};
+    odkazy.forEach(function (a, i) {
+      var m = /[?&]doupe=([^&#]+)/.exec(a.getAttribute('href') || '');
+      if (!m) return;
+      var slug = m[1];
+      var r = d.createRange();
+      r.setStartAfter(a);
+      if (odkazy[i + 1]) r.setEndBefore(odkazy[i + 1]); else r.setEndAfter(d.body.lastChild || a);
+      var za = r.toString().replace(/\s+/g, ' ').trim().slice(0, 400);
+      var t = /(\d{1,2})\.\s?(\d{1,2})\.\s?(\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(za);
+      var cas = t ? new Date(+t[3], +t[2] - 1, +t[1], +t[4], +t[5], +(t[6] || 0)).getTime() : 0;
+      var pocet = /\((\d+)\s*[,)]/.exec(za);
+      var popis = za.split('(')[0].trim();
+      var nazev = a.textContent.replace(/\s+/g, ' ').trim();
+      if (!nazev || (mapa[slug] && mapa[slug].cas >= cas)) return;
+      mapa[slug] = {
+        id: 'bm' + slug,
+        autor: nazev,
+        ucet: '',
+        text: popis,
+        odkaz: new URL(a.getAttribute('href'), z.url).href,
+        cas: cas,
+        obrazek: null,
+        pozn: pocet ? '💬 ' + pocet[1] + ' příspěvků' : '',
+        citlive: false
+      };
+    });
+    var out = Object.keys(mapa).map(function (k) { return mapa[k]; }).filter(function (x) { return x.cas; });
+    if (!out.length) throw new Error('přehled doupat se nepodařilo přečíst (změnila se stránka?)');
+    return out;
+  }
+
   function bskyDid(kdo) {
     if (/^did:/.test(kdo)) return Promise.resolve(kdo);
     return json('https://public.api.bsky.app/xrpc/com.atproto.identity.resolveHandle?handle=' + encodeURIComponent(kdo))
@@ -321,6 +378,8 @@
           .then(function (r) { return (r.posts || []).map(zLemmy); });
       case 'rss':
         return stahni(z.url, true).then(function (t) { return zRss(t, z); });
+      case 'bilemysi':
+        return stahni(z.url, true).then(function (t) { return zBileMysi(t, z); });
     }
     return Promise.reject(new Error('neznámý typ zdroje'));
   }
@@ -342,6 +401,8 @@
       return { typ: 'bluesky-hledani', dotaz: m[1], jazyk: 'cs', nazev: 'Bluesky · „' + m[1] + '“', ikona: '🔎' };
     var u; try { u = new URL(/^https?:\/\//.test(v) ? v : 'https://' + v); } catch (e) { return null; }
     var host = u.hostname, cesta = u.pathname.replace(/\/+$/, '');
+    if (/(^|\.)bilemysi\.cz$/.test(host))
+      return { typ: 'bilemysi', url: 'https://bilemysi.cz/doupata.php', nazev: 'Bílé myši', ikona: '🐁' };
     if ((m = /^\/c\/([^/@]+)(?:@([^/]+))?$/.exec(cesta)))
       return { typ: 'lemmy', instance: host, komunita: m[2] ? m[1] + '@' + m[2] : m[1], nazev: 'Lemmy · c/' + m[1], ikona: '🐭' };
     if ((m = /^\/tags\/([^/]+)$/.exec(cesta)))
@@ -772,6 +833,8 @@
       '• Bluesky účet: <code>https://bsky.app/profile/denikn.cz</code><br>' +
       '• Bluesky hledání: <code>bsky: okoun</code> (Bluesky ho občas bez přihlášení blokuje)<br>' +
       '• Lemmy komunita: <code>https://lemmy.world/c/czech</code><br>' +
+      '• Bílé myši: <code>bilemysi.cz</code> (živá doupata)<br>' +
+      '• Discourse fórum: <code>https://forum.…/latest.rss</code><br>' +
       '• cokoli jiného zkusím jako RSS/Atom (diskuse, blogy, zprávy).';
     n.appendChild(nap);
     function pridej() {
