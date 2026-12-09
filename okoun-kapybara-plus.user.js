@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.27
+// @version      0.28
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -92,13 +92,15 @@
     tvare: true,            // titulní strana: ikony naposledy aktivních v hlavní dlaždici
     sit: true,              // 🕸 síť příbuzných klubů (odkazy ze záhlaví + témata), klávesa S
     pritomni: true,         // 👁 Magické oko Okouna: Přítomní jako blok (naposledy aktivní uprostřed)
+    akvarium: true,         // 🐟 akvárium: živé diskuse (fishbowl) přes Jitsi z odkazu v příspěvku, klávesa A
+    akvariumServer: 'meet.jit.si',   // výchozí server Jitsi pro nová akvária (jde změnit i v panelu 🐟)
     emoce: true,            // emoce v příspěvcích (emotikony, srdíčka, !!!, slova) u jména autora, klávesa E
     klavesy: true,
     nastaveni: true,
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.27';
+  var VERZE = '0.28';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -941,6 +943,7 @@
       if (vMinulosti()) seznam.push({ ikona: '⏭', text: 'Zpět do přítomnosti', popis: 'příkaz · Shift+T', vaha: 8, akce: function () { skokNa(''); } });
     }
     if (NASTAVENI.emoce && $('article.post')) seznam.push({ ikona: '😄', text: 'Nálada stránky (emoce)', popis: 'příkaz · E skrýt', vaha: 5, akce: function () { prepniEmoPanel(); } });
+    if (NASTAVENI.akvarium && jeKlub()) seznam.push({ ikona: '🐟', text: 'Akvárium – živá diskuse', popis: 'příkaz · A', vaha: 5, akce: function () { prepniAkvPanel(); } });
     if (NASTAVENI.pritomni) seznam.push({ ikona: '👁', text: 'Magické oko Okouna', popis: 'stránka Přítomní', vaha: 4, akce: function () { jdiNa('/active-users'); } });
     if (NASTAVENI.sit && jeKlub()) seznam.push({ ikona: '🕸', text: 'Síť příbuzných klubů', popis: 'příkaz · S', vaha: 6, akce: function () { otevriSit(); } });
     if (NASTAVENI.poradi && seznamOblibenych()) seznam.push({ ikona: '⇅', text: 'Uspořádat oblíbené kluby', popis: 'příkaz', vaha: 6, akce: function () { prepniUsporadani(true); } });
@@ -1230,12 +1233,12 @@
   var casPanel = null;
   function zavriCas() {
     if (casPanel) { casPanel.remove(); casPanel = null; }
-    var b = $('.hbx-cas-btn:not(.hbx-tisk-btn):not(.hbx-opu-btn):not(.hbx-sbal-vse):not(.hbx-sit-btn):not(.hbx-emo-btn)'); if (b) b.setAttribute('aria-expanded', 'false');
+    var b = $('.hbx-cas-btn:not(.hbx-tisk-btn):not(.hbx-opu-btn):not(.hbx-sbal-vse):not(.hbx-sit-btn):not(.hbx-emo-btn):not(.hbx-akv-btn)'); if (b) b.setAttribute('aria-expanded', 'false');
   }
   function otevriCas() {
     if (!jeKlub()) { oznam('Stroj času funguje na stránce klubu.'); return; }
     if (casPanel) { zavriCas(); return; }
-    var b = $('.hbx-cas-btn:not(.hbx-tisk-btn):not(.hbx-opu-btn):not(.hbx-sbal-vse):not(.hbx-sit-btn):not(.hbx-emo-btn)'); if (b) b.setAttribute('aria-expanded', 'true');
+    var b = $('.hbx-cas-btn:not(.hbx-tisk-btn):not(.hbx-opu-btn):not(.hbx-sbal-vse):not(.hbx-sit-btn):not(.hbx-emo-btn):not(.hbx-akv-btn)'); if (b) b.setAttribute('aria-expanded', 'true');
     casPanel = el('section', 'hbx-cas');
     casPanel.setAttribute('role', 'dialog');
     casPanel.setAttribute('aria-label', 'Stroj času');
@@ -1334,7 +1337,7 @@
     html.classList.toggle('hbx-klub', klub);
     // tlačítko ⏳ do pruhu ovládání klubu
     var lista = $('.chrome-desktop .board-toolbar') || $('.board-toolbar');
-    if (klub && lista && !$('.hbx-cas-btn:not(.hbx-tisk-btn):not(.hbx-opu-btn):not(.hbx-sbal-vse):not(.hbx-sit-btn):not(.hbx-emo-btn)', lista)) {
+    if (klub && lista && !$('.hbx-cas-btn:not(.hbx-tisk-btn):not(.hbx-opu-btn):not(.hbx-sbal-vse):not(.hbx-sit-btn):not(.hbx-emo-btn):not(.hbx-akv-btn)', lista)) {
       var b = tlacitko('hbx-cas-btn', '⏳', 'Stroj času (T)', otevriCas);
       b.setAttribute('aria-expanded', 'false');
       lista.appendChild(b);
@@ -1683,7 +1686,7 @@
     ['Ctrl+K', 'paleta: kluby, stránky, příkazy'], ['J / K', 'další / předchozí'], ['Enter', 'otevřít'],
     ['N', 'napsat příspěvek'], ['/', 'hledat'], ['P', 'vlákno do okna / zpět'], ['L', 'sbalit / rozbalit všechna vlákna'],
     ['V', 'video do okénka'], ['R', 'odpověď v okně'], ['M', 'sbalit všechna okna'],
-    ['Z', 'režim zen'], ['T', 'stroj času'], ['S', 'síť příbuzných klubů'], ['E', 'emoce v příspěvcích skrýt / ukázat'], ['B', 'sbalit / rozbalit levý panel'], ['C', 'čistý režim (jen text)'], ['[ / ]', 'starší / novější stránka'],
+    ['Z', 'režim zen'], ['T', 'stroj času'], ['S', 'síť příbuzných klubů'], ['E', 'emoce v příspěvcích skrýt / ukázat'], ['A', '🐟 akvárium – živá diskuse (fishbowl)'], ['B', 'sbalit / rozbalit levý panel'], ['C', 'čistý režim (jen text)'], ['[ / ]', 'starší / novější stránka'],
     ['Shift+T', 'zpět do přítomnosti'], ['👁', 'Magické oko Okouna = stránka Přítomní (Ctrl+K → „oko“)'], ['Backspace', 'zpět, kde jsem byl'], ['?', 'tato nápověda'], ['Esc', 'zavřít']
   ];
   function modulKlavesy() {
@@ -1699,6 +1702,7 @@
         if (html.classList.contains('hbx-usporadat')) { prepniUsporadani(false); return; }
         if (casPanel) { zavriCas(); return; }
         if (emoPanel) { zavriEmoPanel(); return; }
+        if (akvPanel) { zavriAkvPanel(); return; }
         if (sitOkno) { zavriSit(); return; }
         if (html.classList.contains('hbx-cisty')) { prepniCisty(false); return; }
         napoveda(false); $$('.hbx-focus').forEach(function (x) { x.classList.remove('hbx-focus'); }); return;
@@ -1728,6 +1732,7 @@
       else if (k === 'u' && NASTAVENI.opu) prepniOpu();
       else if (k === 's' && NASTAVENI.sit) prepniSit();
       else if (k === 'e' && NASTAVENI.emoce) emoPrepniViditelnost();
+      else if (k === 'a' && NASTAVENI.akvarium && jeKlub()) prepniAkvPanel();
       else if (k === 't' && NASTAVENI.cas && e.shiftKey) { if (jeKlub()) skokNa(''); }
       else if (k === 't' && NASTAVENI.cas) otevriCas();
       else if (k === '[' && NASTAVENI.cas && jeKlub()) listuj(1);
@@ -4458,6 +4463,411 @@
     document.addEventListener('pointerdown', emoMimo, true);
   }
 
+
+  /* ======================================================================
+     🐟 AKVÁRIUM – živé diskuse (fishbowl) přes Jitsi, odkazy na Zoom
+     Někdo vloží do příspěvku odkaz na místnost Jitsi (třeba tlačítkem 🐟
+     v pruhu klubu → „Založit akvárium“). Skript pod příspěvkem ukáže kartu
+     „Připojit se“ a otevře plovoucí okno: vlevo hovor Jitsi, vpravo mísa
+     akvária – uvnitř 5 židlí pro mluvčí (jedna má zůstat volná), kolem
+     posluchači. Kdo chce mluvit, sedne si na volnou židli; když je plno,
+     zvedne ruku ✋ a čeká. Posluchači mají mikrofon vypnutý (skript ho
+     hlídá). Kdo sedí na židli, má před jménem 🎙 – podle toho skripty
+     všech účastníků kreslí stejnou mísu. Vše běží přes oficiální
+     Jitsi IFrame API (external_api.js) ze serveru místnosti.
+     Zoom se vložit nedá (vyžaduje vlastní aplikaci a klíče) – jen karta
+     s odkazem.
+     ====================================================================== */
+  var AKV_ZIDLE = 5;                       // židle uvnitř mísy, jedna má zůstat volná
+  var AKV_SERVERY = ['meet.jit.si', 'meet.ffmuc.net', 'framatalk.org', 'jitsi.member.fsf.org', 'meet.golem.de', 'jitsi.debian.social'];
+  var AKV_MIC = '🎙 ';
+  var akvOkno = null, akvStav = null;
+  function akvServer() { return (nacti('hbx2-akv-server', '') || NASTAVENI.akvariumServer || 'meet.jit.si').replace(/^https?:\/\//, '').replace(/\/.*$/, ''); }
+  function akvRozpoznej(href) {
+    var u;
+    try { u = new URL(href, location.origin); } catch (e) { return null; }
+    if (u.protocol !== 'https:') return null;
+    var h = u.hostname.toLowerCase();
+    if (/(^|\.)zoom\.us$/.test(h) && /^\/(j|my|w)\//.test(u.pathname)) return { typ: 'zoom', url: u.href, nazev: 'Zoom ' + u.pathname.split('/')[2] };
+    var jitsi = AKV_SERVERY.indexOf(h) >= 0 || h === akvServer() || /jitsi|^meet\./.test(h);
+    var m = /^\/([A-Za-z0-9_\-.%]{3,80})\/?$/.exec(u.pathname);
+    if (!jitsi || !m) return null;
+    var mistnost = decodeURIComponent(m[1]);
+    if (/\.(html?|php|js|css|png|jpe?g)$/i.test(mistnost) || /^(static|libs|images|sounds|external_api)/.test(mistnost)) return null;
+    return { typ: 'jitsi', server: h, mistnost: mistnost, url: 'https://' + h + '/' + encodeURIComponent(mistnost) };
+  }
+  function akvHezkyNazev(m) { return m.replace(/^okoun-/, '').replace(/-[a-z0-9]{4,6}$/, '').replace(/[-_]+/g, ' '); }
+  function akvKarta(info, post) {
+    var k = el('div', 'hbx-akv-karta hbx-akv-karta--' + info.typ);
+    var t = el('div', 'hbx-akv-karta__text');
+    if (info.typ === 'jitsi') {
+      t.appendChild(el('b', null, 'Akvárium · živá diskuse'));
+      t.appendChild(el('span', null, akvHezkyNazev(info.mistnost) + ' · ' + info.server));
+      k.appendChild(el('span', 'hbx-akv-karta__ryba', '🐟'));
+      k.appendChild(t);
+      var b = tlacitko('hbx-akv-karta__pripojit', 'Připojit se', 'Otevřít akvárium v plovoucím okně (A)', function () { otevriAkvarium(info, post); });
+      k.appendChild(b);
+      var a = el('a', 'hbx-akv-karta__venku', 'v novém okně ↗');
+      a.href = info.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      k.appendChild(a);
+    } else {
+      t.appendChild(el('b', null, 'Zoom schůzka'));
+      t.appendChild(el('span', null, 'Zoom nejde vložit do Okouna – otevře se ve své aplikaci.'));
+      k.appendChild(el('span', 'hbx-akv-karta__ryba', '🎥'));
+      k.appendChild(t);
+      var z = el('a', 'hbx-akv-karta__pripojit', 'Otevřít Zoom ↗');
+      z.href = info.url; z.target = '_blank'; z.rel = 'noopener noreferrer';
+      k.appendChild(z);
+    }
+    return k;
+  }
+  function akvMistnostiNaStrance() {
+    var out = [], videno = {};
+    $$('article.post').forEach(function (post) {
+      $$('.html-body a[href], .body a[href]', post).forEach(function (a) {
+        var i = akvRozpoznej(a.getAttribute('href'));
+        if (!i || videno[i.url]) return;
+        videno[i.url] = 1;
+        var cas = $('time[datetime]', post);
+        i.t = cas ? Date.parse(cas.getAttribute('datetime')) || 0 : 0;
+        i.kdo = emoAutor(post);
+        i.post = post;
+        out.push(i);
+      });
+    });
+    return out.sort(function (a, b) { return b.t - a.t; });
+  }
+  function modulAkvarium() {
+    $$('article.post').forEach(function (post) {
+      $$('.html-body a[href]:not([data-hbx-akv]), .body a[href]:not([data-hbx-akv])', post).forEach(function (a) {
+        a.setAttribute('data-hbx-akv', '1');
+        var i = akvRozpoznej(a.getAttribute('href'));
+        if (!i) return;
+        a.setAttribute('data-hbx-akv', i.typ);
+        var telo = a.closest('.html-body') || a.closest('.body');
+        if (!telo || $('.hbx-akv-karta[data-hbx-url="' + CSS.escape(i.url) + '"]', post)) return;
+        var k = akvKarta(i, post);
+        k.setAttribute('data-hbx-url', i.url);
+        telo.appendChild(k);
+      });
+    });
+    var lista = $('.chrome-desktop .board-toolbar') || $('.board-toolbar');
+    if (jeKlub() && lista && !$('.hbx-akv-btn', lista)) {
+      var b = tlacitko('hbx-cas-btn hbx-akv-btn', '🐟', 'Akvárium – živé diskuse v tomto klubu (A)', prepniAkvPanel);
+      b.setAttribute('aria-expanded', 'false');
+      lista.appendChild(b);
+    }
+  }
+  /* --- malý panel z pruhu: běžící místnosti na stránce + založení nové --- */
+  var akvPanel = null;
+  function zavriAkvPanel() {
+    if (!akvPanel) return;
+    akvPanel.remove(); akvPanel = null;
+    var b = $('.hbx-akv-btn'); if (b) b.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('pointerdown', akvMimo, true);
+  }
+  function akvMimo(e) { if (akvPanel && !akvPanel.contains(e.target) && !(e.target.closest && e.target.closest('.hbx-akv-btn'))) zavriAkvPanel(); }
+  function prepniAkvPanel() {
+    if (akvPanel) { zavriAkvPanel(); return; }
+    var p = akvPanel = el('div', 'hbx-akv-panel hbx-emo-panel');
+    p.setAttribute('role', 'dialog');
+    p.appendChild(el('div', 'hbx-emo-panel__titul', '🐟 Akvárium'));
+    p.appendChild(el('div', 'hbx-emo-panel__pod', 'Živá diskuse ve stylu fishbowl: 5 židlí pro mluvčí, jedna zůstává volná, ostatní poslouchají kolem.'));
+    var mistnosti = akvMistnostiNaStrance();
+    if (mistnosti.length) {
+      mistnosti.slice(0, 6).forEach(function (i) {
+        var r = el('button', 'hbx-akv-panel__mistnost');
+        r.type = 'button';
+        r.appendChild(el('b', null, (i.typ === 'jitsi' ? '🐟 ' : '🎥 ') + (i.typ === 'jitsi' ? akvHezkyNazev(i.mistnost) : i.nazev)));
+        r.appendChild(el('span', null, (i.kdo || '') + (i.t ? ' · ' + tvarePred(i.t) : '')));
+        r.addEventListener('click', function () {
+          zavriAkvPanel();
+          if (i.typ === 'jitsi') otevriAkvarium(i, i.post); else window.open(i.url, '_blank', 'noopener');
+        });
+        p.appendChild(r);
+      });
+    } else p.appendChild(el('div', 'hbx-emo-panel__pod', 'Na této stránce zatím žádné akvárium neběží.'));
+    var srv = document.createElement('input');
+    srv.className = 'hbx-prit__hledat hbx-akv-panel__server';
+    srv.value = akvServer();
+    srv.setAttribute('aria-label', 'Server Jitsi');
+    srv.title = 'Server Jitsi pro nová akvária (např. meet.jit.si, meet.ffmuc.net). Na meet.jit.si se zakladatel musí přihlásit.';
+    var radek = el('div', 'hbx-emo-panel__dole');
+    radek.appendChild(srv);
+    radek.appendChild(tlacitko('hbx-emo-panel__akce hbx-akv-panel__zalozit', '＋ Založit akvárium', 'Vytvoří místnost a vloží pozvánku do nového příspěvku', function () {
+      var s = srv.value.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '') || 'meet.jit.si';
+      uloz('hbx2-akv-server', s);
+      var slug = sitSlug() || 'klub';
+      var nahoda = Math.random().toString(36).slice(2, 7);
+      var mistnost = ('okoun-' + slug).replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 50) + '-' + nahoda;
+      var url = 'https://' + s + '/' + mistnost;
+      var text = '🐟 Akvárium – živá diskuse (fishbowl), přidejte se: ' + url + '\n5 židlí pro mluvčí, jedna zůstává volná; ostatní poslouchají. Kdo chce mluvit, sedne si na volnou židli.';
+      zavriAkvPanel();
+      akvVlozDoPrispevku(text, url);
+    }));
+    p.appendChild(radek);
+    document.body.appendChild(p);
+    var b = $('.hbx-akv-btn');
+    if (b) {
+      var r2 = b.getBoundingClientRect();
+      p.style.left = Math.round(r2.right + 10) + 'px';
+      p.style.top = Math.round(Math.max(10, Math.min(r2.top, window.innerHeight - p.offsetHeight - 10))) + 'px';
+      b.setAttribute('aria-expanded', 'true');
+    }
+    document.addEventListener('pointerdown', akvMimo, true);
+  }
+  function akvVlozDoPrispevku(text, url) {
+    try { navigator.clipboard.writeText(text); } catch (e) { /* nic */ }
+    var ed = editorOkouna();
+    if (!ed) { var sp = $('.entry-prispet, .entry-placeholder'); if (sp) sp.click(); }
+    var pokus = 0;
+    (function cekej() {
+      var e2 = editorOkouna();
+      if (e2) { vlozText(e2, text); oznam('Pozvánka do akvária je v příspěvku – odešli ho a připoj se.'); return; }
+      if (++pokus < 30) setTimeout(cekej, 150);
+      else oznam('Pozvánka je ve schránce (Ctrl+V do příspěvku): ' + url);
+    })();
+  }
+
+  /* --- okno akvária --- */
+  function akvNactiApi(server) {
+    if (window.JitsiMeetExternalAPI && akvNactiApi.server === server) return Promise.resolve(window.JitsiMeetExternalAPI);
+    return new Promise(function (ok, chyba) {
+      var s = document.createElement('script');
+      s.src = 'https://' + server + '/external_api.js';
+      s.async = true;
+      var stop = setTimeout(function () { chyba(new Error('server neodpověděl')); }, 10000);
+      s.onload = function () { clearTimeout(stop); akvNactiApi.server = server; window.JitsiMeetExternalAPI ? ok(window.JitsiMeetExternalAPI) : chyba(new Error('API chybí')); };
+      s.onerror = function () { clearTimeout(stop); chyba(new Error('prohlížeč nebo Okoun nepustil skript Jitsi')); };
+      document.head.appendChild(s);
+    });
+  }
+  function zavriAkvarium() {
+    if (!akvOkno) return;
+    try { if (akvStav && akvStav.api) akvStav.api.dispose(); } catch (e) { /* nic */ }
+    var r = akvOkno.getBoundingClientRect();
+    uloz('hbx2-akv-okno', { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) });
+    akvOkno.remove(); akvOkno = null; akvStav = null;
+    uklidOdblokovani();
+  }
+  function otevriAkvarium(info, post) {
+    if (akvOkno) {
+      if (akvStav && akvStav.info.url === info.url) { dopredu(akvOkno); return; }
+      zavriAkvarium();
+    }
+    var geo = nacti('hbx2-akv-okno', {}) || {};
+    var w = Math.min(geo.w || 1080, window.innerWidth - 24), h = Math.min(geo.h || 640, window.innerHeight - 24);
+    var o = akvOkno = el('section', 'hbx-akv hbx-plovouci');
+    o.setAttribute('role', 'dialog');
+    o.setAttribute('aria-label', 'Akvárium – živá diskuse');
+    o.style.width = w + 'px'; o.style.height = h + 'px';
+    o.style.left = (geo.x != null ? geo.x : Math.round((window.innerWidth - w) / 2)) + 'px';
+    o.style.top = (geo.y != null ? geo.y : Math.max(12, Math.round((window.innerHeight - h) / 2))) + 'px';
+    var lista = el('div', 'hbx-okno__lista hbx-akv__lista');
+    lista.appendChild(el('span', 'hbx-okno__titul', '🐟 Akvárium · ' + akvHezkyNazev(info.mistnost)));
+    lista.appendChild(el('span', 'hbx-akv__server', info.server));
+    var venku = el('a', 'hbx-okno__btn hbx-akv__venku', '↗');
+    venku.href = info.url; venku.target = '_blank'; venku.rel = 'noopener noreferrer'; venku.title = 'Otevřít hovor v novém okně prohlížeče';
+    lista.appendChild(venku);
+    lista.appendChild(tlacitko('hbx-okno__btn', '⤢', 'Na celou obrazovku / zpět', function () { o.classList.toggle('hbx-akv--velke'); }));
+    lista.appendChild(tlacitko('hbx-okno__btn hbx-sit__x', '×', 'Odejít z akvária a zavřít (Esc)', zavriAkvarium));
+    o.appendChild(lista);
+    var telo = el('div', 'hbx-akv__telo');
+    var scena = el('div', 'hbx-akv__scena');
+    var misa = el('div', 'hbx-akv__misa');
+    telo.appendChild(scena); telo.appendChild(misa);
+    o.appendChild(telo);
+    document.body.appendChild(o);
+    odblokujPredky(o);
+    dopredu(o);
+    udelejTahatelne(o, lista, function () {});
+    akvStav = { info: info, api: null, ja: null, lide: {}, ruce: {}, zidleOd: {}, mluvi: null, ztlumeny: true, naZidli: false, jmeno: '' };
+    akvPredsin(scena, misa);
+  }
+  function akvPredsin(scena, misa) {
+    var f = el('form', 'hbx-akv__predsin');
+    f.appendChild(el('b', null, 'Vstup do akvária'));
+    f.appendChild(el('p', null, 'Uvnitř mísy je 5 židlí pro mluvčí – jedna zůstává volná. Kdo chce něco říct, sedne si na volnou židli; když je plno, zvedne ruku ✋ a někdo ze židle uvolní místo. Ostatní poslouchají s vypnutým mikrofonem.'));
+    var jm = document.createElement('input');
+    jm.className = 'hbx-prit__hledat';
+    jm.placeholder = 'tvoje přezdívka';
+    jm.value = nacti('hbx2-akv-jmeno', '') || '';
+    jm.required = true;
+    jm.setAttribute('aria-label', 'Přezdívka v akváriu');
+    var kam = el('label', 'hbx-akv__volba');
+    var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!nacti('hbx2-akv-kamera', false);
+    kam.appendChild(cb); kam.appendChild(document.createTextNode(' zapnout kameru hned'));
+    var go = el('button', 'hbx-akv-karta__pripojit', 'Vstoupit jako posluchač');
+    go.type = 'submit';
+    f.appendChild(jm); f.appendChild(kam); f.appendChild(go);
+    if (akvStav.info.server === 'meet.jit.si') f.appendChild(el('p', 'hbx-akv__pozor', 'meet.jit.si: kdo místnost otevře první, se musí přihlásit (Google, GitHub…). Veřejný server může vložené hovory omezit – pro dlouhé diskuse zvol při zakládání jiný server.'));
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var j = jm.value.trim().slice(0, 40);
+      if (!j) return;
+      uloz('hbx2-akv-jmeno', j); uloz('hbx2-akv-kamera', cb.checked);
+      akvStav.jmeno = j;
+      scena.textContent = '';
+      scena.appendChild(el('div', 'hbx-akv__nacitam', 'Připojuji k ' + akvStav.info.server + '…'));
+      akvSpust(scena, misa, cb.checked);
+    });
+    scena.appendChild(f);
+    jm.focus();
+    akvKresliMisu(misa);
+  }
+  function akvSpust(scena, misa, kamera) {
+    var st = akvStav, info = st.info;
+    akvNactiApi(info.server).then(function (Api) {
+      if (akvStav !== st) return;
+      scena.textContent = '';
+      var api = st.api = new Api(info.server, {
+        roomName: info.mistnost,
+        parentNode: scena,
+        width: '100%',
+        height: '100%',
+        userInfo: { displayName: st.jmeno },
+        configOverwrite: {
+          startWithAudioMuted: true,
+          startWithVideoMuted: !kamera,
+          prejoinPageEnabled: false,
+          prejoinConfig: { enabled: false },
+          disableDeepLinking: true,
+          startAudioOnly: false,
+          toolbarButtons: ['microphone', 'camera', 'raisehand', 'tileview', 'chat', 'settings', 'hangup']
+        },
+        interfaceConfigOverwrite: { SHOW_JITSI_WATERMARK: false, SHOW_PROMOTIONAL_CLOSE_PAGE: false }
+      });
+      function jmenoBez(n) { return String(n || '').replace(AKV_MIC, '').trim(); }
+      function nastav(id, jm) {
+        var o = st.lide[id] || (st.lide[id] = { id: id });
+        o.zidle = String(jm || '').indexOf(AKV_MIC) === 0;
+        o.n = jmenoBez(jm) || o.n || '?';
+        if (o.zidle && !st.zidleOd[id]) st.zidleOd[id] = Date.now();
+        if (!o.zidle) delete st.zidleOd[id];
+      }
+      api.addListener('videoConferenceJoined', function (e) {
+        st.ja = e.id;
+        nastav(e.id, e.displayName || st.jmeno);
+        try {
+          api.getRoomsInfo().then(function (r) {
+            (r && r.rooms || []).forEach(function (room) { (room.participants || []).forEach(function (p) { if (p.id !== st.ja) nastav(p.id, p.displayName); }); });
+            akvKresliMisu(misa);
+          }).catch(function () {});
+        } catch (err) { /* starší server */ }
+        akvKresliMisu(misa);
+      });
+      api.addListener('participantJoined', function (e) { nastav(e.id, e.displayName); akvKresliMisu(misa); });
+      api.addListener('participantLeft', function (e) { delete st.lide[e.id]; delete st.ruce[e.id]; delete st.zidleOd[e.id]; akvKresliMisu(misa); });
+      api.addListener('displayNameChange', function (e) { nastav(e.id, e.displayname || e.displayName); akvHlidejPlno(); akvKresliMisu(misa); });
+      api.addListener('dominantSpeakerChanged', function (e) { st.mluvi = e.id; akvKresliMisu(misa); });
+      api.addListener('raiseHandUpdated', function (e) { if (e.handRaised) st.ruce[e.id] = e.handRaised; else delete st.ruce[e.id]; akvKresliMisu(misa); });
+      api.addListener('audioMuteStatusChanged', function (e) {
+        st.ztlumeny = e.muted;
+        if (!e.muted && !st.naZidli) {               // pravidlo akvária: mluví jen židle
+          api.executeCommand('toggleAudio');
+          oznam('V akváriu mluví jen ti na židlích. Sedni si na volnou židli, nebo zvedni ruku ✋.');
+        }
+        akvKresliMisu(misa);
+      });
+      api.addListener('videoConferenceLeft', function () { zavriAkvarium(); });
+      api.addListener('readyToClose', function () { zavriAkvarium(); });
+    }).catch(function (err) {
+      if (akvStav !== st) return;
+      scena.textContent = '';
+      var x = el('div', 'hbx-akv__chyba');
+      x.appendChild(el('b', null, 'Hovor se do Okouna vložit nepodařilo'));
+      x.appendChild(el('p', null, String(err && err.message || err) + '. Akvárium jde otevřít v samostatném okně – mísu se židlemi tam ale skript neuvidí, pravidla se drží dohodou.'));
+      var a = el('a', 'hbx-akv-karta__pripojit', 'Otevřít v novém okně ↗');
+      a.href = info.url + '#config.startWithAudioMuted=true&userInfo.displayName=%22' + encodeURIComponent(st.jmeno) + '%22';
+      a.target = '_blank'; a.rel = 'noopener noreferrer';
+      x.appendChild(a);
+      scena.appendChild(x);
+    });
+  }
+  function akvSeznam() {
+    var st = akvStav, vse = Object.keys(st.lide).map(function (k) { return st.lide[k]; });
+    var zidle = vse.filter(function (o) { return o.zidle; }).sort(function (a, b) { return (st.zidleOd[a.id] || 0) - (st.zidleOd[b.id] || 0); });
+    var kolem = vse.filter(function (o) { return !o.zidle; }).sort(function (a, b) { return (st.ruce[a.id] || 9e15) - (st.ruce[b.id] || 9e15) || a.n.localeCompare(b.n); });
+    return { zidle: zidle, kolem: kolem };
+  }
+  function akvSednout() {
+    var st = akvStav;
+    if (!st || !st.api) return;
+    var s = akvSeznam();
+    if (s.zidle.length >= AKV_ZIDLE) {
+      if (!st.ruce[st.ja]) st.api.executeCommand('toggleRaiseHand');
+      oznam('Všech 5 židlí je obsazených – zvedl(a) jsi ruku ✋, počkej, až se židle uvolní.');
+      return;
+    }
+    st.naZidli = true;
+    if (st.ruce[st.ja]) st.api.executeCommand('toggleRaiseHand');
+    st.api.executeCommand('displayName', AKV_MIC + st.jmeno);
+    if (st.ztlumeny) st.api.executeCommand('toggleAudio');
+    if (s.zidle.length + 1 >= AKV_ZIDLE) oznam('Sedl(a) jsi na poslední volnou židli – teď by měl jeden z mluvčích uvolnit místo.');
+  }
+  function akvVstat() {
+    var st = akvStav;
+    if (!st || !st.api) return;
+    st.naZidli = false;
+    st.api.executeCommand('displayName', st.jmeno);
+    if (!st.ztlumeny) st.api.executeCommand('toggleAudio');
+  }
+  function akvHlidejPlno() {
+    var st = akvStav;
+    if (!st || !st.naZidli) return;
+    var s = akvSeznam();
+    // plná mísa: nejdéle sedící dostane jemné upozornění (jen jednou za obsazení)
+    if (s.zidle.length >= AKV_ZIDLE && s.zidle[0] && s.zidle[0].id === st.ja && st.upozornen !== s.zidle.length + ':' + s.zidle[s.zidle.length - 1].id) {
+      st.upozornen = s.zidle.length + ':' + s.zidle[s.zidle.length - 1].id;
+      oznam('Mísa je plná a sedíš nejdéle – podle pravidel akvária uvolni židli (tlačítko „Vstát“).');
+    }
+  }
+  function akvKresliMisu(misa) {
+    var st = akvStav;
+    if (!st) return;
+    misa.textContent = '';
+    var s = st.api ? akvSeznam() : { zidle: [], kolem: [] };
+    var W = 300, H = 300, cx = 150, cy = 150;
+    var svg = svgEl('svg', { 'class': 'hbx-akv__svg', viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Mísa akvária: ' + s.zidle.length + ' na židlích, ' + s.kolem.length + ' poslouchá' }, misa);
+    svgEl('circle', { cx: cx, cy: cy, r: 142, 'class': 'hbx-akv__voda' }, svg);
+    svgEl('circle', { cx: cx, cy: cy, r: 78, 'class': 'hbx-akv__kruh' }, svg);
+    function osoba(o, x, y, r, trida) {
+      var g = svgEl('g', { 'class': 'hbx-akv__osoba ' + trida + (o && st.mluvi === o.id ? ' hbx-akv--mluvi' : '') + (o && o.id === st.ja ? ' hbx-akv--ja' : '') }, svg);
+      if (o) g.style.setProperty('--hbx-tvar-h', tvareOdstin(o.n));
+      svgEl('circle', { cx: x, cy: y, r: r, 'class': 'hbx-akv__hlava' }, g);
+      var t = svgEl('text', { x: x, y: y + r * .38, 'text-anchor': 'middle', 'class': 'hbx-akv__pismeno', 'font-size': r * 1.05 }, g);
+      t.textContent = o ? (o.n.replace(/[^0-9A-Za-zÀ-ž]/g, '').charAt(0) || '?').toUpperCase() : '+';
+      if (o && r >= 14) { var j = svgEl('text', { x: x, y: y + r + 12, 'text-anchor': 'middle', 'class': 'hbx-akv__jmeno' }, g); j.textContent = o.n.length > 12 ? o.n.slice(0, 11) + '…' : o.n; }
+      if (o && st.ruce[o.id]) { var h = svgEl('text', { x: x + r * .75, y: y - r * .55, 'class': 'hbx-akv__ruka' }, g); h.textContent = '✋'; }
+      var tit = svgEl('title', null, g);
+      tit.textContent = o ? o.n + (trida.indexOf('zidle') >= 0 ? ' · na židli' : st.ruce[o.id] ? ' · chce mluvit' : ' · poslouchá') : 'Volná židle – klikni a sedni si';
+      return g;
+    }
+    for (var i = 0; i < AKV_ZIDLE; i++) {
+      var a = -Math.PI / 2 + i * 2 * Math.PI / AKV_ZIDLE;
+      var x = cx + Math.cos(a) * 52, y = cy + Math.sin(a) * 52;
+      var o = s.zidle[i];
+      var g = osoba(o, x, y, 19, o ? 'hbx-akv__zidle' : 'hbx-akv__zidle hbx-akv__zidle--volna');
+      if (!o && st.api && !st.naZidli) { g.style.cursor = 'pointer'; g.addEventListener('click', akvSednout); }
+    }
+    var n = s.kolem.length;
+    var r2 = n > 40 ? 6 : n > 20 ? 9 : 12;
+    s.kolem.forEach(function (p, j) {
+      var a2 = -Math.PI / 2 + (j + .5) * 2 * Math.PI / Math.max(n, 1);
+      var rr = n > 28 && j % 2 ? 128 : 112;
+      osoba(p, cx + Math.cos(a2) * rr, cy + Math.sin(a2) * rr, r2, 'hbx-akv__posluchac');
+    });
+    var ovl = el('div', 'hbx-akv__ovladani');
+    if (!st.api) ovl.appendChild(el('span', 'hbx-akv__info', 'Mísa se naplní po vstupu.'));
+    else if (st.naZidli) ovl.appendChild(tlacitko('hbx-akv-karta__pripojit hbx-akv__vstat', 'Vstát ze židle', 'Uvolnit židli a dál poslouchat', akvVstat));
+    else {
+      var plno = s.zidle.length >= AKV_ZIDLE;
+      ovl.appendChild(tlacitko('hbx-akv-karta__pripojit', plno ? '✋ Chci mluvit' : 'Sednout na volnou židli', plno ? 'Všechny židle jsou obsazené – zvedni ruku' : 'Zapne mikrofon a posadí tě do mísy', akvSednout));
+    }
+    ovl.appendChild(el('span', 'hbx-akv__info', s.zidle.length + ' / ' + AKV_ZIDLE + ' židlí · ' + n + ' poslouchá' + (Object.keys(st.ruce).length ? ' · ✋ ' + Object.keys(st.ruce).length : '')));
+    misa.appendChild(ovl);
+  }
+
   function spustModuly() {
     if (bezi) return;
     bezi = true;
@@ -4481,6 +4891,7 @@
       if (NASTAVENI.sit) modulSit();
       if (NASTAVENI.pritomni) modulPritomni();
       if (NASTAVENI.emoce) modulEmoce();
+      if (NASTAVENI.akvarium) modulAkvarium();
       vykresliDok();
     } catch (err) { console.warn('[okoun-kapybara+]', err); }
     bezi = false;
@@ -4493,7 +4904,7 @@
     // naše vlastní prvky stránku „nemění“ – nereagovat na ně
     var cizi = zmeny.some(function (z) {
       var t = z.target;
-      return !(t.closest && t.closest('.hbx-dok, .hbx-koncept, .hbx-paleta, .hbx-panel-ovl, .hbx-hledani-ovl, .hbx-opu, .hbx-opu-pruh, .hbx-psani-lista, .hbx-toast, .hbx-okno__lista, .hbx-cas, .hbx-cas-pruh, .hbx-tvare, .hbx-sit, .hbx-sit-sonda, .hbx-pritomni, .hbx-emo, .hbx-emo-panel'));
+      return !(t.closest && t.closest('.hbx-dok, .hbx-koncept, .hbx-paleta, .hbx-panel-ovl, .hbx-hledani-ovl, .hbx-opu, .hbx-opu-pruh, .hbx-psani-lista, .hbx-toast, .hbx-okno__lista, .hbx-cas, .hbx-cas-pruh, .hbx-tvare, .hbx-sit, .hbx-sit-sonda, .hbx-pritomni, .hbx-emo, .hbx-emo-panel, .hbx-akv, .hbx-akv-karta, .hbx-akv-panel'));
     });
     if (!cizi || cekani) return;
     cekani = setTimeout(function () { cekani = null; spustModuly(); }, 250);

@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.21
+   verze 1.22
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -7686,6 +7686,158 @@ html[data-ui-mode="standard"][data-hbx] .hbx-emo-panel__akce:is(:hover, :focus-v
   html[data-ui-mode="standard"][data-hbx] article.post .post-header .author { box-shadow: none !important; }
   html[data-ui-mode="standard"][data-hbx][data-hbx-emo-filtr] article.post { opacity: 1 !important; }
 }
+
+/* --- 44.19 🐟 Akvárium: živé diskuse (fishbowl) přes Jitsi (skript, klávesa A) ---
+   Karta pod příspěvkem s odkazem na místnost, plovoucí okno: vlevo hovor,
+   vpravo mísa – 5 židlí uvnitř (jedna volná), posluchači kolem. */
+html[data-ui-mode="standard"][data-hbx] .hbx-akv-karta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 12px 0 4px;
+  padding: 10px 14px;
+  border: 1px solid var(--hb-line);
+  border-left: 4px solid hsl(198 60% 48%);
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 24px 50%, hsl(198 70% 60% / .18), transparent 70px),
+    var(--hb-surface);
+  max-width: 640px;
+}
+html[data-ui-mode="standard"][data-hbx] .hbx-akv-karta--zoom { border-left-color: hsl(215 70% 55%); }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv-karta__ryba { font-size: 1.6rem; line-height: 1; animation: hbx-akv-plave 4s ease-in-out infinite; }
+@keyframes hbx-akv-plave { 0%, 100% { transform: translateX(0) rotate(0); } 50% { transform: translateX(4px) rotate(-6deg); } }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv-karta__text { display: flex; flex-direction: column; gap: 1px; flex: 1 1 12rem; min-width: 0; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv-karta__text b { font: 700 .95rem/1.2 var(--hb-font-display); color: var(--hb-ink); }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv-karta__text span { font-size: .76rem; color: var(--hb-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv-karta__pripojit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: hsl(198 62% 42%);
+  color: #fff;
+  font: 600 .82rem/1.2 inherit;
+  font-family: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+html[data-ui-mode="standard"][data-hbx] .hbx-akv-karta__pripojit:is(:hover, :focus-visible) { background: hsl(198 62% 36%); outline: none; color: #fff; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv-karta__venku { font-size: .74rem; color: var(--hb-ink-3); }
+html[data-ui-mode="standard"][data-hbx] a[data-hbx-akv="jitsi"]::before { content: "🐟 "; }
+
+/* panel z pruhu */
+html[data-ui-mode="standard"][data-hbx] .hbx-akv-panel { width: 300px; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv-panel__mistnost {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  margin: 0 0 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--hb-line);
+  border-radius: 10px;
+  background: var(--hb-surface-2);
+  color: var(--hb-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+html[data-ui-mode="standard"][data-hbx] .hbx-akv-panel__mistnost:is(:hover, :focus-visible) { border-color: hsl(198 60% 48%); outline: none; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv-panel__mistnost span { font-size: .72rem; color: var(--hb-ink-3); }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv-panel .hbx-emo-panel__dole { flex-wrap: wrap; align-items: center; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv-panel__server { width: 9.5rem; }
+
+/* okno */
+html[data-ui-mode="standard"][data-hbx] .hbx-akv {
+  position: fixed;
+  z-index: 1300;
+  display: flex;
+  flex-direction: column;
+  min-width: 420px;
+  min-height: 320px;
+  overflow: hidden;
+  resize: both;
+  border: 1px solid var(--hb-line);
+  border-top: 3px solid hsl(198 60% 48%);
+  border-radius: 16px;
+  background: var(--hb-surface);
+  box-shadow: 0 30px 70px -24px rgba(0, 0, 0, .55);
+}
+html[data-ui-mode="standard"][data-hbx] .hbx-akv--velke { left: 8px !important; top: 8px !important; width: calc(100vw - 16px) !important; height: calc(100vh - 16px) !important; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__server { margin-left: 8px; font-size: .72rem; color: var(--hb-ink-3); }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__lista .hbx-okno__titul { flex: 1; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__venku { text-decoration: none; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__telo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(250px, 32%, 380px); }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__scena { position: relative; min-height: 0; background: #0f1418; color: #e8eef2; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__scena iframe { display: block; width: 100%; height: 100%; border: 0; }
+html[data-ui-mode="standard"][data-hbx].hbx-tahani .hbx-akv__scena iframe { pointer-events: none; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__misa {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px;
+  border-left: 1px solid var(--hb-line);
+  background: var(--hb-surface);
+  overflow: auto;
+}
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__svg { width: 100%; max-width: 330px; height: auto; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__voda { fill: hsl(198 60% 55% / .1); stroke: hsl(198 50% 50% / .35); stroke-width: 1.5; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__kruh { fill: hsl(198 60% 55% / .14); stroke: hsl(198 50% 50% / .45); stroke-dasharray: 3 4; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__hlava { fill: hsl(var(--hbx-tvar-h, 200) 32% 56%); stroke: var(--hb-surface); stroke-width: 2; }
+html[data-ui-mode="standard"][data-hbx][data-theme="dark"] .hbx-akv__hlava { fill: hsl(var(--hbx-tvar-h, 200) 28% 40%); }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__zidle .hbx-akv__hlava { stroke: hsl(198 60% 48%); stroke-width: 3; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__zidle--volna .hbx-akv__hlava { fill: transparent; stroke: var(--hb-ink-3); stroke-width: 1.6; stroke-dasharray: 4 3; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__zidle--volna .hbx-akv__pismeno { fill: var(--hb-ink-3); }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__zidle--volna:hover .hbx-akv__hlava { stroke: hsl(198 60% 48%); fill: hsl(198 60% 55% / .15); }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__pismeno { fill: #fff; font-weight: 700; font-family: var(--hb-font-display); pointer-events: none; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__jmeno { fill: var(--hb-ink-2); font-size: 10px; pointer-events: none; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__ruka { font-size: 12px; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv--mluvi .hbx-akv__hlava { stroke: var(--hb-hot); stroke-width: 3.5; filter: drop-shadow(0 0 6px var(--hb-hot)); }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv--ja .hbx-akv__hlava { stroke: var(--hb-primary); stroke-width: 3; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__ovladani { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__info { font-size: .74rem; color: var(--hb-ink-3); text-align: center; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__vstat { background: var(--hb-ink-3); }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__predsin,
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__chyba {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px clamp(18px, 6%, 48px);
+  background: radial-gradient(circle at 30% 40%, hsl(198 50% 30% / .55), transparent 60%), #0f1418;
+  color: #e8eef2;
+}
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__predsin b,
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__chyba b { font: 700 1.3rem/1.2 var(--hb-font-display); }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__predsin p,
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__chyba p { max-width: 34rem; margin: 0; font-size: .84rem; line-height: 1.5; color: #b9c6ce; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__predsin .hbx-prit__hledat { width: 15rem; background: #1b232a; color: #fff; border-color: #34424c; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__volba { font-size: .8rem; color: #b9c6ce; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__pozor { font-size: .74rem !important; color: #e3c27a !important; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__nacitam { position: absolute; inset: 0; display: grid; place-items: center; font-size: .9rem; color: #b9c6ce; }
+@media (max-width: 760px) {
+  html[data-ui-mode="standard"][data-hbx] .hbx-akv { left: 0 !important; top: 0 !important; width: 100vw !important; height: 100vh !important; border-radius: 0; }
+  html[data-ui-mode="standard"][data-hbx] .hbx-akv__telo { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+  html[data-ui-mode="standard"][data-hbx] .hbx-akv__svg { max-width: 200px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-ui-mode="standard"][data-hbx] .hbx-akv-karta__ryba { animation: none; }
+}
+@media print {
+  html[data-ui-mode="standard"][data-hbx] :is(.hbx-akv, .hbx-akv-karta, .hbx-akv-panel, .hbx-akv-btn) { display: none !important; }
+}
+html:not([data-ui-mode="standard"]) :is(.hbx-akv-karta, .hbx-akv-panel, .hbx-akv-btn) { display: none !important; }
 
 /* ==========================================================================
    45. TISK (Ctrl+P, nebo 🖨 ve skriptu)
