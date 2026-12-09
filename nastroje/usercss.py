@@ -22,5 +22,47 @@ hlava = f"""/* ==UserStyle==
 
 @-moz-document domain("kapybara.okoun.cz") {{
 """
-(koren / 'okoun-kapybara.user.css').write_text(hlava + css.rstrip() + '\n}\n', encoding='utf-8')
+
+
+def zmensi(t):
+    """Bezpečná minifikace: pryč komentáře a zbytečné mezery, uvozovky
+    u [data-ui-mode="standard"]. Řetězce ("…", '…') zůstávají beze změny."""
+    out = []
+    i, n = 0, len(t)
+    mezera = False
+    while i < n:
+        c = t[i]
+        if c == '/' and t.startswith('/*', i):
+            j = t.find('*/', i + 2)
+            i = n if j < 0 else j + 2
+            mezera = True
+            continue
+        if c in '"\'':
+            j = i + 1
+            while j < n and t[j] != c:
+                j += 2 if t[j] == '\\' else 1
+            if mezera and out and out[-1] not in '{};,>(':
+                out.append(' ')
+            mezera = False
+            out.append(t[i:j + 1])
+            i = j + 1
+            continue
+        if c.isspace():
+            mezera = True
+            i += 1
+            continue
+        if mezera and out and out[-1][-1:] not in '{};,>(' and c not in '{};,>)!':
+            out.append(' ')
+        mezera = False
+        if c == '}' and out and out[-1] == ';':
+            out.pop()
+        out.append(c)
+        i += 1
+    v = ''.join(out)
+    return v.replace('[data-ui-mode="standard"]', '[data-ui-mode=standard]')
+
+
+telo = zmensi(css)
+(koren / 'okoun-kapybara.user.css').write_text(hlava + telo + '\n}\n', encoding='utf-8')
+print('velikost', len(css.encode()), '→', len(telo.encode()), 'B')
 print('okoun-kapybara.user.css', verze)
