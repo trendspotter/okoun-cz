@@ -1,13 +1,14 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.8.0
+// @version      0.9.0
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
 // @grant        GM_xmlhttpRequest
 // @grant        GM.xmlHttpRequest
 // @connect      opu.peklo.biz
+// @connect      *
 // @noframes
 // @homepageURL  https://github.com/trendspotter/okoun-cz
 // @updateURL    https://raw.githubusercontent.com/trendspotter/okoun-cz/main/okoun-kapybara-plus.user.js
@@ -80,7 +81,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.8';
+  var VERZE = '0.9';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -1636,9 +1637,12 @@
 
   /* ======================================================================
      MODUL: NAHRÁVÁNÍ OBRÁZKŮ NA OPU.PEKLO.BIZ (plovoucí okno)
-     Soubor (výběr, přetažení, Ctrl+V) se pošle na opu.peklo.biz stejně
-     jako z jejich stránky; vrácený odkaz jde vložit do rozepsaného
-     příspěvku nebo zkopírovat. Nic se neodesílá samo do Okouna.
+     Karta „Nahrát“: soubor (výběr, přetažení, Ctrl+V) nebo adresa
+     obrázku z internetu; volitelně zmenšit (480–1200 px) a převést
+     na JPG/PNG – to dělá prohlížeč před odesláním. Pošle se na opu stejně
+     jako z jejich stránky. Karta „Moje galerie“: obrázky z účtu na opu
+     (jen když jsi tam přihlášený). Vkládá se jako obrázek, náhled
+     s odkazem na plnou velikost, nebo odkaz. Nic se neodesílá do Okouna.
      Potřebuje GM_xmlhttpRequest (opu nepovoluje požadavky z cizí stránky).
      ====================================================================== */
   var OPU = 'https://opu.peklo.biz';
@@ -1649,38 +1653,78 @@
     if (typeof GM !== 'undefined' && GM && typeof GM.xmlHttpRequest === 'function') return GM.xmlHttpRequest;
     return null;
   }
+  function gm(nastaveni) {
+    return new Promise(function (hotovo, chyba) {
+      var f = gmPozadavek();
+      if (!f) { chyba(new Error('bez-gm')); return; }
+      nastaveni.onload = function (r) { hotovo(r); };
+      nastaveni.onerror = function () { chyba(new Error('síť')); };
+      nastaveni.ontimeout = function () { chyba(new Error('vypršel čas')); };
+      f(nastaveni);
+    });
+  }
   function platnyOpu(u) {
     try { var x = new URL(u, OPU); return x.protocol === 'https:' && x.hostname === 'opu.peklo.biz' && /^\/p\//.test(x.pathname) ? x.href : null; }
     catch (e) { return null; }
   }
+  function plnyOpu(u) { return u.replace(/\/thumbs\/([^/]+)$/, '/$1'); }
+  function nahledOpu(u) { return /\/thumbs\//.test(u) ? u : u.replace(/\/([^/]+)$/, '/thumbs/$1'); }
   function odkazZOdpovedi(text, finalUrl) {
     try {
       var d = new DOMParser().parseFromString(text, 'text/html');
       var kand = $$('input[id^="link_"], input[name^="link"], input[value*="opu.peklo.biz/p/"]', d).map(function (i) { return i.value; })
         .concat($$('a[href*="opu.peklo.biz/p/"], a[href^="/p/"]', d).map(function (a) { return a.getAttribute('href'); }))
         .concat($$('img[src*="opu.peklo.biz/p/"], img[src^="/p/"]', d).map(function (i) { return i.getAttribute('src'); }));
-      for (var i = 0; i < kand.length; i++) { var ok = platnyOpu(kand[i]); if (ok) return ok; }
+      for (var i = 0; i < kand.length; i++) { var ok = platnyOpu(kand[i]); if (ok) return plnyOpu(ok); }
     } catch (e) { /* nic */ }
     var m = String(text).replace(/\\\//g, '/').match(/(?:https:\/\/opu\.peklo\.biz)?\/p\/[^\s"'<>\\]+/);
-    if (m) { var ok2 = platnyOpu(m[0]); if (ok2) return ok2; }
-    return platnyOpu(finalUrl || '');
+    if (m) { var ok2 = platnyOpu(m[0]); if (ok2) return plnyOpu(ok2); }
+    var ok3 = platnyOpu(finalUrl || '');
+    return ok3 ? plnyOpu(ok3) : null;
+  }
+
+  /* --- úprava před odesláním: zmenšení a formát (canvas) --- */
+  function upravObrazek(soubor, sirka, format) {
+    var jeGif = /gif$/i.test(soubor.type);
+    if ((!sirka && format === 'auto') || jeGif) return Promise.resolve(soubor);   // GIF by přišel o animaci
+    return new Promise(function (hotovo) {
+      var url = URL.createObjectURL(soubor);
+      var img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth, h = img.naturalHeight;
+        if (sirka && w > sirka) { h = Math.round(h * sirka / w); w = sirka; }
+        var c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        var ctx = c.getContext('2d');
+        var typ = format === 'png' ? 'image/png' : format === 'jpg' ? 'image/jpeg' : (/png|webp|avif/i.test(soubor.type) ? 'image/png' : 'image/jpeg');
+        if (typ === 'image/jpeg') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); }
+        ctx.drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        c.toBlob(function (b) {
+          if (!b) { hotovo(soubor); return; }
+          var jmeno = (soubor.name || 'obrazek').replace(/\.[^.]+$/, '') + (typ === 'image/png' ? '.png' : '.jpg');
+          try { hotovo(new File([b], jmeno, { type: typ })); } catch (e) { b.name = jmeno; hotovo(b); }
+        }, typ, 0.9);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); hotovo(soubor); };
+      img.src = url;
+    });
   }
   function nahrajNaOpu(soubor, prubeh) {
     return new Promise(function (hotovo, chyba) {
-      var gm = gmPozadavek();
-      if (!gm) { chyba(new Error('bez-gm')); return; }
+      var f = gmPozadavek();
+      if (!f) { chyba(new Error('bez-gm')); return; }
       var fd = new FormData();
       fd.append('obrazek[0]', soubor, soubor.name || 'obrazek.png');
       fd.append('sizep', '0');
       fd.append('outputf', 'auto');
       fd.append('tl_odeslat', 'Odeslat');
-      gm({
+      f({
         method: 'POST',
         url: OPU + '/opupload.php',
         data: fd,
         timeout: 120000,
         upload: { onprogress: function (e) { if (e.lengthComputable && prubeh) prubeh(e.loaded / e.total); } },
-        onprogress: function (e) { if (e.lengthComputable && prubeh) prubeh(e.loaded / e.total); },
         onload: function (r) {
           if (r.status !== 200) { chyba(new Error('HTTP ' + r.status)); return; }
           var u = odkazZOdpovedi(r.responseText || '', r.finalUrl);
@@ -1691,26 +1735,52 @@
       });
     });
   }
+  function stahniZAdresy(adresa) {
+    return gm({ method: 'GET', url: adresa, responseType: 'blob', timeout: 60000 }).then(function (r) {
+      if (r.status !== 200 || !r.response) throw new Error('obrázek se nepodařilo stáhnout');
+      var b = r.response;
+      var typ = b.type || (/\.png(\?|$)/i.test(adresa) ? 'image/png' : /\.gif(\?|$)/i.test(adresa) ? 'image/gif' : 'image/jpeg');
+      if (!/^image\//.test(typ)) throw new Error('na adrese není obrázek');
+      var jmeno = (adresa.split('?')[0].split('/').pop() || 'obrazek').slice(0, 80);
+      try { return new File([b], jmeno, { type: typ }); } catch (e) { b.name = jmeno; return b; }
+    });
+  }
+
+  /* --- vkládání a kopírování --- */
+  var OPU_TVARY = [
+    ['img', 'obrázek'],
+    ['nahled', 'náhled → plný'],
+    ['odkaz', 'odkaz']
+  ];
+  function tvarOpu(url, tvar) {
+    url = plnyOpu(url);
+    if (tvar === 'odkaz') return url;
+    if (tvar === 'nahled') return '<a href="' + url + '"><img src="' + nahledOpu(url) + '"></a>';
+    return '<img src="' + url + '">';
+  }
   function kopiruj(text, hlaska) {
     function ok() { oznam(hlaska || 'Zkopírováno.'); }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, function () { oznam('Kopírování se nepovedlo – označ text ručně.'); });
     else oznam('Kopírování se nepovedlo – označ text ručně.');
   }
-  function vlozObrazek(url) {
+  function vlozObrazek(urls) {
+    urls = [].concat(urls);
     var ed = editorOkouna();
-    if (!ed) {
-      var spoust = $('.entry-prispet, .entry-placeholder');
-      if (spoust) { spoust.click(); setTimeout(function () { var e2 = editorOkouna(); if (e2) vlozObrazekDo(e2, url); else kopiruj(url, 'Editor nenalezen – odkaz je ve schránce.'); }, 400); return; }
-      kopiruj(url, 'Žádný rozepsaný příspěvek – odkaz je ve schránce.');
+    if (ed) { vlozObrazekDo(ed, urls); return; }
+    var spoust = $('.entry-prispet, .entry-placeholder');
+    var text = urls.map(function (u) { return tvarOpu(u, nacti('hbx2-opu-jako', 'img')); }).join('\n');
+    if (spoust) {
+      spoust.click();
+      setTimeout(function () { var e2 = editorOkouna(); if (e2) vlozObrazekDo(e2, urls); else kopiruj(text, 'Editor nenalezen – je to ve schránce.'); }, 400);
       return;
     }
-    vlozObrazekDo(ed, url);
+    kopiruj(text, 'Žádný rozepsaný příspěvek – je to ve schránce.');
   }
-  function vlozObrazekDo(ed, url) {
-    var jakoOdkaz = nacti('hbx2-opu-jako', 'img') === 'odkaz';
+  function vlozObrazekDo(ed, urls) {
+    var tvar = nacti('hbx2-opu-jako', 'img');
     ed.focus();
     if (ed.matches('textarea')) {
-      var kus = jakoOdkaz ? url : '<img src="' + url + '">';
+      var kus = urls.map(function (u) { return tvarOpu(u, tvar); }).join('\n');
       var start = ed.selectionStart != null ? ed.selectionStart : ed.value.length;
       var konec = ed.selectionEnd != null ? ed.selectionEnd : ed.value.length;
       var pred = ed.value.slice(0, start), po = ed.value.slice(konec);
@@ -1718,26 +1788,37 @@
       var nastav = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
       nastav.call(ed, nova);
       ed.dispatchEvent(new Event('input', { bubbles: true }));
-    } else if (jakoOdkaz) {
-      document.execCommand('insertText', false, url + '\n');
-    } else if (!document.execCommand('insertImage', false, url)) {
-      document.execCommand('insertText', false, url + '\n');
+    } else {
+      urls.forEach(function (u) {
+        if (tvar === 'odkaz') document.execCommand('insertText', false, plnyOpu(u) + '\n');
+        else if (tvar === 'nahled') document.execCommand('insertHTML', false, tvarOpu(u, 'nahled'));
+        else if (!document.execCommand('insertImage', false, plnyOpu(u))) document.execCommand('insertText', false, plnyOpu(u) + '\n');
+      });
     }
-    oznam('Obrázek vložen do příspěvku. Odesíláš sám.');
+    oznam(urls.length > 1 ? urls.length + ' obrázky vloženy do příspěvku. Odesíláš sám.' : 'Obrázek vložen do příspěvku. Odesíláš sám.');
   }
+
+  /* --- historie a lístky --- */
   function historieOpu() { return nacti('hbx2-opu', []); }
   function pridejDoHistorie(url) {
     var h = historieOpu().filter(function (u) { return u !== url; });
     h.unshift(url);
-    uloz('hbx2-opu', h.slice(0, 24));
+    uloz('hbx2-opu', h.slice(0, 40));
   }
+  function odeberZHistorie(url) { uloz('hbx2-opu', historieOpu().filter(function (u) { return u !== url; })); }
   function polozkaOpu(url, seznam, nahoru) {
     var li = el('li', 'hbx-opu__polozka');
+    var vyber = el('input', 'hbx-opu__vyber');
+    vyber.type = 'checkbox';
+    vyber.title = 'Označit pro hromadné vložení';
+    vyber.setAttribute('aria-label', 'Označit obrázek');
+    li.appendChild(vyber);
     var img = el('img', 'hbx-opu__nahled');
     img.alt = '';
     img.loading = 'lazy';
     img.referrerPolicy = 'no-referrer';
-    if (url) img.src = url;
+    if (url) img.src = nahledOpu(url);
+    img.addEventListener('error', function () { if (url && img.src !== plnyOpu(adresa.value)) img.src = plnyOpu(adresa.value); }, { once: true });
     li.appendChild(img);
     var telo = el('div', 'hbx-opu__telo');
     var adresa = el('input', 'hbx-opu__adresa');
@@ -1747,9 +1828,11 @@
     adresa.addEventListener('focus', function () { adresa.select(); });
     telo.appendChild(adresa);
     var akce = el('div', 'hbx-opu__akce');
-    akce.appendChild(tlacitko('hbx-opu__btn hbx-opu__btn--hlavni', 'Vložit do příspěvku', 'Vloží obrázek do rozepsaného příspěvku', function () { vlozObrazek(adresa.value); }));
-    akce.appendChild(tlacitko('hbx-opu__btn', 'Odkaz', 'Zkopírovat adresu obrázku', function () { kopiruj(adresa.value, 'Adresa obrázku je ve schránce.'); }));
-    akce.appendChild(tlacitko('hbx-opu__btn', '<img>', 'Zkopírovat jako HTML značku', function () { kopiruj('<img src="' + adresa.value + '">', 'Značka <img> je ve schránce.'); }));
+    akce.appendChild(tlacitko('hbx-opu__btn hbx-opu__btn--hlavni', 'Vložit', 'Vloží obrázek do rozepsaného příspěvku', function () { vlozObrazek(adresa.value); }));
+    akce.appendChild(tlacitko('hbx-opu__btn', 'Odkaz', 'Zkopírovat adresu obrázku', function () { kopiruj(plnyOpu(adresa.value), 'Adresa obrázku je ve schránce.'); }));
+    akce.appendChild(tlacitko('hbx-opu__btn', 'HTML', 'Zkopírovat jako HTML značku obrázku', function () { kopiruj(tvarOpu(adresa.value, 'img'), 'HTML obrázku je ve schránce.'); }));
+    akce.appendChild(tlacitko('hbx-opu__btn', 'Náhled', 'Zkopírovat malý náhled s odkazem na plnou velikost', function () { kopiruj(tvarOpu(adresa.value, 'nahled'), 'Náhled s odkazem je ve schránce.'); }));
+    akce.appendChild(tlacitko('hbx-opu__btn hbx-opu__btn--pryc', '×', 'Odebrat z historie (na opu zůstane)', function () { odeberZHistorie(adresa.value); li.remove(); }));
     telo.appendChild(akce);
     var stav = el('div', 'hbx-opu__stav');
     telo.appendChild(stav);
@@ -1757,93 +1840,218 @@
     if (nahoru && seznam.firstChild) seznam.insertBefore(li, seznam.firstChild); else seznam.appendChild(li);
     return { li: li, img: img, adresa: adresa, stav: stav };
   }
+  function volbaOpu(klic, vychozi) { return nacti(klic, vychozi); }
+  function zpracuj(polozka, ziskejSoubor, popis) {
+    polozka.li.classList.add('hbx-opu__polozka--nahrava');
+    polozka.stav.textContent = popis;
+    polozka.li.style.setProperty('--hbx-prubeh', '4%');
+    var sirka = parseInt(volbaOpu('hbx2-opu-sirka', '0'), 10) || 0;
+    var format = volbaOpu('hbx2-opu-format', 'auto');
+    ziskejSoubor()
+      .then(function (f) {
+        try { if (!polozka.img.getAttribute('src')) polozka.img.src = URL.createObjectURL(f); } catch (e) { /* nic */ }
+        return upravObrazek(f, sirka, format);
+      })
+      .then(function (f) {
+        polozka.stav.textContent = popis.replace('Připravuji', 'Nahrávám');
+        return nahrajNaOpu(f, function (x) { polozka.li.style.setProperty('--hbx-prubeh', Math.max(4, Math.round(x * 100)) + '%'); });
+      })
+      .then(function (url) {
+        polozka.li.classList.remove('hbx-opu__polozka--nahrava');
+        polozka.adresa.value = url;
+        polozka.img.src = url;
+        polozka.stav.textContent = '';
+        pridejDoHistorie(url);
+      }, function (err) {
+        polozka.li.classList.remove('hbx-opu__polozka--nahrava');
+        polozka.li.classList.add('hbx-opu__polozka--chyba');
+        polozka.stav.textContent = err && err.message === 'bez-gm'
+          ? 'Správce skriptů nepovolil spojení (přeinstaluj skript z GitHubu a potvrď povolení).'
+          : 'Nepovedlo se (' + (err && err.message) + '). Zkus to znovu nebo přímo na opu.peklo.biz.';
+      });
+  }
   function nahrajSoubory(soubory) {
     if (!opuOkno) otevriOpu();
+    prepniKartuOpu('nahrat');
     var seznam = $('.hbx-opu__seznam', opuOkno);
     Array.prototype.slice.call(soubory).filter(function (f) { return /^image\//.test(f.type) || /\.(jpe?g|png|gif|webp|avif|bmp)$/i.test(f.name || ''); })
       .forEach(function (f) {
         var p = polozkaOpu('', seznam, true);
-        p.li.classList.add('hbx-opu__polozka--nahrava');
-        try { p.img.src = URL.createObjectURL(f); } catch (e) { /* nic */ }
-        p.stav.textContent = 'Nahrávám ' + zkrat(f.name || 'obrázek', 30) + '…';
-        p.li.style.setProperty('--hbx-prubeh', '0%');
-        nahrajNaOpu(f, function (x) { p.li.style.setProperty('--hbx-prubeh', Math.round(x * 100) + '%'); })
-          .then(function (url) {
-            p.li.classList.remove('hbx-opu__polozka--nahrava');
-            p.adresa.value = url;
-            p.img.src = url;
-            p.stav.textContent = '';
-            pridejDoHistorie(url);
-          }, function (err) {
-            p.li.classList.remove('hbx-opu__polozka--nahrava');
-            p.li.classList.add('hbx-opu__polozka--chyba');
-            p.stav.textContent = err && err.message === 'bez-gm'
-              ? 'Správce skriptů nepovolil spojení s opu.peklo.biz (přeinstaluj skript z GitHubu).'
-              : 'Nahrání se nepovedlo (' + (err && err.message) + '). Zkus to znovu nebo přímo na opu.peklo.biz.';
-          });
+        zpracuj(p, function () { return Promise.resolve(f); }, 'Připravuji ' + zkrat(f.name || 'obrázek', 30) + '…');
       });
   }
+  function nahrajZAdresy(adresa) {
+    adresa = (adresa || '').trim();
+    if (!/^https?:\/\//i.test(adresa)) { oznam('Vlož celou adresu obrázku (https://…).'); return; }
+    var seznam = $('.hbx-opu__seznam', opuOkno);
+    var p = polozkaOpu('', seznam, true);
+    zpracuj(p, function () { return stahniZAdresy(adresa); }, 'Připravuji obrázek z adresy…');
+  }
+
+  /* --- moje galerie na opu (přihlášený účet) --- */
+  function nactiGalerii() {
+    var mrizka = $('.hbx-opu__galerie', opuOkno);
+    mrizka.textContent = '';
+    mrizka.appendChild(el('p', 'hbx-opu__info', 'Načítám galerii z opu.peklo.biz…'));
+    gm({ method: 'GET', url: OPU + '/?page=userpanel', timeout: 30000 }).then(function (r) {
+      mrizka.textContent = '';
+      if (/page=prihlaseni/.test(r.finalUrl || '') || /name=["']?heslo|type=["']?password/i.test(r.responseText || '')) {
+        var p = el('p', 'hbx-opu__info', 'Na opu.peklo.biz nejsi přihlášený. ');
+        var a = el('a', null, 'Přihlásit se na opu ↗');
+        a.href = OPU + '/?page=prihlaseni'; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        p.appendChild(a);
+        p.appendChild(document.createTextNode(' (pak galerii obnov). Galerie je jen pro registrované; anonymní nahrávání funguje i bez ní.'));
+        mrizka.appendChild(p);
+        return;
+      }
+      var d = new DOMParser().parseFromString(r.responseText || '', 'text/html');
+      var odkazy = $$('a.swipebox, div.box a[href*="/p/"]', d);
+      var videne = {};
+      odkazy.forEach(function (a) {
+        var plny = platnyOpu(a.getAttribute('href') || '');
+        if (!plny || videne[plny]) return;
+        videne[plny] = 1;
+        var im = $('img', a);
+        var nahled = im ? platnyOpu(im.getAttribute('src') || '') : null;
+        var b = el('button', 'hbx-opu__dlazdice');
+        b.type = 'button';
+        b.title = 'Vložit do příspěvku (Shift = jen zkopírovat odkaz)';
+        var obr = el('img');
+        obr.alt = '';
+        obr.loading = 'lazy';
+        obr.referrerPolicy = 'no-referrer';
+        obr.src = nahled || nahledOpu(plny);
+        b.appendChild(obr);
+        b.addEventListener('click', function (e) {
+          if (e.shiftKey) kopiruj(plnyOpu(plny), 'Adresa obrázku je ve schránce.');
+          else vlozObrazek(plny);
+        });
+        mrizka.appendChild(b);
+      });
+      if (!mrizka.children.length) mrizka.appendChild(el('p', 'hbx-opu__info', 'V galerii jsem nenašel žádné obrázky.'));
+    }, function (err) {
+      mrizka.textContent = '';
+      mrizka.appendChild(el('p', 'hbx-opu__info', err && err.message === 'bez-gm' ? 'Správce skriptů nepovolil spojení s opu.peklo.biz.' : 'Galerii se nepodařilo načíst (' + (err && err.message) + ').'));
+    });
+  }
+  function prepniKartuOpu(karta) {
+    if (!opuOkno) return;
+    opuOkno.setAttribute('data-karta', karta);
+    $$('.hbx-opu__karta', opuOkno).forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-karta') === karta)); });
+    if (karta === 'galerie' && !opuOkno.hasAttribute('data-galerie-nactena')) { opuOkno.setAttribute('data-galerie-nactena', ''); nactiGalerii(); }
+  }
+  function vyberOpu(popis, klic, moznosti, vychozi) {
+    var l = el('label', 'hbx-opu__vyber-pole');
+    l.appendChild(el('span', null, popis));
+    var s = el('select');
+    moznosti.forEach(function (m) { var o = el('option', null, m[1]); o.value = m[0]; s.appendChild(o); });
+    s.value = nacti(klic, vychozi);
+    s.addEventListener('change', function () { uloz(klic, s.value); });
+    l.appendChild(s);
+    return l;
+  }
+
   function otevriOpu() {
     if (opuOkno) { opuOkno.hidden = false; dopredu(opuOkno); return; }
     var st = nacti('hbx2-opu-okno', {});
-    var w = st.w || 400, h = st.h || 460;
+    var w = st.w || 420, h = st.h || 520;
     opuOkno = el('section', 'hbx-opu hbx-plovouci');
     opuOkno.setAttribute('role', 'dialog');
     opuOkno.setAttribute('aria-label', 'Nahrát obrázek na opu.peklo.biz');
+    opuOkno.setAttribute('data-karta', 'nahrat');
     opuOkno.style.left = (st.x != null ? st.x : window.innerWidth - w - 30) + 'px';
     opuOkno.style.top = (st.y != null ? st.y : 70) + 'px';
     opuOkno.style.width = w + 'px';
     opuOkno.style.height = h + 'px';
 
     var lista = el('div', 'hbx-okno__lista');
-    lista.appendChild(el('span', 'hbx-okno__titul', '🖼 Nahrát obrázek · opu.peklo.biz'));
+    lista.appendChild(el('span', 'hbx-okno__titul', '🖼 Obrázky · opu.peklo.biz'));
     lista.appendChild(tlacitko('hbx-okno__btn', '×', 'Zavřít (obrázky zůstanou v historii)', function () { opuOkno.hidden = true; }));
     opuOkno.appendChild(lista);
 
+    var karty = el('div', 'hbx-opu__karty');
+    karty.setAttribute('role', 'tablist');
+    [['nahrat', 'Nahrát'], ['galerie', 'Moje galerie']].forEach(function (k) {
+      var b = tlacitko('hbx-opu__karta', k[1], k[1], function () { prepniKartuOpu(k[0]); });
+      b.setAttribute('role', 'tab');
+      b.setAttribute('data-karta', k[0]);
+      karty.appendChild(b);
+    });
+    var web = el('a', 'hbx-opu__web', 'opu ↗');
+    web.href = OPU + '/'; web.target = '_blank'; web.rel = 'noopener noreferrer'; web.title = 'Otevřít opu.peklo.biz';
+    karty.appendChild(web);
+    opuOkno.appendChild(karty);
+
+    /* karta Nahrát */
+    var nahrat = el('div', 'hbx-opu__panel hbx-opu__panel--nahrat');
     var zona = el('label', 'hbx-opu__zona');
     var vstup = el('input');
-    vstup.type = 'file';
-    vstup.accept = 'image/*';
-    vstup.multiple = true;
-    vstup.className = 'hbx-opu__soubor';
+    vstup.type = 'file'; vstup.accept = 'image/*'; vstup.multiple = true; vstup.className = 'hbx-opu__soubor';
     vstup.addEventListener('change', function () { if (vstup.files.length) nahrajSoubory(vstup.files); vstup.value = ''; });
     zona.appendChild(vstup);
     zona.appendChild(el('span', 'hbx-opu__ikona', '⇪'));
     zona.appendChild(el('span', 'hbx-opu__vyzva', 'Přetáhni sem obrázky, klikni pro výběr, nebo vlož Ctrl+V'));
     ['dragenter', 'dragover'].forEach(function (t) { zona.addEventListener(t, function (e) { e.preventDefault(); zona.classList.add('hbx-opu__zona--nad'); }); });
     ['dragleave', 'drop'].forEach(function (t) { zona.addEventListener(t, function () { zona.classList.remove('hbx-opu__zona--nad'); }); });
-    zona.addEventListener('drop', function (e) { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files.length) nahrajSoubory(e.dataTransfer.files); });
-    opuOkno.appendChild(zona);
+    zona.addEventListener('drop', function (e) {
+      e.preventDefault();
+      if (e.dataTransfer && e.dataTransfer.files.length) { nahrajSoubory(e.dataTransfer.files); return; }
+      var u = e.dataTransfer && (e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain'));
+      if (u) nahrajZAdresy(u.split('\n')[0]);
+    });
+    nahrat.appendChild(zona);
+
+    var zAdresy = el('form', 'hbx-opu__adresa-radek');
+    var adr = el('input', 'hbx-opu__z-adresy');
+    adr.type = 'url'; adr.placeholder = 'nebo adresa obrázku z internetu…'; adr.setAttribute('aria-label', 'Adresa obrázku z internetu');
+    zAdresy.appendChild(adr);
+    var poslat = el('button', 'hbx-opu__btn', 'Nahrát');
+    poslat.type = 'submit';
+    zAdresy.appendChild(poslat);
+    zAdresy.addEventListener('submit', function (e) { e.preventDefault(); nahrajZAdresy(adr.value); adr.value = ''; });
+    nahrat.appendChild(zAdresy);
 
     var volby = el('div', 'hbx-opu__volby');
-    volby.appendChild(el('span', null, 'Vkládat jako:'));
-    [['img', 'obrázek'], ['odkaz', 'odkaz']].forEach(function (v) {
-      var l = el('label', 'hbx-opu__volba');
-      var r = el('input');
-      r.type = 'radio';
-      r.name = 'hbx-opu-jako';
-      r.value = v[0];
-      r.checked = nacti('hbx2-opu-jako', 'img') === v[0];
-      r.addEventListener('change', function () { if (r.checked) uloz('hbx2-opu-jako', v[0]); });
-      l.appendChild(r);
-      l.appendChild(document.createTextNode(' ' + v[1]));
-      volby.appendChild(l);
-    });
-    var web = el('a', 'hbx-opu__web', 'opu.peklo.biz ↗');
-    web.href = OPU + '/';
-    web.target = '_blank';
-    web.rel = 'noopener noreferrer';
-    volby.appendChild(web);
-    opuOkno.appendChild(volby);
+    volby.appendChild(vyberOpu('Velikost', 'hbx2-opu-sirka', [['0', 'původní'], ['480', '480 px'], ['640', '640 px'], ['960', '960 px'], ['1200', '1200 px']], '0'));
+    volby.appendChild(vyberOpu('Formát', 'hbx2-opu-format', [['auto', 'automaticky'], ['jpg', 'JPG'], ['png', 'PNG']], 'auto'));
+    volby.appendChild(vyberOpu('Vkládat jako', 'hbx2-opu-jako', OPU_TVARY, 'img'));
+    nahrat.appendChild(volby);
+
+    var hromadne = el('div', 'hbx-opu__hromadne');
+    hromadne.appendChild(tlacitko('hbx-opu__btn', 'Vložit označené', 'Vloží všechny označené obrázky najednou', function () {
+      var urls = $$('.hbx-opu__polozka', opuOkno).filter(function (li) { return $('.hbx-opu__vyber', li).checked && $('.hbx-opu__adresa', li).value; })
+        .map(function (li) { return $('.hbx-opu__adresa', li).value; });
+      if (!urls.length) { oznam('Nejdřív zaškrtni obrázky.'); return; }
+      vlozObrazek(urls);
+    }));
+    hromadne.appendChild(tlacitko('hbx-opu__btn', 'Zkopírovat označené', 'Zkopíruje označené obrázky ve zvoleném tvaru', function () {
+      var tvar = nacti('hbx2-opu-jako', 'img');
+      var t = $$('.hbx-opu__polozka', opuOkno).filter(function (li) { return $('.hbx-opu__vyber', li).checked && $('.hbx-opu__adresa', li).value; })
+        .map(function (li) { return tvarOpu($('.hbx-opu__adresa', li).value, tvar); }).join('\n');
+      if (!t) { oznam('Nejdřív zaškrtni obrázky.'); return; }
+      kopiruj(t, 'Označené obrázky jsou ve schránce.');
+    }));
+    nahrat.appendChild(hromadne);
 
     var seznam = el('ul', 'hbx-opu__seznam');
     historieOpu().forEach(function (u) { polozkaOpu(u, seznam, false); });
-    opuOkno.appendChild(seznam);
+    nahrat.appendChild(seznam);
+    opuOkno.appendChild(nahrat);
+
+    /* karta Moje galerie */
+    var galerie = el('div', 'hbx-opu__panel hbx-opu__panel--galerie');
+    var gHlava = el('div', 'hbx-opu__hromadne');
+    gHlava.appendChild(el('span', 'hbx-opu__info', 'Klik = vložit do příspěvku, Shift+klik = zkopírovat odkaz.'));
+    gHlava.appendChild(tlacitko('hbx-opu__btn', '↻', 'Znovu načíst galerii', nactiGalerii));
+    galerie.appendChild(gHlava);
+    galerie.appendChild(el('div', 'hbx-opu__galerie'));
+    opuOkno.appendChild(galerie);
 
     // Ctrl+V s obrázkem, když je okno vpředu nebo myš nad ním
     document.addEventListener('paste', function (e) {
       if (!opuOkno || opuOkno.hidden) return;
       if (!opuOkno.matches(':hover') && !opuOkno.contains(document.activeElement)) return;
+      if (document.activeElement === adr) return;
       var f = e.clipboardData && Array.prototype.slice.call(e.clipboardData.files || []);
       if (f && f.length) { e.preventDefault(); nahrajSoubory(f); }
     });
@@ -1855,6 +2063,7 @@
     udelejTahatelne(opuOkno, lista, ulozOkno);
     if (window.ResizeObserver) new ResizeObserver(function () { ulozPozdeji('opu', ulozOkno); }).observe(opuOkno);
     document.body.appendChild(opuOkno);
+    prepniKartuOpu('nahrat');
     omez(opuOkno);
     dopredu(opuOkno);
     if (!gmPozadavek()) oznam('Nahrávání potřebuje novou verzi skriptu (povolení pro opu.peklo.biz).');
