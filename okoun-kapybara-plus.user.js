@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.44
+// @version      0.45
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -100,7 +100,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.44';
+  var VERZE = '0.45';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -5767,6 +5767,21 @@
       tl.forEach(function (b) { rada.appendChild(b); });
     });
   }
+  /* Bez :has(): seznamy klubů v Oblíbených (i připnuté) označit třídou,
+     aby z nich CSS udělalo dlaždice; u dlaždic poznamenat, jestli mají novinky. */
+  function modulFavSeznamy() {
+    if (umiHas || !$('.favorites-page')) return;
+    $$('.favorites-page ul, .favorites-page ol').forEach(function (u) {
+      if (u.closest('details')) return;
+      var ma = [].some.call(u.children, function (li) { return li.tagName === 'LI' && $('a.row[href^="/boards/"]', li); });
+      if (ma) u.classList.add('hbx-fav-seznam');
+    });
+    $$('.hbx-fav-seznam > li').forEach(function (li) {
+      var nove = !!$('.🐟-new-pill', li);
+      li.classList.toggle('hbx-s-novymi', nove);
+      li.classList.toggle('hbx-bez-novych', !nove);
+    });
+  }
   function modulCilPrispevku() {
     var m = /article-(\d+)/.exec(location.hash) || /[?&]p=(\d+)/.exec(location.search);
     var klic = location.pathname + location.search + location.hash;
@@ -6465,6 +6480,7 @@
       if (NASTAVENI.akvarium) modulAkvarium();
       try { modulCilPrispevku(); } catch (e) { /* nic */ }
       try { modulRadekTlacitek(); } catch (e) { /* nic */ }
+      try { modulFavSeznamy(); } catch (e) { /* nic */ }
       vykresliDok();
     } catch (err) { console.warn('[okoun-kapybara+]', err); }
     bezi = false;

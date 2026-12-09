@@ -350,6 +350,7 @@ Styl je rozdělený do 45 číslovaných částí, jejich seznam je na začátku
 - **1.11** – skript 0.14: tváře klubu – v hlavní dlaždici titulní strany schodiště ikon naposledy aktivních (1 · 2 · 4 · 8 · 16), dlaždice je o řádek vyšší.
 - **1.11.1** – skript 0.15: tváře jen 1 · 2 · 4, po najetí se ikona otočí a ukáže útržek posledního příspěvku.
 - **1.12** – skript 0.16: 🕸 síť příbuzných klubů (odkazy ze záhlaví + struktura témat, živý graf v plovoucím okně, klávesa S); tváře: na rubu náhled fotky nebo videa (▶, YouTube obrázek).
+- **1.37** – skript 0.45: Firefox 115 (bez CSS :has): připnuté kluby v Oblíbených jsou taky dlaždice; skript označí seznamy klubů a dlaždice bez novinek, takže vzhled odpovídá novým prohlížečům.
 - **1.36** – skript 0.44: klik na tvář v titulní dlaždici otevře přímo ten příspěvek (ne jen klub); po otevření odkazu na příspěvek skript k němu dojede a krátce ho rozsvítí (i u Magického oka a sítě). Firefox 115 (Win7, bez CSS :has): tlačítka skriptu v klubu jsou v jedné řadě místo sloupce.
 - **skript 0.43** – tváře, síť a Magické oko si poradí i s tím, že Okoun posílá příspěvky až dodatečně (stránka bez příspěvků, data za hlavičkou nebo ve skriptu stránky): skript je přečte z dat, nic nespouští. 🩺 test ukazuje, kolik příspěvků našel a jestli „z dat“.
 - **1.35** – skript 0.42: živé akvárium je vidět z dálky – když je na stránce pozvánka mladší než 3 hodiny, 🐟 v levém pruhu pulzuje, má červené číslo (kolik akvárií běží) a v popisku název seance; panel akvária ukazuje názvy seancí.
