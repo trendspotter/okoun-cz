@@ -1,7 +1,7 @@
 /* ==UserStyle==
 @name         Okoun · Hlubina (kapybara)
 @namespace    github.com/trendspotter/okoun-cz
-@version      1.30.0
+@version      1.31.0
 @description  Výrazný vzhled pro kapybara.okoun.cz – svislý panel, dlaždice, plovoucí okna. Aktualizuje se sám.
 @author       trendspotter
 @homepageURL  https://github.com/trendspotter/okoun-cz
@@ -12,7 +12,7 @@
 @-moz-document domain("kapybara.okoun.cz") {
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.30
+   verze 1.31
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -8261,6 +8261,51 @@ html:not([data-ui-mode="standard"]) :is(.hbx-akv-karta, .hbx-akv-panel, .hbx-akv
     margin-inline: 0 !important;
   }
   html[data-ui-mode="standard"] article.post .post-main { grid-column: 1 / -1 !important; }
+
+  /* 45.13 Nic nesmí vyjet za okraj papíru (Firefox / Tor Browser ořezával
+     první písmena vlevo a konce řádků vpravo). Vše zpět do obyčejného toku:
+     žádné zúžení (containment), posuny, záporné okraje ani řádky bez zalomení;
+     hlavička (jméno, čas, Reakce na…) vždy nad textem, ne vedle něj;
+     malá rezerva 1,5 mm u kraje, aby se neuřízl ani přesah písmene. */
+  html[data-ui-mode="standard"],
+  html[data-ui-mode="standard"] body {
+    overflow: visible !important;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+  html[data-ui-mode="standard"] body { padding-inline: 1.5mm !important; box-sizing: border-box !important; }
+  html[data-ui-mode="standard"] :is(.🐟-main, .🐟-shell, .🐟-page-column, .🐟-page-body, .🐟-shell > *, .threads, .posts, .side-scope,
+    .threads > section.thread, article.post, article.post > *, .post-main, .post-main > *, .post-header, .body-wrap, .body.🐟-content, .html-body, .markdown) {
+    contain: none !important;
+    container-type: normal !important;
+    content-visibility: visible !important;
+    overflow: visible !important;
+    clip-path: none !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin-inline: 0 !important;
+    translate: none !important;
+    scale: none !important;
+    rotate: none !important;
+    transform: none !important;
+    animation: none !important;
+    text-indent: 0 !important;
+    left: auto !important;
+    right: auto !important;
+    box-sizing: border-box !important;
+  }
+  html[data-ui-mode="standard"] :is(.🐟-page-body, .🐟-page-column, .🐟-shell > *) { padding-inline: 0 !important; }
+  html[data-ui-mode="standard"] article.post .post-main { display: block !important; }
+  html[data-ui-mode="standard"] article.post .post-main:has(> .reply-ref) { display: flex !important; }
+  html[data-ui-mode="standard"] article.post .post-header { display: flex !important; flex-wrap: wrap !important; width: auto !important; }
+  html[data-ui-mode="standard"] article.post .post-header :is(.identity, .author) { min-width: 0 !important; white-space: normal !important; overflow: visible !important; text-overflow: clip !important; letter-spacing: 0 !important; }
+  html[data-ui-mode="standard"] article.post :is(.body.🐟-content, .html-body, .markdown, .html-body *, .markdown *) {
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+  }
+  html[data-ui-mode="standard"] article.post :is(.html-body, .markdown, .html-body :not(pre, code), .markdown :not(pre, code)) { white-space: normal !important; }
+  html[data-ui-mode="standard"] article.post :is(pre, pre code) { white-space: pre-wrap !important; max-width: 100% !important; overflow: visible !important; }
+  html[data-ui-mode="standard"] article.post .body.🐟-content :is(img, table, iframe, video) { max-width: 100% !important; }
 
   /* 45.10 Směr čtení: šipka nahoře a dole na stránce.
      Okoun řadí vlákna od nejnovějšího (nahoře) ke staršímu; uvnitř vlákna
