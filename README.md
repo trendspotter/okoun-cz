@@ -8,6 +8,7 @@ Uživatelský styl pro novou verzi Okouna (kapybara.okoun.cz). Styl mění jen v
 - `okoun-kapybara-plus.user.js` – volitelný doplněk se skriptem: plovoucí okna, plovoucí video, rozepsané odpovědi, paleta příkazů, opu (viz níže)
 - `okoun-kapybara-site.user.js` – samostatný skript 📡 Sítě: čtečka Mastodonu, Bluesky, Lemmy a RSS v plovoucím okně (viz níže)
 - `okoun-kapybara-ai.user.js` – samostatný doplněk **AI agent** v plovoucím okně (viz níže)
+- `okoun-kapybara-mapa.user.js` – samostatný skript 🗺 **Mapa**: místa, která okouni vložili do příspěvků, na OpenStreetMap přímo v Okounovi (viz níže)
 - `nahled/` – náhledy jednotlivých stránek
 
 ## Instalace (aktualizuje se sám)
@@ -267,6 +268,45 @@ Stejně jako hlavní skript: v Tampermonkey/Violentmonkey otevři <https://raw.g
 - Vlákno z Mastodonu / Bluesky rozbalit přímo v okně (odpovědi pod příspěvkem).
 - Tlačítko 📡 v levém panelu doplňku kapybara+ místo rohu obrazovky.
 
+## 🗺 Mapa – místa z diskusí (samostatný skript, verze 0.1)
+Samostatný skript `okoun-kapybara-mapa.user.js` (nezávisí na ostatních, jde mít jen jeho). Princip: **neodcházejme z Okouna, když můžeme zůstat na něm.** Když někdo v příspěvku ukáže místo – fotku z výletu, sraz, kešku, hrad – otevře se mapa v plovoucím okně přímo v Okounovi, i s fotkou z příspěvku. A když chceš místo ukázat ty, klepneš do mapy a značka se vloží do příspěvku.
+
+**Instalace:** v Tampermonkey/Violentmonkey otevři <https://raw.githubusercontent.com/trendspotter/okoun-cz/main/okoun-kapybara-mapa.user.js> → **Instalovat** a načti Okoun znovu. Správce se zeptá na přístup k mapovým serverům (`@connect`) – potvrď. (Ruční vložení obsahu souboru jako nového skriptu taky jde, ale knihovnu mapy Leaflet si správce stáhne jen při instalaci z odkazu nebo s řádkem `@require` – nechej hlavičku celou.)
+
+![Odkaz na Google Mapy otevřený v Okounovi, tmavé téma (ukázková data, zjednodušený podklad)](nahled/mapa/mapa-tmave-odkaz.png)
+
+| Funkce | Jak se ovládá |
+|---|---|
+| **Okno mapy** | Tlačítko **🗺** vpravo dole (číslo = kolik míst je na stránce) nebo **Shift+M**. Okno přesuneš za záhlaví, zvětšíš za roh, ▁ sbalí, 📌 ho nechá otevřené i po obnovení stránky. Na telefonu je to list ze spodu. |
+| **Co mapa ukazuje** | *Tato stránka* = místa z příspěvků, které máš otevřené. *Tento klub* a *Všechna viděná* = místa z veřejných klubů, které jsi už četl/a (pamatuje si je jen tvůj prohlížeč). Místo s fotkou má na mapě fotku, ostatní špendlík. Dole je pás karet – klepnutím na kartu mapa doletí k místu. |
+| **Bublina místa** | Fotka (klepnutím větší), název, kdo a kde to napsal, **↩ K příspěvku** (skočí na příspěvek v Okounovi), ⧉ souřadnice, a kdo chce, Mapy.com ↗ / OSM ↗ v nové kartě. |
+| **🗺 v příspěvcích** | Za každé rozpoznané místo skript přidá malé 🗺 – ukáže ho na mapě. Klepnutí přímo na odkaz na mapu (Mapy.com, Google…) taky otevře mapu v Okounovi; **Ctrl+klik** nebo prostřední tlačítko otevře původní stránku. U zkrácených odkazů (`maps.app.goo.gl`, `mapy.cz/s/…`) je **🗺?** – skript adresu rozbalí až na tvé klepnutí. |
+| **📍 Označit místo** | V okně mapy, nebo tlačítkem **📍 Místo**, které se objeví u rozepsaného příspěvku. Klepni do mapy (značku jde posunout tažením), nebo hledej název (Enter), nebo **⌖ Moje poloha**, nebo **📷 Z fotky** (poloha z fotky ve tvém počítači). Napiš název, případně 🏷 doplní název podle OpenStreetMap. **✎ Vložit do příspěvku** vloží značku tam, kde máš kurzor. Odesíláš sám. |
+| **Fotka s polohou** | Když do Okouna nahráváš fotku, ve které je poloha (GPS), skript se jen **zeptá**, jestli chceš místo ukázat. Když ne, nestane se nic. |
+| **⚙ Vrstvy** | Podklad: OpenStreetMap, OSM humanitární (čitelnější), OpenTopoMap (vrstevnice), CyclOSM, **Základní mapa ČR a letecké snímky ČÚZK** (jen ČR), letecká Esri (svět); s vlastním klíčem **Mapy.com** (základní, turistická, zimní, letecká + popisky). Přes mapu: 🥾 turistické trasy, 🚲 cyklotrasy, 🚆 železnice. Noční mapa podle tématu Okouna. |
+
+![Označit místo a vložit ho do příspěvku](nahled/mapa/mapa-svetle-oznacit-misto.png)
+
+### Jak vypadá značka v příspěvku
+Obyčejný odkaz na OpenStreetMap, takže funguje i pro lidi bez skriptu: `[📍 Sněžka, Slezský dům](https://www.openstreetmap.org/?mlat=50.73597&mlon=15.73966#map=17/50.73597/15.73966)`. Když je značka v příspěvku s fotkou, mapa ukáže tu fotku (bere se nejbližší obrázek nad značkou).
+
+Skript pozná i místa napsaná jinak: souřadnice `50.08142, 14.42746`, `50°5'11"N 14°24'41"E`, `N 49° 11.950' E 016° 36.467'` (kešky), i česky `s. š. / v. d.`; odkazy na Mapy.com/Mapy.cz, OpenStreetMap, Google Mapy, Waze, Bing, Apple Mapy, HERE, `geo:`. Čísla jako verze programů („1.2345, 2.3456“) za místa nepovažuje.
+
+### Soukromí – co mapa nikdy nedělá
+- **Nezjišťuje polohu okounů.** Ukazuje jen místa, která někdo do příspěvku záměrně vložil.
+- **Nečte polohu z cizích fotek.** Polohu z fotky čte jen ze souboru, který sám vybereš nebo nahráváš, a jen se zeptá.
+- **⌖ Moje poloha** jen na klepnutí (prohlížeč se zeptá), použije se jen pro výběr a nikam nejde, dokud ji sám nevložíš do příspěvku.
+- **Kluby s omezeným přístupem** (stejné pravidlo jako kapybara+ a AI agent) a soukromé zprávy mapa nečte, nezobrazuje a nic si z nich nepamatuje. Když se nedá ověřit, že je klub veřejný, neukáže nic.
+- Hledání a 🏷 název se ptají OpenStreetMap (Nominatim) jen na tvé klepnutí, bez cookies. Zapamatovaná místa jsou jen v tomto prohlížeči (localStorage `hbx-mapa-…`, nejvýš 3 000) a v ⚙ jdou smazat.
+- Do Okouna nic neodesílá – značku jen vloží do editoru.
+
+### Známé limity a co dál
+- Mapa vidí jen příspěvky, které jsi otevřel/a. Mapa celého klubu (všechna místa z historie) by potřebovala stahovat staré stránky – šlo by přidat jako tlačítko na vyžádání.
+- Mapy.com vyžadují vlastní API klíč (zdarma po registraci na developer.mapy.com); bez něj jsou volby šedé.
+- Když by Okoun nepustil mapové dlaždice přímo (bezpečnostní pravidla stránky), stáhne je správce skriptů – pomalejší, ale funguje.
+- Náhledy výše jsou z uložené stránky s ukázkovými příspěvky a zjednodušeným podkladem (testovací prostředí nemá přístup k mapovým serverům).
+- Nápady: trasa z výletu (víc bodů za sebou), „místa v okolí“ napříč kluby, značka 📍 i v okně psaní z kapybara+.
+
 ## AI agent (samostatný doplněk) – verze 0.1
 Plovoucí okno s umělou inteligencí přímo v Okounu. Je to **samostatný skript** `okoun-kapybara-ai.user.js`: funguje s Hlubinou i bez ní, s doplňkem kapybara+ i bez něj. S Hlubinou převezme její barvy a vypadá jako ostatní plovoucí okna.
 
@@ -346,6 +386,7 @@ Náhledy jsou z uložené stránky klubu bez původních stylů Okouna a s ukáz
 Styl je rozdělený do 45 číslovaných částí, jejich seznam je na začátku `okoun-kapybara.css`. Části 1–10 jsou základ (barvy, typografie, hlavní prvky), 11–43 jednotlivé stránky a funkce, 36 a 44 vzhled prvků skriptu. Každou funkční část jde smazat samostatně, zbytek bude fungovat dál.
 
 ## Historie
+- **mapa 0.1** – nový samostatný skript 🗺 Mapa: místa z příspěvků (📍 značky, souřadnice, odkazy na mapové služby) na OpenStreetMap a dalších vrstvách přímo v Okounovi, s fotkami z příspěvků; 📍 Označit místo a vložit do příspěvku; nabídka při nahrání fotky s polohou. Kluby s omezeným přístupem nezobrazuje.
 - **1.10.1** – skript 0.13.1: okno psaní má v liště vpravo × (zavře jako „Zrušit“).
 - **1.11** – skript 0.14: tváře klubu – v hlavní dlaždici titulní strany schodiště ikon naposledy aktivních (1 · 2 · 4 · 8 · 16), dlaždice je o řádek vyšší.
 - **1.11.1** – skript 0.15: tváře jen 1 · 2 · 4, po najetí se ikona otočí a ukáže útržek posledního příspěvku.
