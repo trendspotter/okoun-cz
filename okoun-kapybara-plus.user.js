@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.11.0
+// @version      0.11.1
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -82,7 +82,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.11';
+  var VERZE = '0.11.1';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -2350,10 +2350,15 @@
   function modulDatumyStran() {
     $$('.pager .button').forEach(function (b) {
       var txt = (b.textContent || '').trim();
-      if (/\d/.test(txt) || b.querySelector('svg')) { b.removeAttribute('data-hbx-datum'); return; }
       var t = b.getAttribute('title') || b.getAttribute('aria-label') || '';
+      // čísla stran a šipky (nejnovější / novější / starší / nejstarší) nechat být
+      if (/\d/.test(txt) || /nejnov|nověj|starš|nejstar/i.test(t)) { b.removeAttribute('data-hbx-datum'); return; }
       var m = t.match(/(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/);
       var kratke = m ? m[1] + '.' + m[2] + '.' + m[3].slice(2) : '';
+      if (!kratke) {                       // nová verze Okouna: datum jen v odkazu ?f=RRRRMMDD-…
+        var h = /[?&]f=(\d{4})(\d{2})(\d{2})/.exec(b.getAttribute('href') || '');
+        if (h) kratke = (+h[3]) + '.' + (+h[2]) + '.' + h[1].slice(2);
+      }
       if (!kratke && b.classList.contains('active')) kratke = 'tady';
       if (kratke && b.getAttribute('data-hbx-datum') !== kratke) b.setAttribute('data-hbx-datum', kratke);
     });

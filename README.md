@@ -239,6 +239,7 @@ Skrývání a tlumení jednotlivých příspěvků i uživatelů má Okoun vlast
 Styl je rozdělený do 45 číslovaných částí, jejich seznam je na začátku `okoun-kapybara.css`. Části 1–10 jsou základ (barvy, typografie, hlavní prvky), 11–43 jednotlivé stránky a funkce, 36 a 44 vzhled prvků skriptu. Každou funkční část jde smazat samostatně, zbytek bude fungovat dál.
 
 ## Historie
+- **1.8.2** – oprava na novou verzi Okouna: pruh s ovládáním klubu se v „úzkém“ rozložení nerozpadá do sloupců a nepřekrývá seznam klubů; „Zavřít hledání“ jen při vyplněném hledání; tlačítko *Přispět* z nového lepkavého názvu klubu je v levém panelu jako ✎. Skript 0.11.1: datum u koleček ve stránkování se bere i z odkazu stránky.
 - **1.8.1** – skript 0.11: okno Stroje času jde přetáhnout za lištu kamkoli, poloha se pamatuje, 📌 ho vrátí na výchozí místo.
 - **1.8** – nový soubor `okoun-kapybara.user.css`: instalace do Stylusu jedním odkazem a automatické aktualizace. Skript 0.10: panel *Obrázky z opu* přímo pod polem pro psaní (nahrát a vložit, nedávné, moje galerie); v okně psaní větší tlačítka s popisky, bez nástrojů skriptu.
 - **1.7.2** – úprava na novou verzi Okouna: pole „Hledat v klubu“ v levém pruhu se už nerozpadá (lupa a pole v jednom řádku), nový lepkavý název klubu v hlavičce je skrytý, protože jeho lupa překrývala hlavní hledání.

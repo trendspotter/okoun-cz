@@ -1,7 +1,7 @@
 /* ==UserStyle==
 @name         Okoun · Hlubina (kapybara)
 @namespace    github.com/trendspotter/okoun-cz
-@version      1.8.1
+@version      1.8.2
 @description  Výrazný vzhled pro kapybara.okoun.cz – svislý panel, dlaždice, plovoucí okna. Aktualizuje se sám.
 @author       trendspotter
 @homepageURL  https://github.com/trendspotter/okoun-cz
@@ -12,7 +12,7 @@
 @-moz-document domain("kapybara.okoun.cz") {
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.8.1
+   verze 1.8.2
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -1248,7 +1248,23 @@ html[data-ui-mode="standard"] .my-images .month-header {
      Přispět, Hledat v klubu, oblíbené, menu). Tady ho nahrazuje lišta
      s názvem klubu a svislý pruh ovládání → v panelu se nezobrazuje
      (jinak jeho lupa překrývala hlavní hledání). */
-  html[data-ui-mode="standard"] .🐟-header .board-sticky-name { display: none; }
+  html[data-ui-mode="standard"] :is(.🐟-header .board-sticky-name, .🐟-header .board-sticky-name > .pill) { display: contents; }
+  html[data-ui-mode="standard"] .🐟-header .board-sticky-name > .pill > :not(button[aria-label="Přispět"]) { display: none; }
+  /* …kromě „Přispět“: v úzkém rozložení klubu je to jediné tlačítko pro
+     psaní, proto zůstává v panelu jako výrazná dlaždice ✎ */
+  html[data-ui-mode="standard"] .🐟-header .board-sticky-name button[aria-label="Přispět"] {
+    --ib-size: 44px;
+    --ib-icon: 22px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: var(--hb-primary);
+    color: var(--hb-primary-ink, #fff) !important; /* !important: aplikace barví inline stylem */
+  }
+  html[data-ui-mode="standard"] .🐟-header .board-sticky-name button[aria-label="Přispět"] svg { display: none; }
+  html[data-ui-mode="standard"] .🐟-header .board-sticky-name button[aria-label="Přispět"]::before { content: "✎"; font-size: 1.25rem; line-height: 1; }
 
   /* Lepkavé lišty uvnitř stránky už nemusí uhýbat horní hlavičce */
   html[data-ui-mode="standard"] .board-header .title-row { top: 0; }
@@ -4058,6 +4074,24 @@ html[data-ui-mode="standard"] .avatar > img {
   }
   html[data-ui-mode="standard"] .board-toolbar .bsf-pill .images-toggle { flex: none; }
   html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar :is(.narrow-search, .board-search-field, .search-pills) { position: static; inset: auto; transform: none; translate: none; }
+  /* Úzké rozložení (Okoun 12/2026 přepíná pruh na „narrow“, protože je
+     úzký): obaly se nesmí zalamovat do dalších sloupců, přepínač nesmí
+     uhýbat doprava (margin-left: auto) a „Zavřít hledání“ je vidět jen,
+     když je v hledání text. */
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar,
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar :is(.narrow-row1, .narrow-search, .board-search-field, .search-pills, .pager-view-row, .view-slot) {
+    flex-wrap: nowrap;
+    height: auto;
+    max-height: none;
+  }
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar :is(.narrow-row1, .narrow-search, .board-search-field, .search-pills, .pager-view-row, .view-slot) {
+    flex-direction: column;
+    align-items: center;
+    width: auto;
+    margin: 0;
+  }
+  html[data-ui-mode="standard"] .board-toolbar .close-search { display: none; }
+  html[data-ui-mode="standard"] .board-toolbar .board-search-field:has(input:not(:placeholder-shown)) .close-search { display: grid; place-items: center; width: 32px; height: 32px; }
   html[data-ui-mode="standard"] .board-toolbar .bsf-pill:not(:focus-within) :is(input, .images-toggle) { opacity: 0; }
   html[data-ui-mode="standard"] .board-toolbar .bsf-pill:not(:focus-within) input { cursor: pointer; }
   html[data-ui-mode="standard"] .board-toolbar .bsf-pill:focus-within,
@@ -5567,6 +5601,7 @@ html[data-ui-mode="standard"][data-hbx] .pager .button[data-hbx-datum]:not(#hbx-
   width: auto;
   padding-inline: 6px;
 }
+html[data-ui-mode="standard"][data-hbx] .pager .button[data-hbx-datum] svg { display: none; }
 html[data-ui-mode="standard"][data-hbx] .pager .button[data-hbx-datum]::after {
   content: attr(data-hbx-datum);
   font-size: .68rem;
