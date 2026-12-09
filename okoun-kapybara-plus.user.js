@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.5.1
+// @version      0.6.0
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -73,7 +73,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.5.1';
+  var VERZE = '0.6';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -846,6 +846,7 @@
     if (NASTAVENI.tisk) {
       seznam.push({ ikona: '🖨', text: 'Vytisknout / uložit jako PDF', popis: 'příkaz · Ctrl+P', vaha: 3, akce: tiskni });
       seznam.push({ ikona: '▤', text: 'Čistý režim: jen text bez ovládání', popis: 'příkaz · C', vaha: 3, akce: function () { prepniCisty(); } });
+      seznam.push({ ikona: '⧉', text: 'Zkopírovat stránku jako text', popis: 'příkaz', vaha: 2, akce: function () { kopirujJakoText(); } });
     }
     seznam.push({ ikona: '?', text: 'Klávesové zkratky', popis: 'příkaz · ?', vaha: 2, akce: function () { napoveda(true); } });
     return seznam;
@@ -1386,18 +1387,99 @@
     });
     return vysledek;
   }
+  var PAPIRY = [['bila', 'bílý papír'], ['sepie', 'sépiový papír'], ['noc', 'noční papír']];
+  function nastavPapir(id) {
+    html.setAttribute('data-hbx-papir', id);
+    try { localStorage.setItem('hbx2-papir', id); } catch (e) { /* nic */ }
+  }
+  function dalsiPapir() {
+    var ted = html.getAttribute('data-hbx-papir') || 'bila';
+    var i = PAPIRY.findIndex(function (p) { return p[0] === ted; });
+    var dalsi = PAPIRY[(i + 1) % PAPIRY.length];
+    nastavPapir(dalsi[0]);
+    oznam('Čistý režim: ' + dalsi[1] + '.');
+  }
   function prepniCisty(zap) {
     zap = zap == null ? !html.classList.contains('hbx-cisty') : zap;
     var pravidla = tiskovaPravidla();
     if (!pravidla.length) { oznam('Čistý režim potřebuje styl okoun-kapybara.css verze 1.2 a novější.'); return; }
     pravidla.forEach(function (r) { r.media.mediaText = zap ? 'all' : 'print'; });
     html.classList.toggle('hbx-cisty', zap);
-    var b = $('.hbx-cisty-zpet');
-    if (zap && !b) {
-      b = tlacitko('hbx-cisty-zpet', '✕ Zpět z čistého režimu (C)', 'Vypnout čistý režim', function () { prepniCisty(false); });
-      document.body.appendChild(b);
+    if (zap && !html.getAttribute('data-hbx-papir')) {
+      var ulozeny = 'bila';
+      try { ulozeny = localStorage.getItem('hbx2-papir') || 'bila'; } catch (e) { /* nic */ }
+      nastavPapir(ulozeny);
     }
-    if (zap) oznam('Čistý režim: jen text, vhodné ke čtení a kopírování. C nebo Esc vypne.');
+    if (zap && !$('.hbx-cisty-lista')) {
+      var lista = el('div', 'hbx-cisty-lista');
+      lista.appendChild(tlacitko('hbx-cisty-papir', '◐ Papír (O)', 'Přepnout papír: bílý / sépiový / noční', dalsiPapir));
+      lista.appendChild(tlacitko('hbx-cisty-kopie', '⧉ Zkopírovat jako text', 'Zkopírovat celou stránku jako čistý text', kopirujJakoText));
+      lista.appendChild(tlacitko('hbx-cisty-zpet', '✕ Zpět (C)', 'Vypnout čistý režim', function () { prepniCisty(false); }));
+      document.body.appendChild(lista);
+    }
+    if (zap) oznam('Čistý režim: jen text. O přepne papír, C nebo Esc vypne.');
+  }
+
+  /* --- Zkopírovat stránku jako čistý text ------------------------------ */
+  function textPrispevku(telo) {
+    if (!telo) return '';
+    var k = telo.cloneNode(true);
+    $$('.okoun-embed', k).forEach(function (v) {
+      var a = $('a[href]', v);
+      v.replaceWith(document.createTextNode(' [video: ' + (a ? a.href : '') + '] '));
+    });
+    $$('img', k).forEach(function (i) {
+      var src = i.currentSrc || i.src || '';
+      i.replaceWith(document.createTextNode(src && !/^data:/.test(src) ? ' [obrázek: ' + src + '] ' : ' [obrázek] '));
+    });
+    $$('a[href]', k).forEach(function (a) {
+      var t = a.textContent.trim(), h = a.href;
+      if (h && t && t !== h && /^https?:/.test(h) && h.indexOf(location.host) < 0) a.textContent = t + ' (' + h + ')';
+    });
+    $$('br', k).forEach(function (b) { b.replaceWith('\n'); });
+    $$('blockquote', k).forEach(function (b) {
+      b.textContent = '\n' + b.textContent.trim().split('\n').map(function (r) { return '> ' + r; }).join('\n') + '\n';
+    });
+    $$('p, div, li', k).forEach(function (b) { b.appendChild(document.createTextNode('\n')); });
+    return k.textContent.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+  function radekPrispevku(a) {
+    var jm = $('.post-header .author', a);
+    var dt = $('button.date', a);
+    var kdy = dt ? (dt.getAttribute('title') || dt.getAttribute('aria-label') || '') : '';
+    var rr = $('.reply-ref strong', a);
+    var nadpis = $('.post-main > h2', a);
+    var hlava = (jm ? jm.textContent.trim() : '?') + (kdy ? ' (' + kdy + ')' : '') +
+      (rr ? ' ↳ reakce na ' + rr.textContent.trim() : '');
+    var t = textPrispevku($('.html-body', a) || $('.body', a));
+    return hlava + ':\n' + (nadpis ? nadpis.textContent.trim() + '\n' : '') + t;
+  }
+  function kopirujJakoText() {
+    var nazev = $('.board-header h1') || $('h1');
+    var out = [(nazev ? nazev.textContent.trim() : document.title) + '\n' + location.href + '\n'];
+    var vlakna = $$('.threads > section.thread');
+    if (vlakna.length) {
+      out.push('(novější vlákna nahoře, uvnitř vlákna se čte shora dolů)\n');
+      vlakna.forEach(function (v) {
+        out.push('──────────\n' + $$(':scope > article.post', v).map(radekPrispevku).join('\n\n'));
+      });
+    } else {
+      out.push('(nejnovější příspěvky nahoře)\n');
+      out.push($$('article.post').map(radekPrispevku).join('\n\n──────────\n'));
+    }
+    var text = out.join('\n') + '\n';
+    function hotovo() { oznam('Zkopírováno ' + text.length + ' znaků – vložte Ctrl+V.'); }
+    function zaloha() {
+      var ta = el('textarea', 'hbx-odblok');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); hotovo(); } catch (e) { oznam('Kopírování se nepovedlo.'); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(hotovo, zaloha);
+    else zaloha();
   }
 
   /* ======================================================================
@@ -1517,6 +1599,7 @@
       else if (k === 'z' && NASTAVENI.zen) prepniZen();
       else if (k === 'b' && NASTAVENI.panel && mqPanel.matches) prepniSbaleni();
       else if (k === 'c' && NASTAVENI.tisk) prepniCisty();
+      else if (k === 'o' && html.classList.contains('hbx-cisty')) dalsiPapir();
       else if (k === 't' && NASTAVENI.cas && e.shiftKey) { if (jeKlub()) skokNa(''); }
       else if (k === 't' && NASTAVENI.cas) otevriCas();
       else if (k === '[' && NASTAVENI.cas && jeKlub()) listuj(1);

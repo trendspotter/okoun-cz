@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.3.1
+   verze 1.4
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -6145,23 +6145,93 @@ html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-lis
 }
 
 /* Čistý režim (skript, klávesa C): tisková úprava na obrazovce.
-   Tlačítko pro návrat je vidět jen na obrazovce, do tisku nejde. */
-html[data-ui-mode="standard"] .hbx-cisty-zpet { display: none; }
-html[data-ui-mode="standard"].hbx-cisty .hbx-cisty-zpet {
+   Lišta vpravo nahoře (Papír · Zkopírovat jako text · Zpět) je vidět jen
+   na obrazovce, do tisku nejde. */
+html[data-ui-mode="standard"] :is(.hbx-cisty-lista, .hbx-cisty-zpet) { display: none; }
+html[data-ui-mode="standard"].hbx-cisty .hbx-cisty-lista {
   position: fixed;
   top: 10px;
   right: 14px;
   z-index: 1600;
+  display: flex;
+  gap: 6px;
+}
+html[data-ui-mode="standard"].hbx-cisty .hbx-cisty-lista > button {
   display: block;
   padding: 6px 14px;
-  border: 1px solid #999;
+  border: 1px solid var(--hbx-papir-cara, #999);
   border-radius: 999px;
-  background: #fff;
-  color: #111;
+  background: var(--hbx-papir-bg, #fff);
+  color: var(--hbx-papir-ink, #111);
   font: 600 .8rem/1.3 system-ui, sans-serif;
   cursor: pointer;
 }
-html[data-ui-mode="standard"].hbx-cisty body { max-width: 900px; margin-inline: auto !important; padding: 20px 24px 40px !important; } /* !important: přebíjí odsazení panelu z části 12 a 35 */
+html[data-ui-mode="standard"].hbx-cisty .hbx-cisty-lista > button:hover { border-color: currentColor; }
+html[data-ui-mode="standard"].hbx-cisty body { max-width: 1000px; margin-inline: auto !important; padding: 56px 24px 40px !important; } /* !important: přebíjí odsazení panelu z části 12 a 35 */
 @media print {
-  html[data-ui-mode="standard"] .hbx-cisty-zpet { display: none !important; } /* !important: dtto jako část 45 */
+  html[data-ui-mode="standard"] :is(.hbx-cisty-lista, .hbx-cisty-zpet) { display: none !important; } /* !important: dtto jako část 45 */
+}
+
+/* --- Čistý režim jako scénář: jméno a čas na levém okraji, text vpravo.
+   Jen na obrazovce a od 760 px; v tisku zůstává úsporné řazení pod sebou.
+   :not(#hbx-nic) = přebije pravidla části 45 (ta mají !important). --- */
+@media screen and (min-width: 760px) {
+  html[data-ui-mode="standard"].hbx-cisty:not(#hbx-nic) article.post .post-main {
+    display: grid !important;
+    grid-template-columns: 10.5rem minmax(0, 1fr) !important;
+    column-gap: 1.4rem !important;
+    align-items: start !important;
+  }
+  html[data-ui-mode="standard"].hbx-cisty:not(#hbx-nic) article.post .post-main > * { grid-column: 2 !important; flex: none !important; }
+  html[data-ui-mode="standard"].hbx-cisty:not(#hbx-nic) article.post .post-main > .post-header {
+    grid-column: 1 !important;
+    grid-row: 1 / span 12 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 2px !important;
+    text-align: left !important;
+    overflow-wrap: anywhere;
+  }
+  html[data-ui-mode="standard"].hbx-cisty:not(#hbx-nic) article.post .post-header .identity { display: block !important; min-width: 0 !important; }
+  html[data-ui-mode="standard"].hbx-cisty:not(#hbx-nic) article.post .post-header .author { white-space: normal !important; font-size: .9rem !important; }
+  html[data-ui-mode="standard"].hbx-cisty:not(#hbx-nic) article.post .post-header .meta { margin: 0 !important; }
+  html[data-ui-mode="standard"].hbx-cisty:not(#hbx-nic) article.post .reply-ref { margin: 0 0 2px !important; }
+  html[data-ui-mode="standard"].hbx-cisty:not(#hbx-nic) .body.🐟-content { font-size: 1.02rem !important; line-height: 1.6 !important; }
+}
+
+/* --- Papír čistého režimu: bílý / sépiový / noční (tlačítko ◐ nebo O).
+   Barvy jdou na všechny prvky stránky, proto vysoká přednost. --- */
+html[data-ui-mode="standard"].hbx-cisty[data-hbx-papir="sepie"] {
+  --hbx-papir-bg: #f4ecd8; --hbx-papir-ink: #3b2f22; --hbx-papir-ink-2: #7a6a55;
+  --hbx-papir-cara: #d9ccb0; --hbx-papir-odkaz: #7a3b12;
+}
+html[data-ui-mode="standard"].hbx-cisty[data-hbx-papir="noc"] {
+  --hbx-papir-bg: #1d1e21; --hbx-papir-ink: #e6dfcf; --hbx-papir-ink-2: #9a937f;
+  --hbx-papir-cara: #3a3b40; --hbx-papir-odkaz: #9cc3e6;
+  color-scheme: dark;
+}
+@media screen {
+  html[data-ui-mode="standard"].hbx-cisty:is([data-hbx-papir="sepie"], [data-hbx-papir="noc"]):not(#hbx-nic),
+  html[data-ui-mode="standard"].hbx-cisty:is([data-hbx-papir="sepie"], [data-hbx-papir="noc"]):not(#hbx-nic) body {
+    background: var(--hbx-papir-bg) !important;
+    color: var(--hbx-papir-ink) !important;
+  }
+  html[data-ui-mode="standard"].hbx-cisty:is([data-hbx-papir="sepie"], [data-hbx-papir="noc"]):not(#hbx-nic) body :is(h1, h2, h3, p, div, span, strong, em, b, i, li, blockquote, button, .author, .html-body) {
+    color: var(--hbx-papir-ink) !important;
+  }
+  html[data-ui-mode="standard"].hbx-cisty:is([data-hbx-papir="sepie"], [data-hbx-papir="noc"]):not(#hbx-nic) body :is(.meta, .meta *, .reply-ref, .reply-ref *, .topic-path, .topic-path *, .meta-main, .meta-main *),
+  html[data-ui-mode="standard"].hbx-cisty:is([data-hbx-papir="sepie"], [data-hbx-papir="noc"]):not(#hbx-nic) article.post button.date::after,
+  html[data-ui-mode="standard"].hbx-cisty:is([data-hbx-papir="sepie"], [data-hbx-papir="noc"]):not(#hbx-nic) :is(.threads, .posts)::before,
+  html[data-ui-mode="standard"].hbx-cisty:is([data-hbx-papir="sepie"], [data-hbx-papir="noc"]):not(#hbx-nic) :is(.threads, .posts)::after {
+    color: var(--hbx-papir-ink-2) !important;
+  }
+  html[data-ui-mode="standard"].hbx-cisty:is([data-hbx-papir="sepie"], [data-hbx-papir="noc"]):not(#hbx-nic) .body.🐟-content a,
+  html[data-ui-mode="standard"].hbx-cisty:is([data-hbx-papir="sepie"], [data-hbx-papir="noc"]):not(#hbx-nic) .body.🐟-content a * { color: var(--hbx-papir-odkaz) !important; }
+  html[data-ui-mode="standard"].hbx-cisty:is([data-hbx-papir="sepie"], [data-hbx-papir="noc"]):not(#hbx-nic) :is(.threads > section.thread, article.post) { border-color: var(--hbx-papir-cara) !important; }
+  html[data-ui-mode="standard"].hbx-cisty:is([data-hbx-papir="sepie"], [data-hbx-papir="noc"]):not(#hbx-nic) :is(.threads, .posts)::after,
+  html[data-ui-mode="standard"].hbx-cisty:is([data-hbx-papir="sepie"], [data-hbx-papir="noc"]):not(#hbx-nic) .okoun-embed { border-color: var(--hbx-papir-cara) !important; }
+  html[data-ui-mode="standard"].hbx-cisty:is([data-hbx-papir="sepie"], [data-hbx-papir="noc"]):not(#hbx-nic) .okoun-embed::before,
+  html[data-ui-mode="standard"].hbx-cisty:is([data-hbx-papir="sepie"], [data-hbx-papir="noc"]):not(#hbx-nic) .body.🐟-content a::after { color: var(--hbx-papir-ink-2) !important; }
+  html[data-ui-mode="standard"].hbx-cisty[data-hbx-papir="noc"]:not(#hbx-nic) .body.🐟-content img { filter: brightness(.85); }
 }
