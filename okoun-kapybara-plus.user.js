@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.39
+// @version      0.40
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -100,7 +100,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.39';
+  var VERZE = '0.40';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -327,6 +327,66 @@
       if (hlava.type !== 'data' || !Array.isArray(hlava.nodes)) throw new Error('data: ' + (hlava.type || '?'));
       var uzly = hlava.nodes.filter(function (n) { return n && n.type === 'data' && Array.isArray(n.data); }).map(function (n) { return devalueRozbal(n.data); });
       return dataNaHtml(uzly, url);
+    });
+  }
+  /* 🩺 Test stahování: vyzkouší všechny cesty na aktuálním klubu a ukáže
+     jeden řádek, který jde zkopírovat a poslat. Nic neukládá. */
+  function testStahovani() {
+    var stare = document.querySelector('.hbx-diag');
+    if (stare) stare.remove();
+    var m = /^\/boards\/([^/?#]+)/.exec(location.pathname);
+    var url = m ? '/boards/' + m[1] : '/';
+    var karta = el('section', 'hbx-diag hbx-plovouci');
+    karta.setAttribute('role', 'dialog');
+    karta.appendChild(el('b', 'hbx-diag__titul', '🩺 Test stahování · skript ' + VERZE));
+    var seznam = el('ol', 'hbx-diag__seznam');
+    karta.appendChild(seznam);
+    var radek = el('p', 'hbx-diag__radek', '');
+    karta.appendChild(radek);
+    var dole = el('div', 'hbx-diag__dole');
+    var kopie = tlacitko('hbx-diag__btn', '⧉ Zkopírovat výsledek', 'Zkopírovat jako text a poslat', function () {
+      var t = radek.textContent;
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { kopie.textContent = '✓ zkopírováno'; }, function () {
+        var r = document.createRange(); r.selectNodeContents(radek); var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      });
+    });
+    dole.appendChild(kopie);
+    dole.appendChild(tlacitko('hbx-diag__btn', '× Zavřít', 'Zavřít', function () { karta.remove(); }));
+    karta.appendChild(dole);
+    document.body.appendChild(karta);
+    var vysledky = [];
+    function zapis(nazev, text, ok) {
+      var li = el('li', 'hbx-diag__bod' + (ok ? ' hbx-diag__bod--ok' : ' hbx-diag__bod--chyba'), (ok ? '✓ ' : '✗ ') + nazev + ': ' + text);
+      seznam.appendChild(li);
+      vysledky.push(nazev + '=' + (ok ? 'OK' : 'X') + '(' + text + ')');
+      radek.textContent = 'okoun-kapybara ' + VERZE + ' · ' + (/(Firefox|Chrome)\/\d+/.exec(navigator.userAgent) || ['jiný prohlížeč'])[0] + ' · ' + url.replace(/^\/boards\//, '') + ' · ' + vysledky.join(' · ');
+    }
+    function pokus(nazev, fn) {
+      return function () {
+        var t0 = Date.now();
+        return Promise.resolve().then(fn).then(function (x) { zapis(nazev, x + ', ' + (Date.now() - t0) + ' ms', true); }, function (e) { zapis(nazev, String(e && e.message || e).slice(0, 90), false); });
+      };
+    }
+    function html(r) {
+      return r.text().then(function (t) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        if (strankaJeOvereni(t)) throw new Error('ověření Cloudflare');
+        var d = new DOMParser().parseFromString(t, 'text/html');
+        return 'HTTP ' + r.status + ', ' + $$('article.post', d).length + ' příspěvků';
+      });
+    }
+    var hlavicky = { credentials: 'include', cache: 'no-store', headers: { 'Accept': 'text/html,application/xhtml+xml' } };
+    var kroky = [
+      pokus('stránka', function () { return strankaFetch(url, hlavicky).then(html); }),
+      pokus('stránka bez přenosu', function () { return window.fetch(url, hlavicky).then(html); }),
+      pokus('data aplikace', function () {
+        if (!strankaDataUrl(url)) return 'nejde mimo klub';
+        return strankaData(url).then(function (t) { return $$('article.post', new DOMParser().parseFromString(t, 'text/html')).length + ' příspěvků'; });
+      }),
+      pokus('skrytý rám', function () { return strankaRamem(url).then(function (t) { return $$('article.post', new DOMParser().parseFromString(t, 'text/html')).length + ' příspěvků'; }); })
+    ];
+    kroky.reduce(function (p, k) { return p.then(k); }, Promise.resolve()).then(function () {
+      zapis('režim teď', strankaCesta(), true);
     });
   }
   function strankaCesta() { return strankaRezim === 'ram' ? 'skrytým rámem' : strankaRezim === 'data' ? 'daty aplikace' : 'přímo'; }
@@ -1189,6 +1249,7 @@
       seznam.push({ ikona: '✎', text: (konc[k].autor ? 'pro ' + konc[k].autor + ': ' : '') + (zkrat(konc[k].text, 50) || 'prázdný koncept'), popis: 'koncept', vaha: 20, akce: function () { otevriKoncept(k); } });
     });
     if (NASTAVENI.koncepty) seznam.push({ ikona: '✎', text: 'Nový koncept příspěvku', popis: 'příkaz', vaha: 5, akce: function () { novyKoncept(null); } });
+    seznam.push({ ikona: '🩺', text: 'Test stahování (síť, tváře, Magické oko)', popis: 'příkaz · diagnostika', vaha: 2, akce: testStahovani });
     if (NASTAVENI.zen) seznam.push({ ikona: '◐', text: 'Režim zen zapnout / vypnout', popis: 'příkaz · Z', vaha: 5, akce: prepniZen });
     if (NASTAVENI.okna) {
       seznam.push({ ikona: '–', text: 'Sbalit všechna okna', popis: 'příkaz · M', vaha: 4, akce: sbalVse });

@@ -1,7 +1,7 @@
 /* ==UserStyle==
 @name         Okoun · Hlubina (kapybara)
 @namespace    github.com/trendspotter/okoun-cz
-@version      1.32.0
+@version      1.33.0
 @description  Výrazný vzhled pro kapybara.okoun.cz – svislý panel, dlaždice, plovoucí okna. Aktualizuje se sám.
 @author       trendspotter
 @homepageURL  https://github.com/trendspotter/okoun-cz
@@ -12,7 +12,7 @@
 @-moz-document domain("kapybara.okoun.cz") {
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.32
+   verze 1.33
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -6470,6 +6470,21 @@ html[data-ui-mode="standard"] .hbx-opu-pruh {
   font-size: .92rem;
   color: var(--hb-ink-2);
 }
+/* 🩺 Test stahování (paleta Ctrl+K → „test“) */
+html[data-ui-mode="standard"][data-hbx] .hbx-diag {
+  position: fixed; z-index: 2147483000; right: 24px; bottom: 24px; width: min(460px, calc(100vw - 48px));
+  padding: 14px 16px; border: 1px solid var(--hb-line-strong); border-radius: 16px;
+  background: var(--hb-surface); color: var(--hb-ink); box-shadow: var(--hb-shadow-lg, 0 18px 48px rgba(0,0,0,.25)); font-size: .88rem;
+}
+html[data-ui-mode="standard"][data-hbx] .hbx-diag__titul { display: block; margin-bottom: 6px; font-size: 1rem; }
+html[data-ui-mode="standard"][data-hbx] .hbx-diag__seznam { margin: 0 0 8px; padding-left: 1.2em; line-height: 1.5; }
+html[data-ui-mode="standard"][data-hbx] .hbx-diag__bod--ok { color: var(--hb-ink); }
+html[data-ui-mode="standard"][data-hbx] .hbx-diag__bod--chyba { color: var(--hb-hot, #b8432f); }
+html[data-ui-mode="standard"][data-hbx] .hbx-diag__radek { margin: 0 0 10px; padding: 6px 8px; border-radius: 8px; background: var(--hb-surface-2); font: .75rem/1.4 ui-monospace, monospace; color: var(--hb-ink-2); user-select: all; overflow-wrap: anywhere; }
+html[data-ui-mode="standard"][data-hbx] .hbx-diag__dole { display: flex; gap: 8px; justify-content: flex-end; }
+html[data-ui-mode="standard"][data-hbx] .hbx-diag__btn { padding: 5px 12px; border: 1px solid var(--hb-line-strong); border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }
+html[data-ui-mode="standard"][data-hbx] .hbx-diag__btn:hover { border-color: var(--hb-primary); }
+
 /* Pruh je vždy samostatný řádek pod celým editorem, nikdy sloupec vedle pole */
 html[data-ui-mode="standard"] .hbx-opu-pruh { flex: none; max-width: 100%; min-width: 0; align-self: stretch; float: none; }
 /* Editor (hlavně odpověď přímo ve vlákně): zdroj a náhled v úzkém místě pod sebou,
