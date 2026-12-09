@@ -3222,7 +3222,7 @@ html[data-ui-mode="standard"] .favorites-page .controls-row .cross-link {
 html[data-ui-mode="standard"] .fav-view-toggle .🐟-view-toggle__option[data-value="Podle témat"] { --hb-tip: "podle témat"; }
 html[data-ui-mode="standard"] .fav-view-toggle .🐟-view-toggle__option[data-value="Podle aktivity"] { --hb-tip: "podle aktivity"; }
 
-html[data-ui-mode="standard"] .favorites-page .legacy-fav-board-list > ul.list {
+html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-list ul):not(details *) {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(calc(260px * var(--hb-d, 1)), 1fr));
   grid-auto-flow: dense;
@@ -3230,7 +3230,7 @@ html[data-ui-mode="standard"] .favorites-page .legacy-fav-board-list > ul.list {
   padding: 0;
   list-style: none;
 }
-html[data-ui-mode="standard"] .favorites-page .legacy-fav-board-list > ul.list > li {
+html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-list ul):not(details *) > li {
   position: relative;
   min-width: 0;
   border: 1px solid var(--hb-line);
@@ -3239,31 +3239,31 @@ html[data-ui-mode="standard"] .favorites-page .legacy-fav-board-list > ul.list >
   box-shadow: var(--hb-shadow);
   overflow: hidden;
 }
-html[data-ui-mode="standard"] .favorites-page .legacy-fav-board-list > ul.list > li::before {
+html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-list ul):not(details *) > li::before {
   content: "";
   position: absolute;
   inset: 0 0 auto;
   height: 3px;
   background: var(--heat, var(--hb-warm));
 }
-html[data-ui-mode="standard"] .favorites-page .legacy-fav-board-list > ul.list > li:nth-child(-n+2) { --heat: var(--hb-hot); }
+html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-list ul):not(details *) > li:nth-child(-n+2) { --heat: var(--hb-hot); }
 @media (width >= 900px) {
-  html[data-ui-mode="standard"] .favorites-page .legacy-fav-board-list > ul.list > li:nth-child(-n+2):has(.🐟-new-pill) { grid-column: span 2; }
-  html[data-ui-mode="standard"] .favorites-page .legacy-fav-board-list > ul.list > li:nth-child(-n+2) .name { font-size: 1.25rem; }
+  html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-list ul):not(details *) > li:nth-child(-n+2):has(.🐟-new-pill) { grid-column: span 2; }
+  html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-list ul):not(details *) > li:nth-child(-n+2) .name { font-size: 1.25rem; }
 }
-html[data-ui-mode="standard"] .favorites-page .legacy-fav-board-list a.row {
+html[data-ui-mode="standard"] .favorites-page :is(.legacy-fav-board-list, ul.list) a.row {
   display: block;
   height: 100%;
   padding: 14px 16px 12px;
   border: 0;
 }
-html[data-ui-mode="standard"] .favorites-page .legacy-fav-board-list a.row .line1 { flex-wrap: wrap; gap: 6px; }
-html[data-ui-mode="standard"] .favorites-page .legacy-fav-board-list a.row .name {
+html[data-ui-mode="standard"] .favorites-page :is(.legacy-fav-board-list, ul.list) a.row .line1 { flex-wrap: wrap; gap: 6px; }
+html[data-ui-mode="standard"] .favorites-page :is(.legacy-fav-board-list, ul.list) a.row .name {
   font-family: var(--hb-font-display);
   font-weight: 700;
   letter-spacing: -.01em;
 }
-html[data-ui-mode="standard"] .favorites-page .legacy-fav-board-list a.row .desc {
+html[data-ui-mode="standard"] .favorites-page :is(.legacy-fav-board-list, ul.list) a.row .desc {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -3271,16 +3271,16 @@ html[data-ui-mode="standard"] .favorites-page .legacy-fav-board-list a.row .desc
   color: var(--hb-ink-3);
   font-size: .8rem;
 }
-html[data-ui-mode="standard"] .favorites-page .legacy-fav-board-list a.row .posts-count { display: none; }
+html[data-ui-mode="standard"] .favorites-page :is(.legacy-fav-board-list, ul.list) a.row .posts-count { display: none; }
 /* Bez novinek → drobná pilulka */
-html[data-ui-mode="standard"] .favorites-page .legacy-fav-board-list > ul.list > li:not(:has(.🐟-new-pill)) {
+html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-list ul):not(details *) > li:not(:has(.🐟-new-pill)) {
   --heat: transparent;
   box-shadow: none;
   background: transparent;
   opacity: .75;
 }
-html[data-ui-mode="standard"] .favorites-page .legacy-fav-board-list > ul.list > li:not(:has(.🐟-new-pill)) :is(.line2, .stats .ts) { display: none; }
-html[data-ui-mode="standard"] .favorites-page .legacy-fav-board-list > ul.list > li:not(:has(.🐟-new-pill)) a.row { padding: 8px 14px; }
+html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-list ul):not(details *) > li:not(:has(.🐟-new-pill)) :is(.line2, .stats .ts) { display: none; }
+html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-list ul):not(details *) > li:not(:has(.🐟-new-pill)) a.row { padding: 8px 14px; }
 /* Připínáček */
 html[data-ui-mode="standard"] .favorites-page .pin-icon {
   position: absolute;
@@ -3379,8 +3379,8 @@ html[data-ui-mode="standard"] .create-board-form .actions {
   border-top: 1px solid var(--hb-line);
 }
 /* Dlaždice: název má celý první řádek, štítek nových a čas pod ním */
-html[data-ui-mode="standard"] .favorites-page .legacy-fav-board-list a.row .name-block { flex: 1 1 100%; min-width: 0; }
-html[data-ui-mode="standard"] .favorites-page .legacy-fav-board-list a.row .name { white-space: normal; }
+html[data-ui-mode="standard"] .favorites-page :is(.legacy-fav-board-list, ul.list) a.row .name-block { flex: 1 1 100%; min-width: 0; }
+html[data-ui-mode="standard"] .favorites-page :is(.legacy-fav-board-list, ul.list) a.row .name { white-space: normal; }
 html[data-ui-mode="standard"] .create-board-form .🐟-field-control { width: 100%; box-sizing: border-box; }
 
 /* --- 16b. Stránkování v panelu: svislý posuvný sloupec s čísly ----------
@@ -3735,9 +3735,9 @@ html[data-ui-mode="standard"] .avatar > img {
   html[data-ui-mode="standard"] .board-toolbar { padding: 6px 8px; border-radius: 10px; }
 
   /* Hub a oblíbené: husté */
-  html[data-ui-mode="standard"] .favorites-page .legacy-fav-board-list > ul.list { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
-  html[data-ui-mode="standard"] .favorites-page .legacy-fav-board-list a.row { padding: 6px 10px; }
-  html[data-ui-mode="standard"] .favorites-page .legacy-fav-board-list a.row .desc { display: none; }
+  html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-list ul):not(details *) { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
+  html[data-ui-mode="standard"] .favorites-page :is(.legacy-fav-board-list, ul.list) a.row { padding: 6px 10px; }
+  html[data-ui-mode="standard"] .favorites-page :is(.legacy-fav-board-list, ul.list) a.row .desc { display: none; }
 
   /* Bez animací (rychlost) */
   html[data-ui-mode="standard"] :is(.threads > section.thread, .boards-section .list > li) { animation: none; }
@@ -5331,15 +5331,15 @@ html[data-ui-mode="standard"] .hbx-usporadat-zrus { padding-inline: 9px; }
 html[data-ui-mode="standard"] .controls-row:not(:has(+ * .hbx-vlastni-poradi)) .hbx-usporadat-zrus { display: none; }
 html[data-ui-mode="standard"] :is(.hbx-usporadat-btn, .hbx-usporadat-zrus):is(:hover, :focus-visible) { border-color: var(--hb-primary); color: var(--hb-ink); }
 html[data-ui-mode="standard"] .hbx-usporadat-btn[aria-pressed="true"] { background: var(--hb-primary); border-color: var(--hb-primary); color: var(--hb-primary-ink); }
-html[data-ui-mode="standard"].hbx-usporadat .favorites-page .legacy-fav-board-list > ul.list > li {
+html[data-ui-mode="standard"].hbx-usporadat .favorites-page :is(ul.list, .legacy-fav-board-list ul):not(details *) > li {
   cursor: grab;
   outline: 1px dashed var(--hb-line-strong);
   outline-offset: 2px;
 }
-html[data-ui-mode="standard"].hbx-usporadat .favorites-page .legacy-fav-board-list > ul.list > li a.row { cursor: grab; }
-html[data-ui-mode="standard"] .favorites-page .legacy-fav-board-list > ul.list > li.hbx-tazena { opacity: .4; }
-html[data-ui-mode="standard"] .favorites-page .legacy-fav-board-list > ul.list > li.hbx-cil-pred { box-shadow: -4px 0 0 var(--hb-primary); }
-html[data-ui-mode="standard"] .favorites-page .legacy-fav-board-list > ul.list > li.hbx-cil-za { box-shadow: 4px 0 0 var(--hb-primary); }
+html[data-ui-mode="standard"].hbx-usporadat .favorites-page :is(ul.list, .legacy-fav-board-list ul):not(details *) > li a.row { cursor: grab; }
+html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-list ul):not(details *) > li.hbx-tazena { opacity: .4; }
+html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-list ul):not(details *) > li.hbx-cil-pred { box-shadow: -4px 0 0 var(--hb-primary); }
+html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-list ul):not(details *) > li.hbx-cil-za { box-shadow: 4px 0 0 var(--hb-primary); }
 
 /* --- 44.10 Stroj času (skript): ⏳ v pruhu, panel s osou, pruh „v minulosti“ --- */
 html[data-ui-mode="standard"] .hbx-cas-btn {
@@ -5689,4 +5689,20 @@ html[data-ui-mode="standard"] :is(.hbx-panel-ovl, .hbx-panel-vyska, .hbx-panel-j
 
   /* během tahu bez animací */
   html[data-ui-mode="standard"].hbx-tahani :is(.🐟-header, .board-toolbar, .board-toolbar .pager.desktop-only) { transition: none; }
+}
+
+/* --- 44.12 / 4b. Oblíbené: připnuté kluby také jako dlaždice ----------------
+   Připnuté kluby jsou v samostatném seznamu nad ostatními. Pravidla
+   dlaždic Oblíbených platí pro každý seznam klubů na stránce (mimo
+   rozbalovací témata), připnuté dlaždice mají navíc proužek v barvě
+   rozhraní a špendlík trvale vidět. Mezi oběma mřížkami je mezera. */
+html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-list ul):not(details *) + ul.list,
+html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-list ul):not(details *) ~ * ul.list:not(details *) { margin-top: calc(14px * var(--hb-d, 1)); }
+html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-list ul):not(details *) > li:has(.pin-icon:is(.pinned, .active, .on, [aria-pressed="true"], [aria-label^="Odepnout"], [aria-label*="odepnout"])) {
+  --heat: var(--hb-primary);
+  border-color: var(--hb-line-strong);
+}
+html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-list ul):not(details *) > li:has(.pin-icon:is(.pinned, .active, .on, [aria-pressed="true"], [aria-label^="Odepnout"], [aria-label*="odepnout"])) .pin-icon {
+  opacity: 1;
+  color: var(--hb-primary);
 }
