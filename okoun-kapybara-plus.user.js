@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.26
+// @version      0.27
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -91,14 +91,14 @@
     rozbiteObrazky: true,   // obrázek, který se nenačte, úplně zmizí (žádná ikonka, žádné místo)
     tvare: true,            // titulní strana: ikony naposledy aktivních v hlavní dlaždici
     sit: true,              // 🕸 síť příbuzných klubů (odkazy ze záhlaví + témata), klávesa S
-    pritomni: true,         // Přítomní jako fraktálový blok (naposledy aktivní uprostřed)
+    pritomni: true,         // 👁 Magické oko Okouna: Přítomní jako blok (naposledy aktivní uprostřed)
     emoce: true,            // emoce v příspěvcích (emotikony, srdíčka, !!!, slova) u jména autora, klávesa E
     klavesy: true,
     nastaveni: true,
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.26';
+  var VERZE = '0.27';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -941,6 +941,7 @@
       if (vMinulosti()) seznam.push({ ikona: '⏭', text: 'Zpět do přítomnosti', popis: 'příkaz · Shift+T', vaha: 8, akce: function () { skokNa(''); } });
     }
     if (NASTAVENI.emoce && $('article.post')) seznam.push({ ikona: '😄', text: 'Nálada stránky (emoce)', popis: 'příkaz · E skrýt', vaha: 5, akce: function () { prepniEmoPanel(); } });
+    if (NASTAVENI.pritomni) seznam.push({ ikona: '👁', text: 'Magické oko Okouna', popis: 'stránka Přítomní', vaha: 4, akce: function () { jdiNa('/active-users'); } });
     if (NASTAVENI.sit && jeKlub()) seznam.push({ ikona: '🕸', text: 'Síť příbuzných klubů', popis: 'příkaz · S', vaha: 6, akce: function () { otevriSit(); } });
     if (NASTAVENI.poradi && seznamOblibenych()) seznam.push({ ikona: '⇅', text: 'Uspořádat oblíbené kluby', popis: 'příkaz', vaha: 6, akce: function () { prepniUsporadani(true); } });
     if (NASTAVENI.tisk) {
@@ -1683,7 +1684,7 @@
     ['N', 'napsat příspěvek'], ['/', 'hledat'], ['P', 'vlákno do okna / zpět'], ['L', 'sbalit / rozbalit všechna vlákna'],
     ['V', 'video do okénka'], ['R', 'odpověď v okně'], ['M', 'sbalit všechna okna'],
     ['Z', 'režim zen'], ['T', 'stroj času'], ['S', 'síť příbuzných klubů'], ['E', 'emoce v příspěvcích skrýt / ukázat'], ['B', 'sbalit / rozbalit levý panel'], ['C', 'čistý režim (jen text)'], ['[ / ]', 'starší / novější stránka'],
-    ['Shift+T', 'zpět do přítomnosti'], ['Backspace', 'zpět, kde jsem byl'], ['?', 'tato nápověda'], ['Esc', 'zavřít']
+    ['Shift+T', 'zpět do přítomnosti'], ['👁', 'Magické oko Okouna = stránka Přítomní (Ctrl+K → „oko“)'], ['Backspace', 'zpět, kde jsem byl'], ['?', 'tato nápověda'], ['Esc', 'zavřít']
   ];
   function modulKlavesy() {
     if (modulKlavesy.hotovo) return;
@@ -4049,6 +4050,11 @@
     var klice = shluky.map(function (x) { return x.kde.klic; });
     var platne = pritStav.vyber.filter(function (k) { return klice.indexOf(k) >= 0; });
     if (platne.length !== pritStav.vyber.length) { pritStav.vyber = platne; pritUlozStav(); }
+    var titul = el('div', 'hbx-pritomni__titul');
+    titul.appendChild(el('b', null, '👁 Magické oko Okouna'));
+    titul.appendChild(el('span', null, 'kdo je právě tady a kde'));
+    titul.title = 'Magické oko Okouna: uprostřed zornice ti dva naposledy aktivní, kolem nich duhovka dalších přítomných – čím dál od středu, tím déle nebyli aktivní. Barva rámečku = klub, záře = emoce. Najetí otočí tvář, klik otevře profil.';
+    box.appendChild(titul);
     var souhrn = el('div', 'hbx-pritomni__souhrn');
     function cislo(n, text, klic) {
       var s = el(klic ? 'button' : 'span', 'hbx-pritomni__cislo');
@@ -4091,6 +4097,9 @@
     var roz = pritRozloz(lide.length, sirka / vyska, smery, hranice);
     var u = Math.max(3, Math.min(14, Math.floor(Math.min(sirka / roz.w, vyska / roz.h) * 2) / 2));
     var blok = el('div', 'hbx-prit__blok');
+    blok.setAttribute('role', 'group');
+    blok.setAttribute('aria-label', 'Magické oko Okouna – přítomní uživatelé');
+    blok.title = 'Magické oko Okouna: uprostřed zornice ti dva naposledy aktivní, kolem nich duhovka dalších přítomných – čím dál od středu, tím déle nebyli aktivní. Barva rámečku = klub, záře = emoce. Najetí otočí tvář, klik otevře profil.';
     blok.style.width = roz.w * u + 'px';
     blok.style.height = roz.h * u + 'px';
     var vnitrek = el('div', 'hbx-prit__vnitrek');

@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.20
+   verze 1.21
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -7090,6 +7090,9 @@ html[data-ui-mode="standard"][data-hbx] .hbx-pritomni {
   gap: 18px;
   padding: 14px 0 32px;
 }
+html[data-ui-mode="standard"][data-hbx] .hbx-pritomni__titul { display: flex; align-items: baseline; gap: 10px; cursor: help; }
+html[data-ui-mode="standard"][data-hbx] .hbx-pritomni__titul b { font: 700 1.25rem/1.2 var(--hb-font-display); color: var(--hb-ink); letter-spacing: .01em; }
+html[data-ui-mode="standard"][data-hbx] .hbx-pritomni__titul span { font-size: .8rem; color: var(--hb-ink-3); }
 html[data-ui-mode="standard"][data-hbx] .hbx-pritomni__souhrn {
   display: flex;
   flex-wrap: wrap;
