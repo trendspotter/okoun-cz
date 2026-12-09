@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.6.0
+// @version      0.6.1
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -67,13 +67,14 @@
     panel: true,            // levý panel: připnutý / sbalený / plovoucí
     poradi: true,           // vlastní rozložení dlaždic v Oblíbených
     zen: true,
+    datumyStran: true,      // stránkování bez čísel (hluboká historie) dostane krátká data
     rozbiteObrazky: true,   // obrázek, který se nenačte, úplně zmizí (žádná ikonka, žádné místo)
     klavesy: true,
     nastaveni: true,
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.6';
+  var VERZE = '0.6.1';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -1626,6 +1627,22 @@
   }
 
   /* ======================================================================
+     STRÁNKOVÁNÍ BEZ ČÍSEL: hluboko v historii (?f=…) Okoun nezná čísla
+     stran a ukazuje kolečka. Doplníme krátké datum z popisku odkazu.
+     ====================================================================== */
+  function modulDatumyStran() {
+    $$('.pager .button').forEach(function (b) {
+      var txt = (b.textContent || '').trim();
+      if (/\d/.test(txt) || b.querySelector('svg')) { b.removeAttribute('data-hbx-datum'); return; }
+      var t = b.getAttribute('title') || b.getAttribute('aria-label') || '';
+      var m = t.match(/(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/);
+      var kratke = m ? m[1] + '.' + m[2] + '.' + m[3].slice(2) : '';
+      if (!kratke && b.classList.contains('active')) kratke = 'tady';
+      if (kratke && b.getAttribute('data-hbx-datum') !== kratke) b.setAttribute('data-hbx-datum', kratke);
+    });
+  }
+
+  /* ======================================================================
      ROZBITÉ OBRÁZKY: co se nenačte, zmizí i s místem
      ====================================================================== */
   function oznacRozbity(img) {
@@ -1666,6 +1683,7 @@
       if (NASTAVENI.panel) modulPanel();
       if (NASTAVENI.klavesy) modulKlavesy();
       if (NASTAVENI.rozbiteObrazky) modulRozbiteObrazky();
+      if (NASTAVENI.datumyStran) modulDatumyStran();
       vykresliDok();
     } catch (err) { console.warn('[okoun-kapybara+]', err); }
     bezi = false;

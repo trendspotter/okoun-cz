@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.4
+   verze 1.4.1
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -769,7 +769,7 @@ html[data-ui-mode="standard"] .active-users li .avatar-trigger > span.avatar {
   box-shadow: 0 0 0 2px var(--hb-bg), 0 0 0 3px var(--hb-line-strong);
   transition: transform .2s var(--hb-ease), opacity .2s var(--hb-ease);
 }
-html[data-ui-mode="standard"] .active-users li:hover .avatar-trigger > span.avatar { transform: scale(1.12); opacity: 1; }
+html[data-ui-mode="standard"] .active-users li:hover .avatar-trigger > span.avatar { opacity: 1; } /* bez zvětšení */
 html[data-ui-mode="standard"] .active-users li .body {
   position: absolute;
   top: 100%;
@@ -3142,17 +3142,7 @@ html[data-ui-mode="standard"]:has(:is(.posts > article.post:first-of-type .post-
 
 /* --- A) zvětšení po najetí (jen myš) ------------------------------------ */
 @media (hover: hover) and (pointer: fine) {
-  /* Avatar: ikonka se zvětší na skutečnou velikost (Okoun je ukládá až 120×150 px) */
-  html[data-ui-mode="standard"] :is(article.post .avatar-trigger, .active-users li .avatar-trigger) .avatar {
-    transition: scale .22s var(--hb-ease) .3s, box-shadow .22s var(--hb-ease) .3s;
-    transform-origin: 0 0;
-  }
-  html[data-ui-mode="standard"] article.post .avatar-trigger:is(:hover, :focus-visible) .avatar {
-    position: relative;
-    z-index: 30;
-    scale: 2.4;
-    box-shadow: 0 0 0 1px var(--hb-line), var(--hb-shadow);
-  }
+  /* Avatar: zvětšení po najetí bylo na přání vypnuto (1.4.1). */
 
   /* Galerie (víc obrázků): obrázek pod myší se nadzvedne a zvětší */
   html[data-ui-mode="standard"] .html-body:has(.okimg-sized ~ .okimg-sized) .okimg-sized img {
@@ -5432,6 +5422,24 @@ html[data-ui-mode="standard"].hbx-zen :is(.🐟-header, .board-toolbar, .board-h
 /* --- 44.8b Rozbité obrázky: skript označí, co se nenačetlo (.hbx-chybi) –
    zmizí bez ikonky a bez místa. Bez skriptu to CSS poznat neumí. --- */
 html[data-ui-mode="standard"][data-hbx] .hbx-chybi:not(#hbx-nic) { display: none !important; }
+
+/* --- 44.8c Stránkování hluboko v historii: Okoun místo čísel ukazuje
+   kolečka; skript doplní krátké datum strany (data-hbx-datum). --- */
+html[data-ui-mode="standard"][data-hbx] .pager .button[data-hbx-datum]:not(#hbx-nic) {
+  font-size: 0;
+  letter-spacing: 0;
+  min-width: 54px;
+  width: auto;
+  padding-inline: 6px;
+}
+html[data-ui-mode="standard"][data-hbx] .pager .button[data-hbx-datum]::after {
+  content: attr(data-hbx-datum);
+  font-size: .68rem;
+  font-weight: 600;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 
 /* --- 44.9 Oblíbené: vlastní rozložení dlaždic („⇅ Uspořádat“) --- */
 html[data-ui-mode="standard"] :is(.hbx-usporadat-btn, .hbx-usporadat-zrus) {
