@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.29
+   verze 1.30
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -7891,6 +7891,35 @@ html[data-ui-mode="standard"][data-hbx] .hbx-akv--ja .hbx-akv__hlava { stroke: v
 html[data-ui-mode="standard"][data-hbx] .hbx-akv__ovladani { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 html[data-ui-mode="standard"][data-hbx] .hbx-akv__info { font-size: .74rem; color: var(--hb-ink-3); text-align: center; }
 html[data-ui-mode="standard"][data-hbx] .hbx-akv__vstat { background: var(--hb-ink-3); }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv-karta__nazev { font-size: 1.05em; }
+html[data-ui-mode="standard"][data-hbx] a[data-hbx-akv="jitsi"], html[data-ui-mode="standard"][data-hbx] a[data-hbx-akv="vdo"] { font-weight: 600; }
+html[data-ui-mode="standard"][data-hbx] a[data-hbx-akv="jitsi"]::before, html[data-ui-mode="standard"][data-hbx] a[data-hbx-akv="vdo"]::before { content: "🐟 "; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv-panel__popisek { display: block; margin: .5rem 0 .2rem; font-size: .72rem; font-weight: 700; color: var(--hb-ink-2); }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv-panel .hbx-emo-panel__dole { display: flex; flex-wrap: wrap; gap: 6px; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv-panel .hbx-akv-panel__zalozit { order: -1; flex: 1 1 100%; padding: 7px 10px; border: 0; border-radius: 999px; background: var(--hb-primary); color: #fff; font-size: .9rem; font-weight: 700; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv-panel .hbx-akv-panel__server { flex: 1 1 100%; font-size: .75rem; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__role-btn b, html[data-ui-mode="standard"][data-hbx] .hbx-akv__kdo b { font-size: .95rem; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv-panel__nazev { width: 100%; box-sizing: border-box; font-size: .9rem; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv--chybi { outline: 2px solid hsl(15 80% 55%); }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__predsin-akv { font-size: .72rem; opacity: .7; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__predsin-nazev { font-size: 1.15rem; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__nahled { position: relative; width: min(100%, 22rem); aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #0e151b; display: grid; place-items: center; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__nahled-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); opacity: 0; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__nahled--video .hbx-akv__nahled-video { opacity: 1; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__nahled-tma { position: relative; font-size: .78rem; color: #9fb3c0; text-align: center; padding: 0 1rem; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__mer { position: absolute; left: 10px; right: 10px; bottom: 8px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.12); overflow: hidden; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__mer i { display: block; height: 100%; width: 0; background: hsl(140 60% 50%); transition: width .08s linear; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__nahled-ovl { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__prep { padding: 3px 10px; border: 1px solid #34424c; border-radius: 999px; background: #1b232a; color: #dfe8ee; font: inherit; font-size: .78rem; cursor: pointer; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__prep[aria-pressed="true"] { border-color: hsl(140 50% 45%); color: #c9f2d6; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__kdo { font-size: .85rem; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__zmenit { margin-left: 6px; padding: 0; border: 0; background: none; color: #8fc3e0; font: inherit; font-size: .78rem; text-decoration: underline; cursor: pointer; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__role { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: min(100%, 22rem); }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__role-btn { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid #34424c; border-radius: 10px; background: #1b232a; color: #dfe8ee; text-align: left; font: inherit; cursor: pointer; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__role-btn span { font-size: .72rem; opacity: .75; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__role-btn[aria-checked="true"] { border-color: #4fb3e8; background: #183041; box-shadow: 0 0 0 2px rgba(79,179,232,.25); }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__vstup { font-size: 1rem; padding: 8px 22px; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__pravidla { font-size: .74rem; opacity: .75; max-width: 22rem; text-align: center; }
 html[data-ui-mode="standard"][data-hbx] .hbx-akv__predsin,
 html[data-ui-mode="standard"][data-hbx] .hbx-akv__chyba {
   position: absolute;
