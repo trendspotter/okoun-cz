@@ -5963,13 +5963,13 @@ html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-lis
   html[data-ui-mode="standard"] .reply-ref { display: block !important; font-size: 9pt !important; color: #555 !important; }
 
   /* Bez opakujícího se balastu: žádné podpisy (taglines) ani počet
-     příspěvků klubu. Datum jen jednou – u prvního příspěvku na stránce. */
+     příspěvků klubu. Datum jen nahoře a dole na stránce (rozsah stránky). */
   html[data-ui-mode="standard"] article.post .tagline-wide,
   html[data-ui-mode="standard"] .board-header .post-count,
   html[data-ui-mode="standard"] .threads > section.thread > article.post .post-main::before { display: none !important; }
-  html[data-ui-mode="standard"] .posts > article.post:not(:first-of-type) .post-header .meta,
-  html[data-ui-mode="standard"] .threads > section.thread:not(:first-of-type) .post-header .meta,
-  html[data-ui-mode="standard"] .threads > section.thread:first-of-type > article.post:not(:first-of-type) .post-header .meta { display: none !important; }
+  html[data-ui-mode="standard"] .posts > article.post:not(:first-of-type):not(:last-of-type) .post-header .meta,
+  html[data-ui-mode="standard"] .threads > section.thread:not(:first-of-type):not(:last-of-type) .post-header .meta,
+  html[data-ui-mode="standard"] .threads > section.thread:is(:first-of-type, :last-of-type) > article.post:not(:first-of-type) .post-header .meta { display: none !important; }
 
   /* text a odkazy */
   html[data-ui-mode="standard"] .body.🐟-content { font-size: 11pt !important; line-height: 1.45 !important; }
@@ -6040,6 +6040,59 @@ html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-lis
     break-inside: avoid;
   }
   html[data-ui-mode="standard"] :is(.boards-section .list, .topic-boards ul.list, .favorites-page ul.list) > li::before { display: none !important; }
+
+  /* 45.9 Kompaktní čtení: menší mezery, menší avatar, žádná minimální výška
+     vláken (část 43 jim dává 120px). */
+  html[data-ui-mode="standard"] .threads > section.thread {
+    min-height: 0 !important;
+    margin: 0 0 2mm !important;
+    border-top: .5pt solid #cfcfcf !important;
+  }
+  html[data-ui-mode="standard"] article.post { border-bottom: .3pt solid #ececec !important; }
+  html[data-ui-mode="standard"] .threads > section.thread > article.post,
+  html[data-ui-mode="standard"] article.post { padding-block: 1.2mm !important; grid-template-columns: 1fr !important; gap: 0 !important; }
+  /* avatary pryč – v černobílém čtení jen zabírají místo; jméno bez monogramu */
+  html[data-ui-mode="standard"] article.post .avatar-col { display: none !important; }
+  html[data-ui-mode="standard"] article.post > :not(.avatar-col) { grid-column: 1 / -1 !important; }
+  html[data-ui-mode="standard"] article.post { --hb-mono-on: 0; }
+  html[data-ui-mode="standard"] article.post .author::first-letter { padding: 0 !important; margin: 0 !important; background: none !important; box-shadow: none !important; }
+  html[data-ui-mode="standard"] article.post .post-main > * { margin-block: 0 .6mm !important; }
+  html[data-ui-mode="standard"] article.post .post-header { min-height: 0 !important; height: auto !important; line-height: 1.25 !important; }
+  html[data-ui-mode="standard"] article.post :is(.body-wrap, .body.🐟-content) { margin: 0 !important; }
+  html[data-ui-mode="standard"] .body.🐟-content :is(p, div):last-child { margin-bottom: 0 !important; }
+
+  /* „Reakce na X“ na stejném řádku jako jméno, bez ikony vlákna a bez podbarvení */
+  html[data-ui-mode="standard"] article.post .post-main:has(> .reply-ref) { display: flex !important; flex-wrap: wrap !important; align-items: baseline !important; column-gap: 2mm !important; }
+  html[data-ui-mode="standard"] article.post .post-main:has(> .reply-ref) > * { flex: 1 1 100% !important; min-width: 0 !important; }
+  html[data-ui-mode="standard"] article.post .post-main:has(> .reply-ref) > :is(.post-header, .reply-ref) { flex: 0 1 auto !important; }
+  html[data-ui-mode="standard"] article.post .reply-ref { font-size: 8.5pt !important; color: #666 !important; margin: 0 !important; }
+  html[data-ui-mode="standard"] article.post .reply-ref :is(span, a, strong) { background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; color: #444 !important; text-decoration: none !important; }
+  html[data-ui-mode="standard"] article.post .reply-ref a[href*="/t/"],
+  html[data-ui-mode="standard"] article.post .reply-ref a::after,
+  html[data-ui-mode="standard"] article.post .reply-ref time { display: none !important; }
+
+  /* 45.10 Směr čtení: šipka nahoře a dole na stránce.
+     Okoun řadí vlákna od nejnovějšího (nahoře) ke staršímu; uvnitř vlákna
+     jdou odpovědi shora dolů. Chronologický pohled: nejnovější nahoře. */
+  html[data-ui-mode="standard"] :is(.threads, .posts)::before,
+  html[data-ui-mode="standard"] :is(.threads, .posts)::after {
+    display: block !important;
+    position: static !important;
+    margin: 0 0 2mm !important;
+    padding: 1mm 0 !important;
+    font: 600 9pt/1.3 system-ui, sans-serif !important;
+    color: #444 !important;
+    background: none !important;
+    border: 0 !important;
+    opacity: 1 !important;
+  }
+  html[data-ui-mode="standard"] .threads::before { content: "▲ novější nahoře   ·   ↓ uvnitř vlákna se čte shora dolů" !important; }
+  html[data-ui-mode="standard"] .posts::before { content: "▲ nejnovější nahoře   ·   čti odspodu nahoru, chceš-li po pořádku" !important; }
+  html[data-ui-mode="standard"] :is(.threads, .posts)::after {
+    content: "▼ starší pokračují na další straně" !important;
+    margin: 2mm 0 0 !important;
+    border-top: .3pt solid #ccc !important;
+  }
 }
 
 /* Čistý režim (skript, klávesa C): tisková úprava na obrazovce.
