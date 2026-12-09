@@ -1,49 +1,74 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.1.0
-// @description  Živé okno prvního klubu na úvodní straně, klávesové zkratky, předání nastavení stylu.
+// @version      0.2.0
+// @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
 // @grant        none
 // @noframes
+// @homepageURL  https://github.com/trendspotter/okoun-cz
+// @updateURL    https://raw.githubusercontent.com/trendspotter/okoun-cz/main/okoun-kapybara-plus.user.js
+// @downloadURL  https://raw.githubusercontent.com/trendspotter/okoun-cz/main/okoun-kapybara-plus.user.js
 // ==/UserScript==
 
 /*
   JAK TO FUNGUJE
-  - Skript nic nemaže a nemění data. Jen čte stránku a přidává vlastní prvky
-    s třídami „hbx-…“. Vzhled těchto prvků řeší okoun-kapybara.css (část 36).
-  - Na <html> nastaví data-hbx="0.1", takže CSS ví, že skript běží.
-    Bez skriptu se CSS chová jako dřív.
-  - Okoun je jednostránková aplikace: při proklikávání se stránka nenačítá
-    znovu. Skript proto hlídá změny stránky a moduly spouští znovu.
-  - Píše se pro Chrome 109 a Firefox 115 (Windows 7) i novější.
+  - Skript nic nemaže, nic neodesílá a nemění data na Okounu. Jen přidává
+    vlastní ovládací prvky (třídy „hbx-…“) a mění polohu existujících
+    prvků na stránce. Vzhled řeší okoun-kapybara.css (části 36 a 44).
+    Návod k instalaci je v README.md (kapitola „Doplněk se skriptem“).
+  - Na <html> nastaví data-hbx="0.2", takže CSS ví, že skript běží.
+  - Okoun je jednostránková aplikace: při proklikávání se stránka znovu
+    nenačítá. Skript hlídá změny stránky a moduly spouští znovu.
+  - Co si pamatuje (polohy oken, rozepsané odpovědi, navštívené kluby),
+    ukládá jen do tvého prohlížeče (localStorage). Nikam to neposílá.
 
   MODULY (každý jde vypnout v objektu NASTAVENI níže)
-  - zivyKlub:   v dlaždici prvního (nejaktivnějšího) klubu na úvodní straně
-                ukáže poslední příspěvky z klubu. Obnovuje se po minutě.
-  - klavesy:    J/K další/předchozí vlákno nebo příspěvek, N napsat,
-                / hledat, ? nápověda, Esc zavřít.
-  - nastaveni:  předá CSS tvoje nastavení z Okouna (počet příspěvků na
-                stránku, zobrazení obrázků, omezení šířky) jako atributy.
+  - okna:     📌 u každého vlákna – vlákno se vytáhne do plovoucího okna,
+              jde přesunout za záhlaví, zvětšit za roh, sbalit do lišty
+              a zavřít (vrátit na místo). Připnutá vlákna si skript pamatuje.
+  - video:    ⧉ u každého videa – video se odpojí do plovoucího okénka.
+              Když rozehrané video odroluje z obrazovky, samo se zmenší
+              do rohu (vypni autoVideo) a po návratu se zase vrátí.
+  - koncepty: ✎ u každého příspěvku – rozepsaná odpověď v plovoucím okně.
+              Může jich být víc najednou, přežijí přechod mezi stránkami
+              i zavření prohlížeče. „Vložit do Okouna“ otevře oficiální
+              odpověď a text do ní vloží; odesíláš ty sám.
+  - paleta:   Ctrl+K (nebo G) – rychlý skok do klubu, na stránku nebo příkaz.
+  - zen:      Z – ztlumí vše kromě vlákna, se kterým pracuješ.
+  - poradi:   „⇅ Uspořádat“ v Oblíbených – dlaždice klubů si poskládáš
+              přetažením (nebo Alt+šipkami), pořadí se pamatuje.
+  - klavesy:  J/K další/předchozí, Enter otevřít, N napsat, / hledat,
+              P připnout vlákno, V video do okna, R odpověď v okně,
+              M sbalit všechna okna, ? nápověda, Esc zavřít.
+  - nastaveni: předá CSS tvoje nastavení z Okouna (počet příspěvků na
+              stránku, zobrazení obrázků, omezení šířky) jako atributy.
 */
 
 (function () {
   'use strict';
 
   var NASTAVENI = {
-    zivyKlub: false,           // vypnuto: vkládání výstřižků se nelíbilo
-    zivyKlubPocet: 3,          // kolik posledních příspěvků ukázat
-    zivyKlubObnova: 60,        // po kolika sekundách obnovit (0 = nikdy)
+    okna: true,
+    video: true,
+    autoVideo: true,        // rozehrané video se při odrolování samo zmenší do rohu
+    koncepty: true,
+    paleta: true,
+    poradi: true,           // vlastní rozložení dlaždic v Oblíbených
+    zen: true,
     klavesy: true,
-    nastaveni: true
+    nastaveni: true,
+    minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.1';
+  var VERZE = '0.2';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
-  /* ---------- pomocníci ---------- */
+  /* ======================================================================
+     POMOCNÍCI
+     ====================================================================== */
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
   function el(tag, cls, text) {
@@ -52,15 +77,20 @@
     if (text != null) e.textContent = text;   // vždy jen text, nikdy HTML z cizích příspěvků
     return e;
   }
+  function tlacitko(cls, znak, popis, fn) {
+    var b = el('button', cls, znak);
+    b.type = 'button';
+    b.title = popis;
+    b.setAttribute('aria-label', popis);
+    b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); fn(e); });
+    return b;
+  }
   function zkrat(t, n) {
     t = (t || '').replace(/\s+/g, ' ').trim();
     return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t;
   }
-  function spoj(nadpis, text) {
-    nadpis = (nadpis || '').trim(); text = (text || '').trim();
-    if (!nadpis) return text;
-    if (!text) return nadpis;
-    return /[:.!?]$/.test(nadpis) ? nadpis + ' ' + text : nadpis + ' – ' + text;
+  function bezDiakritiky(t) {
+    return (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   }
   function piseSe(e) {
     var t = e && e.target;
@@ -68,17 +98,950 @@
     var tag = (t.tagName || '').toLowerCase();
     return tag === 'input' || tag === 'textarea' || tag === 'select' || t.isContentEditable;
   }
-  function pred(datum) {
-    var s = Math.max(0, (Date.now() - datum.getTime()) / 1000);
-    if (s < 90) return 'teď';
-    if (s < 3600) return Math.round(s / 60) + ' min';
-    if (s < 86400) return Math.round(s / 3600) + ' h';
-    return Math.round(s / 86400) + ' d';
+  function stranka() { return location.pathname + location.search; }
+  function siroke() { return window.innerWidth >= NASTAVENI.minSirka; }
+  function odstin(text) {            // stálá barva podle jména (0–359)
+    var h = 0, s = bezDiakritiky(text);
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+    return h;
   }
 
-  /* ---------- modul: nastavení z Okouna → atributy pro CSS ---------- */
+  // Úložiště: vše jen v tomto prohlížeči
+  function nacti(klic, vychozi) {
+    try { var v = JSON.parse(localStorage.getItem(klic)); return v == null ? vychozi : v; }
+    catch (e) { return vychozi; }
+  }
+  function uloz(klic, hodnota) {
+    try { localStorage.setItem(klic, JSON.stringify(hodnota)); } catch (e) { /* plné nebo zakázané úložiště */ }
+  }
+  var odlozene = {};
+  function ulozPozdeji(klic, fn) {      // nezapisovat při každém pohybu myši
+    clearTimeout(odlozene[klic]);
+    odlozene[klic] = setTimeout(fn, 300);
+  }
+
+  // Přechod na jinou stránku tak, jak to dělá sama aplikace (bez načtení celé stránky)
+  function jdiNa(href) {
+    var a = el('a');
+    a.href = href;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  // Krátké oznámení dole
+  var toastCas = null;
+  function oznam(text) {
+    var t = $('.hbx-toast');
+    if (!t) { t = el('div', 'hbx-toast'); t.setAttribute('role', 'status'); document.body.appendChild(t); }
+    t.textContent = text;
+    t.classList.add('hbx-toast--on');
+    clearTimeout(toastCas);
+    toastCas = setTimeout(function () { t.classList.remove('hbx-toast--on'); }, 3200);
+  }
+
+  /* ======================================================================
+     ZÁKLAD PLOVOUCÍHO OKNA (vlákna, videa, koncepty)
+     - přesun za lištu (myš, pero i prst)
+     - vpředu je vždy okno, se kterým jsi naposledy pracoval
+       (CSS mu dá výraznější stín, ostatní jsou o kousek „vzadu“)
+     ====================================================================== */
+  var vrchol = 1300;
+  function dopredu(okno) {
+    $$('.hbx-vpredu').forEach(function (x) { if (x !== okno) x.classList.remove('hbx-vpredu'); });
+    okno.classList.add('hbx-vpredu');
+    okno.style.zIndex = String(++vrchol);
+  }
+  function omez(okno) {                   // okno nesmí utéct z obrazovky
+    var r = okno.getBoundingClientRect();
+    var x = Math.min(Math.max(r.left, 8 - r.width + 120), window.innerWidth - 120);
+    var y = Math.min(Math.max(r.top, 8), window.innerHeight - 40);
+    if (x !== r.left) okno.style.left = x + 'px';
+    if (y !== r.top) okno.style.top = y + 'px';
+  }
+  // Předci s transform/filter/contain by „chytili“ position:fixed –
+  // dokud okno visí, CSS jim tyto vlastnosti vypne (třída hbx-odblok).
+  function odblokujPredky(prvek) {
+    for (var p = prvek.parentElement; p && p !== html; p = p.parentElement) {
+      var cs = getComputedStyle(p);
+      if (cs.transform !== 'none' || cs.filter !== 'none' ||
+          (cs.backdropFilter && cs.backdropFilter !== 'none') ||
+          (cs.contain && cs.contain !== 'none') ||
+          (cs.containerType && cs.containerType !== 'normal') ||
+          (cs.perspective && cs.perspective !== 'none') ||
+          (cs.contentVisibility && cs.contentVisibility === 'auto') ||
+          /transform|filter|perspective/.test(cs.willChange || '')) {
+        p.classList.add('hbx-odblok');
+      }
+    }
+  }
+  function uklidOdblokovani() {
+    if ($('.hbx-plovouci')) return;
+    $$('.hbx-odblok').forEach(function (p) { p.classList.remove('hbx-odblok'); });
+  }
+
+  function udelejTahatelne(okno, lista, poPresunu) {
+    lista.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 || e.target.closest('button, a, input, textarea')) return;
+      e.preventDefault();
+      dopredu(okno);
+      var r = okno.getBoundingClientRect();
+      var dx = e.clientX - r.left, dy = e.clientY - r.top;
+      html.classList.add('hbx-tahani');            // iframy po dobu tahu nesmí brát myš
+      try { lista.setPointerCapture(e.pointerId); } catch (err) { /* starší prohlížeč */ }
+      function pohyb(ev) {
+        okno.style.left = Math.round(ev.clientX - dx) + 'px';
+        okno.style.top = Math.round(ev.clientY - dy) + 'px';
+      }
+      function konec() {
+        lista.removeEventListener('pointermove', pohyb);
+        lista.removeEventListener('pointerup', konec);
+        lista.removeEventListener('pointercancel', konec);
+        html.classList.remove('hbx-tahani');
+        omez(okno);
+        if (poPresunu) poPresunu();
+      }
+      lista.addEventListener('pointermove', pohyb);
+      lista.addEventListener('pointerup', konec);
+      lista.addEventListener('pointercancel', konec);
+    });
+    okno.addEventListener('pointerdown', function () { dopredu(okno); }, true);
+    okno.addEventListener('focusin', function () { dopredu(okno); });
+  }
+
+  // Vlastní úchyt pro změnu velikosti (u videí; přes iframe nativní úchyt nefunguje)
+  function pridejUchyt(okno, pomer, poZmene) {
+    var u = el('span', 'hbx-uchyt');
+    u.setAttribute('aria-hidden', 'true');
+    u.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      e.preventDefault(); e.stopPropagation();
+      dopredu(okno);
+      var r = okno.getBoundingClientRect();
+      var sx = e.clientX, sw = r.width, sy = e.clientY, sh = r.height;
+      html.classList.add('hbx-tahani');
+      try { u.setPointerCapture(e.pointerId); } catch (err) { /* nic */ }
+      function pohyb(ev) {
+        var w = Math.max(220, sw + ev.clientX - sx);
+        okno.style.width = Math.round(w) + 'px';
+        if (!pomer) okno.style.height = Math.round(Math.max(120, sh + ev.clientY - sy)) + 'px';
+      }
+      function konec() {
+        u.removeEventListener('pointermove', pohyb);
+        u.removeEventListener('pointerup', konec);
+        html.classList.remove('hbx-tahani');
+        if (poZmene) poZmene();
+      }
+      u.addEventListener('pointermove', pohyb);
+      u.addEventListener('pointerup', konec);
+    });
+    okno.appendChild(u);
+    return u;
+  }
+
+  /* ======================================================================
+     LIŠTA (dok) – sbalená okna, připnutá vlákna z jiných stránek, koncepty
+     Pevně vlevo dole pod pruhem ovládání klubu (od 1200 px), jinak dole.
+     ====================================================================== */
+  function vykresliDok() {
+    var polozky = [];
+    var okna = nacti('hbx2-okna', {});
+    Object.keys(okna).forEach(function (k) {
+      var o = okna[k];
+      var tady = o.stranka === stranka() && document.getElementById(o.id);
+      if (tady && !o.sbalene) return;              // visí na obrazovce, do lišty nepatří
+      polozky.push({
+        druh: 'vlakno', ikona: '📌', klic: k,
+        text: (o.autor ? o.autor + ': ' : '') + (o.titul || 'vlákno'),
+        popis: tady ? 'Rozbalit vlákno' : 'Přejít na připnuté vlákno (' + (o.klub || o.stranka) + ')',
+        jinde: !tady, autor: o.autor
+      });
+    });
+    var konc = nacti('hbx2-koncepty', {});
+    Object.keys(konc).forEach(function (k) {
+      var c = konc[k];
+      if (!c.sbalene && $('.hbx-koncept[data-hbx-id="' + k + '"]')) return;
+      polozky.push({
+        druh: 'koncept', ikona: '✎', klic: k,
+        text: (c.autor ? 'pro ' + c.autor + ': ' : 'nový: ') + (zkrat(c.text, 40) || 'prázdný koncept'),
+        popis: 'Otevřít rozepsanou odpověď', autor: c.autor || '✎'
+      });
+    });
+
+    var dok = $('.hbx-dok');
+    if (!dok) {
+      dok = el('nav', 'hbx-dok');
+      dok.setAttribute('aria-label', 'Sbalená a připnutá okna');
+      document.body.appendChild(dok);
+    }
+    var podpis = JSON.stringify(polozky);
+    if (dok.getAttribute('data-podpis') === podpis) return;
+    dok.setAttribute('data-podpis', podpis);
+    dok.textContent = '';
+    dok.hidden = !polozky.length;
+    polozky.forEach(function (p) {
+      var b = el('button', 'hbx-dok__polozka hbx-dok__polozka--' + p.druh + (p.jinde ? ' hbx-dok__polozka--jinde' : ''));
+      b.type = 'button';
+      b.title = p.popis + ' – ' + p.text;
+      b.style.setProperty('--hbx-h', odstin(p.autor || p.text));
+      b.appendChild(el('span', 'hbx-dok__ikona', p.ikona));
+      b.appendChild(el('span', 'hbx-dok__pismeno', (p.autor || '?').charAt(0).toUpperCase()));
+      b.appendChild(el('span', 'hbx-dok__text', p.text));
+      b.addEventListener('click', function () {
+        if (p.druh === 'vlakno') obnovVlakno(p.klic); else otevriKoncept(p.klic);
+      });
+      var x = tlacitko('hbx-dok__zrus', '×', p.druh === 'vlakno' ? 'Odepnout vlákno' : 'Zahodit koncept', function () {
+        if (p.druh === 'vlakno') odepniVlakno(p.klic);
+        else zahodKoncept(p.klic);
+      });
+      var obal = el('span', 'hbx-dok__obal');
+      obal.appendChild(b);
+      obal.appendChild(x);
+      dok.appendChild(obal);
+    });
+  }
+
+  /* ======================================================================
+     MODUL: VLÁKNA JAKO PLOVOUCÍ OKNA
+     ====================================================================== */
+  function idVlakna(sec) {
+    var a = $('article.post[id]', sec);
+    return a ? a.id : null;
+  }
+  function popisVlakna(sec) {
+    var prvni = $('article.post', sec);
+    var av = prvni && $('.avatar-trigger[aria-label]', prvni);
+    var autor = av ? av.getAttribute('aria-label').replace(/^Profil uživatele\s*/, '') : '';
+    var h2 = prvni && $('.post-main > h2', prvni);
+    var telo = prvni && $('.body', prvni);
+    var titul = zkrat(h2 ? h2.textContent : (telo ? telo.textContent : ''), 60) || (telo && $('img', telo) ? '🖼 obrázek' : 'vlákno');
+    var klub = $('.board-header h1');
+    return { autor: autor, titul: titul, klub: klub ? zkrat(klub.textContent, 40) : '' };
+  }
+  function klicVlakna(id) { return location.pathname + '|' + id; }
+
+  function vytahniVlakno(sec, stav) {
+    if (sec.classList.contains('hbx-okno')) return;
+    var id = idVlakna(sec);
+    if (!id) return;
+    var klic = klicVlakna(id);
+    var okna = nacti('hbx2-okna', {});
+    var p = popisVlakna(sec);
+    var pocet = $$('.hbx-okno').length;
+    var w = Math.min(560, Math.round(window.innerWidth * 0.36));
+    var h = Math.min(680, Math.round(window.innerHeight * 0.72));
+    stav = stav || okna[klic] || {};
+    stav = {
+      id: id, stranka: stranka(), klub: p.klub, autor: p.autor, titul: p.titul,
+      x: stav.x != null ? stav.x : window.innerWidth - w - 28 - pocet * 30,
+      y: stav.y != null ? stav.y : 70 + pocet * 30,
+      w: stav.w || w, h: stav.h || h, sbalene: !!stav.sbalene, cas: Date.now()
+    };
+    okna[klic] = stav;
+    uloz('hbx2-okna', okna);
+
+    // Na původním místě zůstane tenký „stín“ s možností vlákno vrátit
+    var misto = el('div', 'hbx-misto');
+    misto.setAttribute('data-hbx-pro', id);
+    misto.appendChild(el('span', 'hbx-misto__text', '📌 ' + (p.autor ? p.autor + ': ' : '') + p.titul + ' – visí v okně'));
+    misto.appendChild(tlacitko('hbx-misto__zpet', 'vrátit sem', 'Vrátit vlákno na místo', function () { vratVlakno(klic); }));
+    sec.parentNode.insertBefore(misto, sec);
+
+    odblokujPredky(sec);
+    sec.classList.add('hbx-okno', 'hbx-plovouci');
+    sec.setAttribute('data-hbx-id', id);
+    sec.setAttribute('role', 'dialog');
+    sec.setAttribute('aria-label', 'Vlákno v okně: ' + p.titul);
+    sec.style.left = stav.x + 'px';
+    sec.style.top = stav.y + 'px';
+    sec.style.width = stav.w + 'px';
+    sec.style.height = stav.h + 'px';
+
+    var lista = el('div', 'hbx-okno__lista');
+    lista.appendChild(el('span', 'hbx-okno__titul', (p.autor ? p.autor + ' · ' : '') + p.titul));
+    lista.appendChild(tlacitko('hbx-okno__btn', '–', 'Sbalit do lišty', function () { sbalVlakno(klic, true); }));
+    lista.appendChild(tlacitko('hbx-okno__btn', '×', 'Vrátit vlákno na místo', function () { vratVlakno(klic); }));
+    sec.insertBefore(lista, sec.firstChild);
+    udelejTahatelne(sec, lista, function () { ulozGeometrii(sec, klic); });
+
+    // Velikost mění nativní úchyt v rohu (CSS resize); ukládáme ji průběžně
+    if (window.ResizeObserver) {
+      var ro = new ResizeObserver(function () { ulozPozdeji(klic, function () { ulozGeometrii(sec, klic); }); });
+      ro.observe(sec);
+      sec._hbxRo = ro;
+    }
+    if (stav.sbalene) sec.classList.add('hbx-okno--sbalene'); else dopredu(sec);
+    omez(sec);
+    vykresliDok();
+  }
+
+  function ulozGeometrii(sec, klic) {
+    if (!sec.classList.contains('hbx-okno') || sec.classList.contains('hbx-okno--sbalene')) return;
+    var okna = nacti('hbx2-okna', {});
+    if (!okna[klic]) return;
+    var r = sec.getBoundingClientRect();
+    okna[klic].x = Math.round(r.left); okna[klic].y = Math.round(r.top);
+    okna[klic].w = Math.round(r.width); okna[klic].h = Math.round(r.height);
+    uloz('hbx2-okna', okna);
+  }
+
+  function najdiOkno(klic) {
+    var id = klic.split('|')[1];
+    var a = document.getElementById(id);
+    return a ? a.closest('section.thread') : null;
+  }
+
+  function vratVlakno(klic, nechatVPameti) {
+    var sec = najdiOkno(klic);
+    if (sec) {
+      sec.classList.remove('hbx-okno', 'hbx-plovouci', 'hbx-okno--sbalene', 'hbx-vpredu');
+      sec.removeAttribute('role'); sec.removeAttribute('aria-label'); sec.removeAttribute('data-hbx-id');
+      ['left', 'top', 'width', 'height', 'zIndex'].forEach(function (v) { sec.style[v] = ''; });
+      if (!sec.getAttribute('style')) sec.removeAttribute('style');
+      var l = $('.hbx-okno__lista', sec); if (l) l.remove();
+      if (sec._hbxRo) { sec._hbxRo.disconnect(); sec._hbxRo = null; }
+      var m = $('.hbx-misto[data-hbx-pro="' + klic.split('|')[1] + '"]'); if (m) m.remove();
+    }
+    if (!nechatVPameti) {
+      var okna = nacti('hbx2-okna', {});
+      delete okna[klic];
+      uloz('hbx2-okna', okna);
+    }
+    uklidOdblokovani();
+    vykresliDok();
+  }
+  function odepniVlakno(klic) { vratVlakno(klic); oznam('Vlákno odepnuto.'); }
+
+  function sbalVlakno(klic, sbalit) {
+    var okna = nacti('hbx2-okna', {});
+    if (!okna[klic]) return;
+    okna[klic].sbalene = sbalit;
+    uloz('hbx2-okna', okna);
+    var sec = najdiOkno(klic);
+    if (sec) {
+      sec.classList.toggle('hbx-okno--sbalene', sbalit);
+      if (!sbalit) { dopredu(sec); omez(sec); }
+    }
+    vykresliDok();
+  }
+
+  function obnovVlakno(klic) {
+    var o = nacti('hbx2-okna', {})[klic];
+    if (!o) return;
+    var sec = najdiOkno(klic);
+    if (sec) { sbalVlakno(klic, false); return; }
+    // vlákno je na jiné stránce: přejdi tam, modul ho po načtení vytáhne
+    o.sbalene = false;
+    var okna = nacti('hbx2-okna', {}); okna[klic] = o; uloz('hbx2-okna', okna);
+    jdiNa(o.stranka + '#' + o.id);
+  }
+
+  function prepniVlakno(sec) {
+    if (!sec || !siroke()) return;
+    var id = idVlakna(sec);
+    if (!id) return;
+    if (sec.classList.contains('hbx-okno')) vratVlakno(klicVlakna(id));
+    else vytahniVlakno(sec);
+  }
+
+  function modulOkna() {
+    var sirka = siroke();
+    var okna = nacti('hbx2-okna', {});
+    $$('.threads > section.thread').forEach(function (sec) {
+      var id = idVlakna(sec);
+      if (!id) return;
+      // tlačítko 📌 (jen jednou)
+      if (!$(':scope > .hbx-pin', sec)) {
+        var b = tlacitko('hbx-pin', '📌', 'Vytáhnout vlákno do plovoucího okna (P)', function () { prepniVlakno(sec); });
+        sec.insertBefore(b, sec.firstChild);
+      }
+      // připnuté vlákno z dřívějška → zase vytáhnout
+      var stav = okna[klicVlakna(id)];
+      if (stav && sirka && !sec.classList.contains('hbx-okno')) {
+        // Svelte mohl vlákno překreslit: starý „stín“ pryč
+        var stary = $('.hbx-misto[data-hbx-pro="' + id + '"]'); if (stary) stary.remove();
+        vytahniVlakno(sec, stav);
+      }
+    });
+    // „stíny“, ke kterým už není okno (stránka se změnila)
+    $$('.hbx-misto').forEach(function (m) {
+      var a = document.getElementById(m.getAttribute('data-hbx-pro'));
+      var sec = a && a.closest('section.thread');
+      if (!sec || !sec.classList.contains('hbx-okno')) m.remove();
+    });
+    // na úzkém okně prohlížeče okna vrátit (pamatují se dál)
+    if (!sirka) $$('.hbx-okno').forEach(function (sec) { vratVlakno(klicVlakna(sec.getAttribute('data-hbx-id')), true); });
+    vykresliDok();
+  }
+
+  /* ======================================================================
+     MODUL: PLOVOUCÍ VIDEO
+     ====================================================================== */
+  var videoPozorovatel = null;
+  function hraje(emb) {
+    if (emb.classList.contains('okoun-embed--active')) return true;
+    if ($('iframe', emb)) return true;                     // přehrávač už je spuštěný
+    var v = emb.matches('video') ? emb : $('video', emb);
+    return !!(v && !v.paused);
+  }
+  function popisVidea(emb) {
+    var post = emb.closest('article.post');
+    var av = post && $('.avatar-trigger[aria-label]', post);
+    var t = $('.okoun-embed__title', emb);
+    return (t ? zkrat(t.textContent, 50) : 'video') + (av ? ' · ' + av.getAttribute('aria-label').replace(/^Profil uživatele\s*/, '') : '');
+  }
+
+  function odpojVideo(emb, auto) {
+    if (emb.classList.contains('hbx-video-okno') || !siroke()) return;
+    var r = emb.getBoundingClientRect();
+    var misto = el('div', 'hbx-misto hbx-misto--video');
+    misto.style.height = Math.round(r.height) + 'px';      // stránka pod tím neposkočí
+    misto.appendChild(el('span', 'hbx-misto__text', '▶ video hraje v okénku'));
+    misto.appendChild(tlacitko('hbx-misto__zpet', 'vrátit sem', 'Vrátit video na místo', function () { vratVideo(emb); }));
+    emb.parentNode.insertBefore(misto, emb);
+    emb._hbxMisto = misto;
+    emb._hbxAuto = !!auto;
+
+    var ulozene = nacti('hbx2-video', {});
+    var w = ulozene.w || Math.min(480, Math.round(window.innerWidth * 0.32));
+    odblokujPredky(emb);
+    emb.classList.add('hbx-video-okno', 'hbx-plovouci');
+    emb.style.width = w + 'px';
+    emb.style.left = (ulozene.x != null ? ulozene.x : window.innerWidth - w - 22) + 'px';
+    emb.style.top = (ulozene.y != null ? ulozene.y : window.innerHeight - Math.round(w * 9 / 16) - 60) + 'px';
+
+    var lista = el('div', 'hbx-okno__lista hbx-okno__lista--video');
+    lista.appendChild(el('span', 'hbx-okno__titul', '▶ ' + popisVidea(emb)));
+    lista.appendChild(tlacitko('hbx-okno__btn', '↩', 'Vrátit video na místo', function () { vratVideo(emb); }));
+    emb.insertBefore(lista, emb.firstChild);
+    emb._hbxLista = lista;
+    function ulozVideo() {
+      emb._hbxAuto = false;                                 // ručně posunuté video zůstává, dokud ho nevrátíš
+      var rr = emb.getBoundingClientRect();
+      uloz('hbx2-video', { x: Math.round(rr.left), y: Math.round(rr.top), w: Math.round(rr.width) });
+    }
+    udelejTahatelne(emb, lista, ulozVideo);
+    emb._hbxUchyt = pridejUchyt(emb, true, ulozVideo);
+    dopredu(emb);
+    omez(emb);
+    if (videoPozorovatel) videoPozorovatel.observe(misto);
+  }
+
+  function vratVideo(emb) {
+    if (!emb.classList.contains('hbx-video-okno')) return;
+    emb.classList.remove('hbx-video-okno', 'hbx-plovouci', 'hbx-vpredu');
+    ['left', 'top', 'width', 'zIndex'].forEach(function (v) { emb.style[v] = ''; });
+    if (emb._hbxLista) emb._hbxLista.remove();
+    if (emb._hbxUchyt) emb._hbxUchyt.remove();
+    if (emb._hbxMisto) { if (videoPozorovatel) videoPozorovatel.unobserve(emb._hbxMisto); emb._hbxMisto.remove(); }
+    emb._hbxLista = emb._hbxUchyt = emb._hbxMisto = null;
+    uklidOdblokovani();
+  }
+
+  function videaNaStrance() {
+    var v = $$('.body .okoun-embed');
+    $$('.body video').forEach(function (x) { if (!x.closest('.okoun-embed')) v.push(x); });
+    return v;
+  }
+
+  function modulVideo() {
+    if (!videoPozorovatel && window.IntersectionObserver) {
+      videoPozorovatel = new IntersectionObserver(function (zaznamy) {
+        if (!NASTAVENI.autoVideo) return;
+        zaznamy.forEach(function (z) {
+          var cil = z.target;
+          if (cil.classList.contains('hbx-misto--video')) {
+            // místo, kde video bylo, je zase vidět → automatické okénko vrátit
+            var emb = cil.nextElementSibling;
+            if (z.isIntersecting && emb && emb._hbxAuto) vratVideo(emb);
+          } else if (!z.isIntersecting && hraje(cil) && z.boundingClientRect.bottom < 0) {
+            odpojVideo(cil, true);                          // odrolovalo nahoru, hraje → do rohu
+          }
+        });
+      }, { threshold: 0 });
+    }
+    videaNaStrance().forEach(function (emb) {
+      if (emb._hbxVideo) return;
+      emb._hbxVideo = true;
+      if (!emb.matches('video')) {
+        emb.appendChild(tlacitko('hbx-video-btn', '⧉', 'Pustit video v plovoucím okénku (V)', function () {
+          if (emb.classList.contains('hbx-video-okno')) vratVideo(emb); else odpojVideo(emb, false);
+        }));
+      } else if (document.pictureInPictureEnabled) {
+        // obyčejné <video>: umí i obraz v obraze přímo v prohlížeči
+        var obal = emb.parentElement;
+        if (obal && !$(':scope > .hbx-video-btn', obal)) {
+          obal.classList.add('hbx-video-obal');
+          obal.appendChild(tlacitko('hbx-video-btn', '⧉', 'Obraz v obraze', function () {
+            (document.pictureInPictureElement === emb ? document.exitPictureInPicture() : emb.requestPictureInPicture())
+              .catch(function () { oznam('Prohlížeč obraz v obraze nepovolil.'); });
+          }));
+        }
+      }
+      if (videoPozorovatel) videoPozorovatel.observe(emb);
+    });
+  }
+
+  /* ======================================================================
+     MODUL: ROZEPSANÉ ODPOVĚDI (koncepty) V PLOVOUCÍCH OKNECH
+     ====================================================================== */
+  function autorPostu(post) {
+    var av = post && $('.avatar-trigger[aria-label]', post);
+    return av ? av.getAttribute('aria-label').replace(/^Profil uživatele\s*/, '') : '';
+  }
+
+  function novyKoncept(post) {
+    var konc = nacti('hbx2-koncepty', {});
+    var postId = post ? post.id : null;
+    // ke stejnému příspěvku jen jeden koncept
+    var existujici = Object.keys(konc).filter(function (k) { return postId && konc[k].postId === postId; })[0];
+    if (existujici) { otevriKoncept(existujici); return; }
+    var k = 'k' + Date.now().toString(36);
+    var pocet = $$('.hbx-koncept').length;
+    var klub = $('.board-header h1');
+    konc[k] = {
+      postId: postId, stranka: stranka(), autor: autorPostu(post),
+      klub: klub ? zkrat(klub.textContent, 40) : '',
+      text: '', x: 180 + pocet * 30, y: Math.max(60, window.innerHeight - 380 - pocet * 30),
+      w: 440, h: 280, sbalene: false, cas: Date.now()
+    };
+    uloz('hbx2-koncepty', konc);
+    otevriKoncept(k, true);
+  }
+
+  function otevriKoncept(k, zamerit) {
+    var konc = nacti('hbx2-koncepty', {});
+    var c = konc[k];
+    if (!c) return;
+    if (c.sbalene) { c.sbalene = false; uloz('hbx2-koncepty', konc); }
+    var okno = $('.hbx-koncept[data-hbx-id="' + k + '"]');
+    if (okno) { okno.hidden = false; dopredu(okno); vykresliDok(); $('textarea', okno).focus(); return; }
+
+    okno = el('section', 'hbx-koncept hbx-plovouci');
+    okno.setAttribute('data-hbx-id', k);
+    okno.setAttribute('role', 'dialog');
+    okno.setAttribute('aria-label', 'Rozepsaná odpověď');
+    okno.style.left = c.x + 'px'; okno.style.top = c.y + 'px';
+    okno.style.width = c.w + 'px'; okno.style.height = c.h + 'px';
+    okno.style.setProperty('--hbx-h', odstin(c.autor || 'nový'));
+
+    var lista = el('div', 'hbx-okno__lista');
+    lista.appendChild(el('span', 'hbx-okno__titul', '✎ ' + (c.autor ? 'Odpověď pro ' + c.autor : 'Nový příspěvek') + (c.klub ? ' · ' + c.klub : '')));
+    lista.appendChild(tlacitko('hbx-okno__btn', '–', 'Sbalit do lišty', function () {
+      var kk = nacti('hbx2-koncepty', {}); if (kk[k]) { kk[k].sbalene = true; uloz('hbx2-koncepty', kk); }
+      okno.hidden = true; vykresliDok();
+    }));
+    lista.appendChild(tlacitko('hbx-okno__btn', '×', 'Zahodit koncept', function () {
+      var text = $('textarea', okno).value.trim();
+      if (!text || window.confirm('Zahodit rozepsaný text?')) zahodKoncept(k);
+    }));
+    okno.appendChild(lista);
+
+    var ta = el('textarea', 'hbx-koncept__text');
+    ta.value = c.text || '';
+    ta.placeholder = 'Piš v klidu, text se průběžně ukládá do prohlížeče…';
+    ta.setAttribute('aria-label', 'Text odpovědi');
+    ta.addEventListener('input', function () {
+      ulozPozdeji(k, function () {
+        var kk = nacti('hbx2-koncepty', {});
+        if (kk[k]) { kk[k].text = ta.value; kk[k].cas = Date.now(); uloz('hbx2-koncepty', kk); }
+        vykresliDok();
+      });
+    });
+    okno.appendChild(ta);
+
+    var pata = el('div', 'hbx-koncept__pata');
+    var stav = el('span', 'hbx-koncept__stav', c.stranka === stranka() ? '' : 'z jiné stránky');
+    pata.appendChild(stav);
+    var vlozit = el('button', 'hbx-koncept__vlozit', 'Vložit do Okouna');
+    vlozit.type = 'button';
+    vlozit.title = 'Otevře odpověď v Okounu a vloží do ní text. Odesíláš sám.';
+    vlozit.addEventListener('click', function () { vlozDoOkouna(k); });
+    pata.appendChild(vlozit);
+    okno.appendChild(pata);
+
+    function ulozOkno() {
+      var r = okno.getBoundingClientRect();
+      var kk = nacti('hbx2-koncepty', {});
+      if (kk[k]) { kk[k].x = Math.round(r.left); kk[k].y = Math.round(r.top); kk[k].w = Math.round(r.width); kk[k].h = Math.round(r.height); uloz('hbx2-koncepty', kk); }
+    }
+    udelejTahatelne(okno, lista, ulozOkno);
+    if (window.ResizeObserver) new ResizeObserver(function () { ulozPozdeji('o' + k, ulozOkno); }).observe(okno);
+    document.body.appendChild(okno);
+    omez(okno);
+    dopredu(okno);
+    if (zamerit !== false) ta.focus();
+    vykresliDok();
+  }
+
+  function zahodKoncept(k) {
+    var konc = nacti('hbx2-koncepty', {});
+    delete konc[k];
+    uloz('hbx2-koncepty', konc);
+    var okno = $('.hbx-koncept[data-hbx-id="' + k + '"]');
+    if (okno) okno.remove();
+    vykresliDok();
+  }
+
+  // Najde editor, který Okoun právě otevřel (ne náš koncept)
+  function editorOkouna() {
+    var kandidati = $$('textarea, [contenteditable="true"]').filter(function (x) {
+      return !x.closest('.hbx-koncept') && x.offsetParent !== null;
+    });
+    var aktivni = document.activeElement;
+    if (aktivni && kandidati.indexOf(aktivni) >= 0) return aktivni;
+    return kandidati[kandidati.length - 1] || null;
+  }
+  function vlozText(ed, text) {
+    ed.focus();
+    if (ed.matches('textarea')) {
+      var nastav = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+      nastav.call(ed, ed.value ? ed.value.replace(/\s*$/, '') + '\n\n' + text : text);
+      ed.dispatchEvent(new Event('input', { bubbles: true }));
+    } else {
+      document.execCommand('insertText', false, text);   // editory s formátováním
+    }
+  }
+
+  function vlozDoOkouna(k) {
+    var c = nacti('hbx2-koncepty', {})[k];
+    if (!c) return;
+    var okno = $('.hbx-koncept[data-hbx-id="' + k + '"]');
+    var text = okno ? $('textarea', okno).value : c.text;
+    if (!text.trim()) { oznam('Koncept je prázdný.'); return; }
+    var post = c.postId && document.getElementById(c.postId);
+    if (c.postId && !post) {
+      // příspěvek je na jiné stránce: přejdi tam a vlož po načtení
+      sessionStorage.setItem('hbx2-vlozit', k);
+      oznam('Otevírám stránku s příspěvkem…');
+      jdiNa(c.stranka + '#' + c.postId);
+      return;
+    }
+    var spoust = post ? $('.reply-action', post) : $('.entry-prispet, .entry-placeholder');
+    if (!spoust) { oznam('Tlačítko pro odpověď jsem nenašel.'); return; }
+    spoust.click();
+    var pokus = 0;
+    (function cekej() {
+      var ed = editorOkouna();
+      if (ed) {
+        vlozText(ed, text);
+        oznam('Vloženo. Zkontroluj a odešli v Okounu; koncept zahoď, až bude odeslaný.');
+        if (okno) { var s = $('.hbx-koncept__stav', okno); s.textContent = 'vloženo ✓'; }
+        return;
+      }
+      if (++pokus < 30) setTimeout(cekej, 100);
+      else oznam('Okno pro odpověď se neotevřelo. Text zůstal v konceptu.');
+    })();
+  }
+
+  function modulKoncepty() {
+    // ✎ do lišty akcí každého příspěvku
+    $$('article.post .actions').forEach(function (akce) {
+      if ($(':scope > .hbx-akce', akce)) return;
+      var post = akce.closest('article.post');
+      akce.appendChild(tlacitko('hbx-akce', '✎', 'Rozepsat odpověď v plovoucím okně (R)', function () { novyKoncept(post); }));
+    });
+    // otevřená okna konceptů zůstávají i po přechodu jinam (jsou mimo aplikaci)
+    var konc = nacti('hbx2-koncepty', {});
+    Object.keys(konc).forEach(function (k) {
+      if (!konc[k].sbalene && !$('.hbx-koncept[data-hbx-id="' + k + '"]')) otevriKoncept(k, false);
+    });
+    // čeká se na vložení po přechodu na stránku?
+    var cekajici = sessionStorage.getItem('hbx2-vlozit');
+    if (cekajici && konc[cekajici] && document.getElementById(konc[cekajici].postId)) {
+      sessionStorage.removeItem('hbx2-vlozit');
+      setTimeout(function () { vlozDoOkouna(cekajici); }, 300);
+    }
+  }
+
+  /* ======================================================================
+     MODUL: PALETA PŘÍKAZŮ (Ctrl+K)
+     ====================================================================== */
+  function zapamatujKluby() {
+    var kluby = nacti('hbx2-kluby', {});
+    var zmena = false;
+    $$('a[href^="/boards/"]').forEach(function (a) {
+      var slug = a.getAttribute('href').replace(/[?#].*$/, '').split('/')[2];
+      if (!slug || a.closest('.hbx-paleta, .hbx-dok')) return;
+      var jmeno = $('.name', a) || $('.title-link', a);
+      var t = zkrat((jmeno || a).textContent, 70);
+      if (!t || t.length < 2) return;
+      if (!kluby[slug]) { kluby[slug] = { n: t, v: 0 }; zmena = true; }
+      else if (jmeno && kluby[slug].n !== t) { kluby[slug].n = t; zmena = true; }
+    });
+    var m = location.pathname.match(/^\/boards\/([^/]+)/);
+    if (m && zapamatujKluby.posledni !== m[1]) {
+      zapamatujKluby.posledni = m[1];
+      var h1 = $('.board-header h1');
+      kluby[m[1]] = kluby[m[1]] || { n: m[1], v: 0 };
+      if (h1) kluby[m[1]].n = zkrat(h1.textContent, 70);
+      kluby[m[1]].v++; kluby[m[1]].t = Date.now();
+      zmena = true;
+    }
+    if (zmena) {
+      var klice = Object.keys(kluby);
+      if (klice.length > 800) {                           // drž úložiště malé
+        klice.sort(function (a, b) { return (kluby[a].v || 0) - (kluby[b].v || 0); });
+        klice.slice(0, klice.length - 800).forEach(function (s) { delete kluby[s]; });
+      }
+      uloz('hbx2-kluby', kluby);
+    }
+  }
+
+  function prikazy() {
+    var seznam = [];
+    var videno = {};
+    // stránky z navigace aplikace
+    $$('.🐟-docked-nav a[href], .🐟-tabs__strip a[href], .mobile-bottom-nav a[href], .🐟-header a[href]').forEach(function (a) {
+      var href = a.getAttribute('href');
+      var t = zkrat((a.querySelector('.long') || a).textContent || a.getAttribute('aria-label') || '', 40);
+      if (!t || !href || href.charAt(0) !== '/' || videno[href]) return;
+      videno[href] = 1;
+      seznam.push({ ikona: '→', text: t, popis: 'stránka', akce: function () { jdiNa(href); } });
+    });
+    var kluby = nacti('hbx2-kluby', {});
+    Object.keys(kluby).forEach(function (s) {
+      seznam.push({ ikona: '#', text: kluby[s].n, popis: 'klub', vaha: Math.min(kluby[s].v || 0, 30), akce: function () { jdiNa('/boards/' + s); } });
+    });
+    var okna = nacti('hbx2-okna', {});
+    Object.keys(okna).forEach(function (k) {
+      seznam.push({ ikona: '📌', text: (okna[k].autor ? okna[k].autor + ': ' : '') + okna[k].titul, popis: 'připnuté vlákno', vaha: 20, akce: function () { obnovVlakno(k); } });
+    });
+    var konc = nacti('hbx2-koncepty', {});
+    Object.keys(konc).forEach(function (k) {
+      seznam.push({ ikona: '✎', text: (konc[k].autor ? 'pro ' + konc[k].autor + ': ' : '') + (zkrat(konc[k].text, 50) || 'prázdný koncept'), popis: 'koncept', vaha: 20, akce: function () { otevriKoncept(k); } });
+    });
+    if (NASTAVENI.koncepty) seznam.push({ ikona: '✎', text: 'Nový koncept příspěvku', popis: 'příkaz', vaha: 5, akce: function () { novyKoncept(null); } });
+    if (NASTAVENI.zen) seznam.push({ ikona: '◐', text: 'Režim zen zapnout / vypnout', popis: 'příkaz · Z', vaha: 5, akce: prepniZen });
+    if (NASTAVENI.okna) {
+      seznam.push({ ikona: '–', text: 'Sbalit všechna okna', popis: 'příkaz · M', vaha: 4, akce: sbalVse });
+      seznam.push({ ikona: '↩', text: 'Vrátit všechna vlákna na místo', popis: 'příkaz', vaha: 3, akce: function () {
+        $$('.hbx-okno').forEach(function (s) { vratVlakno(klicVlakna(s.getAttribute('data-hbx-id'))); });
+      } });
+    }
+    if (NASTAVENI.poradi && seznamOblibenych()) seznam.push({ ikona: '⇅', text: 'Uspořádat oblíbené kluby', popis: 'příkaz', vaha: 6, akce: function () { prepniUsporadani(true); } });
+    seznam.push({ ikona: '?', text: 'Klávesové zkratky', popis: 'příkaz · ?', vaha: 2, akce: function () { napoveda(true); } });
+    return seznam;
+  }
+
+  // Volné hledání: písmena musí jít po sobě, bonus za začátky slov a souvislé úseky
+  function skore(dotaz, text) {
+    if (!dotaz) return 1;
+    var t = bezDiakritiky(text), s = 0, j = 0, rada = 0;
+    for (var i = 0; i < dotaz.length; i++) {
+      var c = dotaz.charAt(i);
+      if (c === ' ') continue;
+      var n = t.indexOf(c, j);
+      if (n < 0) return 0;
+      rada = n === j ? rada + 1 : 0;
+      s += 1 + rada * 2 + (n === 0 || /[\s\-_./]/.test(t.charAt(n - 1)) ? 4 : 0);
+      j = n + 1;
+    }
+    return s - t.length * 0.02;
+  }
+
+  var paleta = null;
+  function otevriPaletu() {
+    if (paleta) { zavriPaletu(); return; }
+    var vse = prikazy();
+    paleta = el('div', 'hbx-paleta');
+    paleta.setAttribute('role', 'dialog');
+    paleta.setAttribute('aria-label', 'Paleta příkazů');
+    var vstup = el('input', 'hbx-paleta__vstup');
+    vstup.type = 'text';
+    vstup.placeholder = 'Klub, stránka nebo příkaz…';
+    vstup.setAttribute('aria-label', 'Hledat klub, stránku nebo příkaz');
+    var seznam = el('ul', 'hbx-paleta__seznam');
+    seznam.setAttribute('role', 'listbox');
+    paleta.appendChild(vstup);
+    paleta.appendChild(seznam);
+    var zastena = el('div', 'hbx-paleta-zastena');
+    zastena.addEventListener('click', zavriPaletu);
+    document.body.appendChild(zastena);
+    document.body.appendChild(paleta);
+    var vybrany = 0, vysledky = [];
+    function prekresli() {
+      var d = bezDiakritiky(vstup.value.trim());
+      vysledky = vse.map(function (p) { var s = skore(d, p.text); return { p: p, s: s ? s + (p.vaha || 0) * (d ? 0.3 : 1) : 0 }; })
+        .filter(function (x) { return x.s > 0; })
+        .sort(function (a, b) { return b.s - a.s; })
+        .slice(0, 12);
+      vybrany = Math.min(vybrany, Math.max(0, vysledky.length - 1));
+      seznam.textContent = '';
+      if (!vysledky.length) seznam.appendChild(el('li', 'hbx-paleta__nic', 'Nic nenalezeno.'));
+      vysledky.forEach(function (x, i) {
+        var li = el('li', 'hbx-paleta__polozka' + (i === vybrany ? ' hbx-paleta__polozka--vybrana' : ''));
+        li.setAttribute('role', 'option');
+        li.setAttribute('aria-selected', i === vybrany ? 'true' : 'false');
+        li.appendChild(el('span', 'hbx-paleta__ikona', x.p.ikona));
+        li.appendChild(el('span', 'hbx-paleta__text', x.p.text));
+        li.appendChild(el('span', 'hbx-paleta__popis', x.p.popis));
+        li.addEventListener('mousedown', function (e) { e.preventDefault(); spust(x.p); });
+        seznam.appendChild(li);
+      });
+    }
+    function spust(p) { zavriPaletu(); p.akce(); }
+    vstup.addEventListener('input', function () { vybrany = 0; prekresli(); });
+    vstup.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') { vybrany = Math.min(vybrany + 1, vysledky.length - 1); prekresli(); e.preventDefault(); }
+      else if (e.key === 'ArrowUp') { vybrany = Math.max(vybrany - 1, 0); prekresli(); e.preventDefault(); }
+      else if (e.key === 'Enter') { if (vysledky[vybrany]) spust(vysledky[vybrany].p); e.preventDefault(); }
+      else if (e.key === 'Escape') { zavriPaletu(); e.preventDefault(); }
+    });
+    prekresli();
+    vstup.focus();
+  }
+  function zavriPaletu() {
+    if (!paleta) return;
+    paleta.remove();
+    var z = $('.hbx-paleta-zastena'); if (z) z.remove();
+    paleta = null;
+  }
+
+
+  /* ======================================================================
+     MODUL: VLASTNÍ ROZLOŽENÍ OBLÍBENÝCH KLUBŮ
+     Na úvodní straně řadí kluby aplikace podle aktivity – to je jejich
+     smysl, tam se nic nepřesouvá. V Oblíbených (zobrazení „Podle
+     aktivity“) si dlaždice můžeš poskládat podle sebe: „⇅ Uspořádat“,
+     přetáhnout, hotovo. Skript nemění pořadí v HTML (aplikace by ho
+     přepsala), jen dlaždicím nastaví CSS „order“. Nový oblíbený klub,
+     který v tvém rozložení ještě není, se zařadí za ně podle aktivity.
+     ====================================================================== */
+  function slugDlazdice(li) {
+    var a = $('a.row[href^="/boards/"]', li);
+    return a ? a.getAttribute('href').replace(/[?#].*$/, '').split('/')[2] : null;
+  }
+  function seznamOblibenych() { return $('.favorites-page .legacy-fav-board-list > ul.list'); }
+  function pouzijPoradi(ul) {
+    var poradi = nacti('hbx2-poradi', []);
+    var lis = $$(':scope > li', ul);
+    lis.forEach(function (li, i) {
+      var n = poradi.indexOf(slugDlazdice(li));
+      li.style.order = n >= 0 ? n : 1000 + i;
+    });
+    ul.classList.toggle('hbx-vlastni-poradi', poradi.length > 0);
+  }
+  function viditelnePoradi(ul) {
+    return $$(':scope > li', ul)
+      .map(function (li, i) { return { li: li, o: parseInt(li.style.order || i, 10) }; })
+      .sort(function (a, b) { return a.o - b.o; })
+      .map(function (x) { return slugDlazdice(x.li); })
+      .filter(Boolean);
+  }
+  function presun(ul, slug, cilSlug, za) {
+    var p = viditelnePoradi(ul).filter(function (s) { return s !== slug; });
+    var i = p.indexOf(cilSlug);
+    if (i < 0) return;
+    p.splice(za ? i + 1 : i, 0, slug);
+    uloz('hbx2-poradi', p);
+    pouzijPoradi(ul);
+  }
+  function prepniUsporadani(zap) {
+    var ul = seznamOblibenych();
+    if (!ul) return;
+    zap = zap == null ? !html.classList.contains('hbx-usporadat') : zap;
+    html.classList.toggle('hbx-usporadat', zap);
+    $$(':scope > li', ul).forEach(function (li) { li.draggable = zap; });
+    var b = $('.hbx-usporadat-btn');
+    if (b) { b.textContent = zap ? '✓ Hotovo' : '⇅ Uspořádat'; b.setAttribute('aria-pressed', zap ? 'true' : 'false'); }
+    if (zap) oznam('Přetáhni dlaždice, kam chceš (nebo Alt+šipky). Klik na „Hotovo“ uloží.');
+  }
+  function modulPoradi() {
+    var ul = seznamOblibenych();
+    if (!ul) { html.classList.remove('hbx-usporadat'); return; }
+    pouzijPoradi(ul);
+    if (html.classList.contains('hbx-usporadat')) $$(':scope > li', ul).forEach(function (li) { li.draggable = true; });
+    var radek = $('.favorites-page .controls-row');
+    if (radek && !$('.hbx-usporadat-btn', radek)) {
+      var b = tlacitko('hbx-usporadat-btn', '⇅ Uspořádat', 'Poskládat oblíbené kluby podle sebe', function () { prepniUsporadani(); });
+      b.setAttribute('aria-pressed', 'false');
+      radek.appendChild(b);
+      var z = tlacitko('hbx-usporadat-zrus', '↺', 'Zrušit vlastní pořadí (zpět podle aktivity)', function () {
+        uloz('hbx2-poradi', []); pouzijPoradi(seznamOblibenych()); oznam('Pořadí je zase podle aktivity.');
+      });
+      radek.appendChild(z);
+    }
+    if (ul._hbxPoradi) return;
+    ul._hbxPoradi = true;
+    var tazeny = null;
+    ul.addEventListener('dragstart', function (e) {
+      var li = e.target.closest && e.target.closest('li');
+      if (!li || !html.classList.contains('hbx-usporadat')) return;
+      tazeny = slugDlazdice(li);
+      li.classList.add('hbx-tazena');
+      e.dataTransfer.effectAllowed = 'move';
+      try { e.dataTransfer.setData('text/plain', tazeny); } catch (err) { /* nic */ }
+    });
+    ul.addEventListener('dragend', function () {
+      tazeny = null;
+      $$('.hbx-tazena, .hbx-cil-pred, .hbx-cil-za', ul).forEach(function (x) { x.classList.remove('hbx-tazena', 'hbx-cil-pred', 'hbx-cil-za'); });
+    });
+    ul.addEventListener('dragover', function (e) {
+      if (!tazeny) return;
+      var li = e.target.closest && e.target.closest('li');
+      if (!li) return;
+      e.preventDefault();
+      var r = li.getBoundingClientRect();
+      var za = e.clientX > r.left + r.width / 2;
+      $$('.hbx-cil-pred, .hbx-cil-za', ul).forEach(function (x) { x.classList.remove('hbx-cil-pred', 'hbx-cil-za'); });
+      li.classList.add(za ? 'hbx-cil-za' : 'hbx-cil-pred');
+    });
+    ul.addEventListener('drop', function (e) {
+      var li = e.target.closest && e.target.closest('li');
+      if (!tazeny || !li) return;
+      e.preventDefault();
+      var cil = slugDlazdice(li);
+      if (cil && cil !== tazeny) presun(ul, tazeny, cil, li.classList.contains('hbx-cil-za'));
+    });
+    // při uspořádávání klik dlaždici neotevře
+    ul.addEventListener('click', function (e) {
+      if (html.classList.contains('hbx-usporadat') && e.target.closest('a.row')) e.preventDefault();
+    }, true);
+    // klávesnice: Alt+šipka posune dlaždici o místo
+    ul.addEventListener('keydown', function (e) {
+      if (!html.classList.contains('hbx-usporadat') || !e.altKey) return;
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      var li = e.target.closest('li');
+      var slug = li && slugDlazdice(li);
+      if (!slug) return;
+      e.preventDefault();
+      var p = viditelnePoradi(ul);
+      var i = p.indexOf(slug);
+      var j = i + (e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1);
+      if (j < 0 || j >= p.length) return;
+      p.splice(i, 1); p.splice(j, 0, slug);
+      uloz('hbx2-poradi', p);
+      pouzijPoradi(ul);
+      e.target.focus();
+    });
+  }
+
+  /* ======================================================================
+     REŽIM ZEN, SBALENÍ VŠEHO
+     ====================================================================== */
+  function prepniZen() {
+    var zap = !html.classList.contains('hbx-zen');
+    html.classList.toggle('hbx-zen', zap);
+    try { localStorage.setItem('hbx2-zen', zap ? '1' : ''); } catch (e) { /* nic */ }
+    oznam(zap ? 'Zen: vše kromě vlákna pod myší je ztlumené (Z vypne).' : 'Zen vypnutý.');
+  }
+  function sbalVse() {
+    $$('.hbx-okno:not(.hbx-okno--sbalene)').forEach(function (s) { sbalVlakno(klicVlakna(s.getAttribute('data-hbx-id')), true); });
+    var kk = nacti('hbx2-koncepty', {});
+    $$('.hbx-koncept:not([hidden])').forEach(function (o) {
+      var k = o.getAttribute('data-hbx-id'); if (kk[k]) kk[k].sbalene = true; o.hidden = true;
+    });
+    uloz('hbx2-koncepty', kk);
+    $$('.hbx-video-okno').forEach(vratVideo);
+    vykresliDok();
+  }
+
+  /* ======================================================================
+     MODUL: NASTAVENÍ Z OKOUNA → ATRIBUTY PRO CSS
+     ====================================================================== */
   function modulNastaveni() {
-    // Okoun posílá nastavení přihlášeného uživatele v úvodním skriptu stránky.
     var txt = $$('script').map(function (s) { return s.textContent; }).join('\n');
     function najdi(re) { var m = txt.match(re); return m ? m[1] : null; }
     var ppp = najdi(/postsPerPage:(\d+)/);
@@ -91,105 +1054,25 @@
     if (dock) html.setAttribute('data-hbx-panel', dock === 'true' ? 'ukotveny' : 'volny');
   }
 
-  /* ---------- modul: živé okno prvního klubu ---------- */
-  var mezipamet = {};   // href → { cas, data }
-
-  function nactiKlub(href) {
-    var m = mezipamet[href];
-    var ttl = (NASTAVENI.zivyKlubObnova || 600) * 1000;
-    if (m && Date.now() - m.cas < ttl) return Promise.resolve(m.data);
-    return fetch(href, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
-      .then(function (text) {
-        var doc = new DOMParser().parseFromString(text, 'text/html');
-        var posty = $$('article.post', doc).map(function (a) {
-          var t = $('time[datetime]', a);
-          var autor = $('.post-header .author', a);
-          var telo = $('.html-body', a) || $('.body', a);
-          var obr = telo && $('img[src^="http"]', telo);
-          var nadpis = $('.post-main > h2', a);
-          return {
-            id: a.getAttribute('data-post-id') || a.id,
-            vlakno: a.getAttribute('data-thread-id'),
-            cas: t ? new Date(t.getAttribute('datetime')) : null,
-            autor: autor ? autor.textContent.trim() : '',
-            text: zkrat(spoj(nadpis ? nadpis.textContent : '', telo ? telo.textContent : '') || (obr ? '🖼 obrázek' : ''), 170),
-            obrazek: obr ? obr.getAttribute('src') : null
-          };
-        }).filter(function (p) { return p.cas && !isNaN(p.cas); });
-        posty.sort(function (x, y) { return y.cas - x.cas; });
-        var data = posty.slice(0, NASTAVENI.zivyKlubPocet);
-        mezipamet[href] = { cas: Date.now(), data: data };
-        return data;
-      });
+  /* ======================================================================
+     MODUL: KLÁVESY
+     ====================================================================== */
+  var podMysi = null;                      // vlákno nebo příspěvek pod myší
+  document.addEventListener('pointerover', function (e) {
+    var t = e.target.closest && e.target.closest('.threads > section.thread, .posts > article.post');
+    if (t) podMysi = t;
+  });
+  function aktualni(typ) {                 // zvýrazněné (J/K), jinak pod myší
+    var f = $('.hbx-focus') || podMysi;
+    if (!f || !document.contains(f)) return null;
+    if (typ === 'vlakno') return f.closest('section.thread');
+    if (typ === 'post') return f.matches('article.post') ? f : $$('article.post', f).pop();
+    return f;
   }
-
-  function vykresliZivy(li, href, posty) {
-    var box = $('.hbx-live', li);
-    if (!box) {
-      box = el('div', 'hbx-live');
-      box.setAttribute('aria-label', 'Poslední příspěvky v klubu');
-      li.appendChild(box);
-      li.classList.add('hbx-has-live');
-    }
-    box.textContent = '';
-    if (!posty.length) {
-      box.appendChild(el('span', 'hbx-live__prazdne', 'Příspěvky se nepodařilo přečíst.'));
-      return;
-    }
-    posty.forEach(function (p, i) {
-      var a = el('a', 'hbx-live__post');
-      a.href = href + (p.id ? '#p' + p.id : '');
-      a.style.setProperty('--hbx-i', i);
-      if (p.obrazek) {
-        var img = el('img', 'hbx-live__img');
-        img.src = p.obrazek; img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
-        a.appendChild(img);
-        a.classList.add('hbx-live__post--img');
-      }
-      var hlava = el('span', 'hbx-live__hlava');
-      hlava.appendChild(el('b', 'hbx-live__autor', p.autor));
-      hlava.appendChild(el('span', 'hbx-live__cas', pred(p.cas)));
-      a.appendChild(hlava);
-      a.appendChild(el('span', 'hbx-live__text', p.text || '…'));
-      box.appendChild(a);
-    });
-  }
-
-  var zivyBezi = null;
-  function modulZivyKlub() {
-    var li = $('.boards-section .list > li:first-child');
-    var a = li && $('a.row[href^="/boards/"]', li);
-    if (!a) return;
-    var href = a.getAttribute('href');
-    if (li.getAttribute('data-hbx-href') === href && $('.hbx-live', li)) return; // už je hotovo
-    if (zivyBezi === href) return;
-    zivyBezi = href;
-    li.setAttribute('data-hbx-href', href);
-    nactiKlub(href).then(function (posty) {
-      // aplikace mohla mezitím dlaždice přeházet
-      var aktualni = $('.boards-section .list > li:first-child');
-      if (aktualni) {
-        $$('.hbx-live', document).forEach(function (b) { if (b.parentNode !== aktualni) { b.parentNode.classList.remove('hbx-has-live'); b.remove(); } });
-        vykresliZivy(aktualni, href, posty);
-      }
-    }).catch(function (err) {
-      console.warn('[okoun-kapybara+] živý klub:', err);
-    }).then(function () { zivyBezi = null; });
-  }
-  if (NASTAVENI.zivyKlub && NASTAVENI.zivyKlubObnova > 0) {
-    setInterval(function () {
-      if (document.visibilityState !== 'visible') return;
-      var li = $('.boards-section .list > li:first-child');
-      if (li) { li.removeAttribute('data-hbx-href'); mezipamet = {}; modulZivyKlub(); }
-    }, NASTAVENI.zivyKlubObnova * 1000);
-  }
-
-  /* ---------- modul: klávesy ---------- */
   function cile() {
     var chrono = $$('.posts > article.post');
     if (chrono.length) return chrono;
-    var vlakna = $$('.threads > section.thread');
+    var vlakna = $$('.threads > section.thread:not(.hbx-okno)');
     if (vlakna.length) return vlakna;
     return $$('.boards-section .list > li a.row');
   }
@@ -197,7 +1080,6 @@
   function skoc(smer) {
     var c = cile();
     if (!c.length) return;
-    // začni od toho, co je zrovna nahoře na obrazovce
     if (index < 0 || index >= c.length || !c[index].classList.contains('hbx-focus')) {
       index = -1;
       for (var i = 0; i < c.length; i++) { if (c[i].getBoundingClientRect().top > 70) { index = i - (smer > 0 ? 1 : 0); break; } }
@@ -211,34 +1093,54 @@
   function napoveda(stav) {
     html.classList.toggle('hbx-help', stav == null ? !html.classList.contains('hbx-help') : stav);
   }
+  var ZKRATKY = [
+    ['Ctrl+K', 'paleta: kluby, stránky, příkazy'], ['J / K', 'další / předchozí'], ['Enter', 'otevřít'],
+    ['N', 'napsat příspěvek'], ['/', 'hledat'], ['P', 'vlákno do okna / zpět'],
+    ['V', 'video do okénka'], ['R', 'odpověď v okně'], ['M', 'sbalit všechna okna'],
+    ['Z', 'režim zen'], ['?', 'tato nápověda'], ['Esc', 'zavřít']
+  ];
   function modulKlavesy() {
     if (modulKlavesy.hotovo) return;
     modulKlavesy.hotovo = true;
     document.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'k' || e.key === 'K') && NASTAVENI.paleta) {
+        e.preventDefault(); otevriPaletu(); return;
+      }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === 'Escape') { napoveda(false); $$('.hbx-focus').forEach(function (x) { x.classList.remove('hbx-focus'); }); return; }
+      if (e.key === 'Escape') {
+        if (paleta) { zavriPaletu(); return; }
+        if (html.classList.contains('hbx-usporadat')) { prepniUsporadani(false); return; }
+        napoveda(false); $$('.hbx-focus').forEach(function (x) { x.classList.remove('hbx-focus'); }); return;
+      }
       if (piseSe(e)) return;
-      var k = e.key;
-      if (k === 'j' || k === 'J') { skoc(1); e.preventDefault(); }
-      else if (k === 'k' || k === 'K') { skoc(-1); e.preventDefault(); }
-      else if (k === 'n' || k === 'N') {
-        var p = $('.entry-prispet, .entry-placeholder');
-        if (p) { p.click(); e.preventDefault(); }
-      } else if (k === '/') {
-        var s = $('.board-toolbar .bsf-pill input, .🐟-search-field input, input[type="search"]');
-        if (s) { s.focus(); e.preventDefault(); }
-      } else if (k === '?') { napoveda(); e.preventDefault(); }
-      else if (k === 'Enter') {
+      var k = e.key.toLowerCase();
+      var hotovo = true;
+      if (k === 'j') skoc(1);
+      else if (k === 'k') skoc(-1);
+      else if (k === 'g' && NASTAVENI.paleta) otevriPaletu();
+      else if (k === 'n') { var p = $('.entry-prispet, .entry-placeholder'); if (p) p.click(); }
+      else if (k === '/') { var s = $('.board-toolbar .bsf-pill input, .🐟-search-field input, input[type="search"]'); if (s) s.focus(); else hotovo = false; }
+      else if (k === '?') napoveda();
+      else if (k === 'p' && NASTAVENI.okna) prepniVlakno(aktualni('vlakno'));
+      else if (k === 'v' && NASTAVENI.video) {
+        var kde = aktualni() || document;
+        var emb = videaNaStrance().filter(function (x) { return kde === document || kde.contains(x); })[0];
+        if (emb && !emb.matches('video')) { if (emb.classList.contains('hbx-video-okno')) vratVideo(emb); else odpojVideo(emb, false); }
+      }
+      else if (k === 'r' && NASTAVENI.koncepty) { var post = aktualni('post'); if (post) novyKoncept(post); }
+      else if (k === 'm' && NASTAVENI.okna) sbalVse();
+      else if (k === 'z' && NASTAVENI.zen) prepniZen();
+      else if (e.key === 'Enter') {
         var f = $('.hbx-focus');
         var odkaz = f && (f.matches('a') ? f : $('a.row, a.thread-link', f));
-        if (odkaz) { odkaz.click(); e.preventDefault(); }
-      }
+        if (odkaz) odkaz.click(); else hotovo = false;
+      } else hotovo = false;
+      if (hotovo) e.preventDefault();
     });
     var karta = el('div', 'hbx-help-card');
     karta.setAttribute('role', 'dialog');
     karta.setAttribute('aria-label', 'Klávesové zkratky');
-    [['J / K', 'další / předchozí'], ['Enter', 'otevřít'], ['N', 'napsat příspěvek'],
-     ['/', 'hledat'], ['?', 'tato nápověda'], ['Esc', 'zavřít']].forEach(function (r) {
+    ZKRATKY.forEach(function (r) {
       var radek = el('div', 'hbx-help-card__row');
       radek.appendChild(el('kbd', null, r[0]));
       radek.appendChild(el('span', null, r[1]));
@@ -248,19 +1150,42 @@
     document.body.appendChild(karta);
   }
 
-  /* ---------- spouštění a hlídání změn stránky ---------- */
-  function spust() {
+  /* ======================================================================
+     SPOUŠTĚNÍ A HLÍDÁNÍ ZMĚN STRÁNKY
+     ====================================================================== */
+  var bezi = false;
+  function spustModuly() {
+    if (bezi) return;
+    bezi = true;
     try {
-      if (NASTAVENI.zivyKlub) modulZivyKlub();
+      if (NASTAVENI.okna) modulOkna();
+      if (NASTAVENI.video) modulVideo();
+      if (NASTAVENI.koncepty) modulKoncepty();
+      if (NASTAVENI.paleta) zapamatujKluby();
+      if (NASTAVENI.poradi) modulPoradi();
       if (NASTAVENI.klavesy) modulKlavesy();
+      vykresliDok();
     } catch (err) { console.warn('[okoun-kapybara+]', err); }
+    bezi = false;
   }
   if (NASTAVENI.nastaveni) { try { modulNastaveni(); } catch (err) { console.warn(err); } }
+  if (NASTAVENI.zen && localStorage.getItem('hbx2-zen')) html.classList.add('hbx-zen');
 
   var cekani = null;
-  new MutationObserver(function () {
-    if (cekani) return;
-    cekani = setTimeout(function () { cekani = null; spust(); }, 250);
+  new MutationObserver(function (zmeny) {
+    // naše vlastní prvky stránku „nemění“ – nereagovat na ně
+    var cizi = zmeny.some(function (z) {
+      var t = z.target;
+      return !(t.closest && t.closest('.hbx-dok, .hbx-koncept, .hbx-paleta, .hbx-toast, .hbx-okno__lista'));
+    });
+    if (!cizi || cekani) return;
+    cekani = setTimeout(function () { cekani = null; spustModuly(); }, 250);
   }).observe(document.body, { childList: true, subtree: true });
-  spust();
+
+  var cekaniOkno = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(cekaniOkno);
+    cekaniOkno = setTimeout(function () { $$('.hbx-plovouci').forEach(omez); spustModuly(); }, 200);
+  });
+  spustModuly();
 })();
