@@ -1199,11 +1199,37 @@ html[data-ui-mode="standard"] .my-images .month-header {
     gap: 10px;
     margin: auto 0 0;
   }
+  /* Přihlásit / Registrovat (nepřihlášený): dlaždičky s ikonou a drobným
+     popiskem – svislý text se do úzkého panelu nevešel a překrýval se */
   html[data-ui-mode="standard"] .🐟-header .desktop-right .action-button {
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
-    padding: 14px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 54px;
+    min-width: 0;
+    height: 50px;
+    min-height: 0;
+    padding: 4px 2px;
+    border-radius: 14px;
+    writing-mode: horizontal-tb;
+    transform: none;
+    font-size: .56rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-align: center;
   }
+  html[data-ui-mode="standard"] .🐟-header .desktop-right .action-button::before {
+    font-size: 1.05rem;
+    line-height: 1;
+  }
+  html[data-ui-mode="standard"]:not(#hbx-nic) .🐟-header .desktop-right .action-button { width: 58px; height: 50px; padding: 4px 2px; border-radius: 14px; border: 1px solid var(--hb-line-strong); }
+  html[data-ui-mode="standard"] .🐟-header .desktop-right .action-button[href*="login"]::before { content: "➜"; }
+  html[data-ui-mode="standard"] .🐟-header .desktop-right .action-button[href*="register"]::before { content: "✚"; }
   html[data-ui-mode="standard"] .🐟-header .avatar-button .chevron { display: none; }
 
   /* Lepkavé lišty uvnitř stránky už nemusí uhýbat horní hlavičce */
