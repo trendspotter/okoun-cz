@@ -1,7 +1,7 @@
 /* ==UserStyle==
 @name         Okoun · Hlubina (kapybara)
 @namespace    github.com/trendspotter/okoun-cz
-@version      1.23.0
+@version      1.24.0
 @description  Výrazný vzhled pro kapybara.okoun.cz – svislý panel, dlaždice, plovoucí okna. Aktualizuje se sám.
 @author       trendspotter
 @homepageURL  https://github.com/trendspotter/okoun-cz
@@ -12,7 +12,7 @@
 @-moz-document domain("kapybara.okoun.cz") {
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.23
+   verze 1.24
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -7497,6 +7497,20 @@ html[data-ui-mode="standard"][data-hbx] .hbx-prit__karta-clovek--ted small { col
   html[data-ui-mode="standard"][data-hbx] .hbx-prit--filtr .hbx-prit__tvar::before { animation: none; }
 }
 
+html[data-ui-mode="standard"][data-hbx] .hbx-pritomni--zive .hbx-prit__tvar { animation: none; }
+html[data-ui-mode="standard"][data-hbx] .hbx-pritomni--zive .hbx-prit__tvar.hbx-prit--prisel { animation: hbx-prit-prisel 1.1s var(--hb-ease) backwards; }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar.hbx-prit--prisel::after { animation: hbx-prit-vlna 1.6s ease-out 2; }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar.hbx-prit--duch { z-index: 40; pointer-events: none; animation: hbx-prit-odchod .9s ease-in forwards; }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__zmeny { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin: .4rem auto 0; max-width: 60rem; font-size: .76rem; color: var(--hb-ink-3); min-height: 1.2em; }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__zmeny-tit { font-weight: 700; color: var(--hb-primary); }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__zmena b { font-weight: 800; }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__zmena--prisel b { color: hsl(140 45% 42%); }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__zmena--odesel b { color: hsl(0 45% 52%); }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__zmena i { font-style: normal; opacity: .7; }
+@keyframes hbx-prit-prisel { 0% { opacity: 0; scale: .2; } 60% { opacity: 1; scale: 1.12; } 100% { scale: 1; } }
+@keyframes hbx-prit-vlna { 0% { box-shadow: 0 0 0 0 hsl(140 60% 50% / .7); } 100% { box-shadow: 0 0 0 calc(var(--s) * .35) hsl(140 60% 50% / 0); } }
+@keyframes hbx-prit-odchod { 0% { opacity: 1; scale: 1; filter: none; } 100% { opacity: 0; scale: .3; filter: grayscale(1) blur(2px); } }
+@media (prefers-reduced-motion: reduce) { html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar.hbx-prit--prisel, html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar.hbx-prit--prisel::after { animation: none; } }
 @keyframes hbx-prit-in {
   from { opacity: 0; transform: scale(.4); }
   to   { opacity: 1; transform: none; }
