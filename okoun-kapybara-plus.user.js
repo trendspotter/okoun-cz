@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.17
+// @version      0.18
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -97,7 +97,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.17';
+  var VERZE = '0.18';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -2829,7 +2829,7 @@
      (nejvýš 20 při otevření, s pauzou) a pamatuje si je 24 h.
      ====================================================================== */
   var SIT_TTL = 24 * 3600e3, SIT_TTL_TEMA = 6 * 3600e3, SIT_TTL_CHYBA = 3600e3;
-  var SIT_MAX_STAZENI = 20, SIT_MAX_DRUHY = 40, SIT_MAX_SOUROZENCI = 14;
+  var SIT_MAX_STAZENI = 24, SIT_MAX_DRUHY = 40, SIT_MAX_SOUROZENCI = 14;
   var SIT_SPI = 90 * 24 * 3600e3;
   var SVGNS = 'http://www.w3.org/2000/svg';
   var sitOkno = null, sitStav = null;
@@ -2964,13 +2964,25 @@
       var ti = text.indexOf('topic:{', b);
       if (ti >= 0 && ti < po) out.tema = sitTema(text, ti);
     }
-    if (!out.l.length || !out.n) {          // záloha: vykreslená stránka
-      try {
-        var d = new DOMParser().parseFromString(text, 'text/html');
-        if (!out.l.length) { var w = $('.welcome-section', d); if (w) out.l = sitOdkazy(w.innerHTML, slug); }
-        if (!out.n) { var h = $('.board-header h1, h1', d); if (h) out.n = h.textContent.trim(); }
-      } catch (e) { /* nic */ }
-    }
+    try {
+      var d = new DOMParser().parseFromString(text, 'text/html');
+      if (!out.l.length) { var w = $('.welcome-section', d); if (w) out.l = sitOdkazy(w.innerHTML, slug); }
+      if (!out.n) { var h = $('.board-header h1, h1', d); if (h) out.n = h.textContent.trim(); }
+      // kdo tu píše (první stránka) – pro vazbu „společní pisatelé“
+      var lide = {};
+      $$('article.post .avatar-trigger[aria-label]', d).forEach(function (t) {
+        var n = (t.getAttribute('aria-label') || '').replace(/^Profil uživatele\s+/, '').trim();
+        if (n) lide[n] = (lide[n] || 0) + 1;
+      });
+      out.a = Object.keys(lide).sort(function (x, y) { return lide[y] - lide[x]; }).slice(0, 60);
+      // na které kluby lidé odkazují v příspěvcích – vazba „zmínka“
+      var zm = {};
+      $$('article.post .html-body a[href], article.post .body a[href]', d).forEach(function (a) {
+        var s2 = sitSlugZAdresy(a.getAttribute('href'));
+        if (s2 && s2 !== slug) zm[s2] = (zm[s2] || 0) + 1;
+      });
+      out.z = Object.keys(zm).sort(function (x, y) { return zm[y] - zm[x]; }).slice(0, 12).map(function (k) { return [k, zm[k]]; });
+    } catch (e) { /* nic */ }
     return out;
   }
   function sitStahni(adresa) {
@@ -2997,7 +3009,11 @@
       }).filter(function (x) { return x[0]; });
       var videno = {};
       kluby = kluby.filter(function (x) { if (videno[x[0]]) return false; videno[x[0]] = 1; return true; });
-      sitUloz('t:' + id, { n: h ? h.textContent.trim() : '', b: kluby });
+      var pod = $$('.topic-sidebar a[href^="/topics/"]', d).map(function (a) {
+        var m = /\/topics\/(\d+)/.exec(a.getAttribute('href') || '');
+        return m ? [+m[1], (a.textContent || '').trim()] : null;
+      }).filter(function (x) { return x && x[0] !== +id && x[1]; });
+      sitUloz('t:' + id, { n: h ? h.textContent.trim() : '', b: kluby, pod: pod.slice(0, 30) });
     }, function () { sitUloz('t:' + id, { chyba: 1, b: [] }); });
   }
 
@@ -3030,6 +3046,9 @@
       var h = hrany[k];
       if (!h) h = hrany[k] = { a: a.id, b: b.id, typ: typ, ab: false, ba: false };
       if (typ === 'odkaz') { h.typ = 'odkaz'; if (smer) { if (a.id === h.a) h.ab = true; else h.ba = true; } }
+      else if (typ === 'zminka' && h.typ !== 'odkaz') h.typ = 'zminka';
+      else if (typ === 'lide' && h.typ !== 'odkaz' && h.typ !== 'zminka') h.typ = 'lide';
+      return h;
     }
     function stromTemat(u) {
       var cesta = u.tema || [];
@@ -3083,7 +3102,57 @@
     } else {
       Object.keys(hrany).forEach(function (k) { if (hrany[k].typ === 'odkaz') delete hrany[k]; });
     }
-    if (sitStav.temata) Object.keys(uzly).forEach(function (k) { var u = uzly[k]; if (u.typ === 'klub' && !u.stred && u.hloubka <= 1) stromTemat(u); });
+    // zmínky: kluby, na které lidé odkazují přímo v příspěvcích středu
+    if (sitStav.odkazy && sd.z) sd.z.slice(0, 8).forEach(function (x) {
+      var u = klub(x[0], 1.2);
+      var h = hrana(s, u, 'zminka');
+      h.zminek = x[1];
+    });
+    // sousední témata: podtémata nadtématu, z každého pár nejživějších klubů
+    if (sitStav.temata && s.tema && s.tema.length) {
+      var list0 = s.tema[0], nad = s.tema[1];
+      var pd = nad ? c['t:' + nad[0]] : c['t:' + list0[0]];
+      var rodic = nad ? tema(nad, 1) : tema(list0, 0);
+      if (pd && pd.pod) pd.pod.slice(0, 9).forEach(function (t) {
+        if (t[0] === list0[0]) return;
+        var tu = tema([t[0], t[1]], 0);
+        tu.soused = 1;
+        hrana(tu, rodic, 'strom');
+        var dd = c['t:' + t[0]];
+        if (dd && dd.b) dd.b.slice().sort(function (a, b) { return b[2] - a[2]; }).slice(0, 3).forEach(function (x) {
+          var u = klub(x[0], 2, x[1]);
+          if (!u.znam) { u.p = u.p || x[2]; u.c = u.c || x[3]; }
+          if (!u.tema || !u.tema.length) u.tema = [[t[0], t[1]]].concat(nad ? s.tema.slice(1) : s.tema);
+          hrana(u, tu, 'tema');
+        });
+      });
+    }
+    // společní pisatelé: kluby, kde píšou stejní lidé (ze všech přečtených klubů)
+    if (sitStav.lide && sd.a && sd.a.length) {
+      var moji = {};
+      sd.a.forEach(function (n) { moji[n] = 1; });
+      var kandidati = [];
+      Object.keys(c).forEach(function (k) {
+        if (k.indexOf('k:') !== 0 || k === 'k:' + stred || !c[k].a) return;
+        var spol = c[k].a.filter(function (n) { return moji[n]; });
+        if (spol.length >= 2) kandidati.push([k.slice(2), spol]);
+      });
+      kandidati.sort(function (a, b) { return b[1].length - a[1].length; }).slice(0, 12).forEach(function (x) {
+        var u = klub(x[0], uzly['k:' + x[0]] ? 1 : 1.4);
+        var h = hrana(s, u, 'lide');
+        h.lide = x[1].length;
+        h.jmena = x[1].slice(0, 8);
+      });
+      // i mezi sousedy navzájem (jen silné vazby, ať je síť čitelná)
+      var znami = Object.keys(uzly).filter(function (k) { return uzly[k].typ === 'klub' && !uzly[k].stred && c[k] && c[k].a; });
+      for (var i = 0; i < znami.length; i++) for (var j = i + 1; j < znami.length; j++) {
+        var A = c[znami[i]].a, B = {};
+        c[znami[j]].a.forEach(function (n) { B[n] = 1; });
+        var sp = A.filter(function (n) { return B[n]; });
+        if (sp.length >= 3) { var hh = hrana(uzly[znami[i]], uzly[znami[j]], 'lide'); hh.lide = Math.max(hh.lide || 0, sp.length); hh.jmena = hh.jmena || sp.slice(0, 8); }
+      }
+    }
+    if (sitStav.temata) Object.keys(uzly).forEach(function (k) { var u = uzly[k]; if (u.typ === 'klub' && !u.stred && u.hloubka <= 1.5) stromTemat(u); });
     // uzly bez hrany (vypnuté odkazy) pryč, kromě středu
     var pouzite = {};
     pouzite['k:' + stred] = 1;
@@ -3107,8 +3176,20 @@
     function chce(k) { if (!sitCerstve(c[k], k.charAt(0) === 't' ? SIT_TTL_TEMA : SIT_TTL) && fronta.indexOf(k) < 0) fronta.push(k); }
     chce('k:' + stred);
     var sd = c['k:' + stred];
-    if (sd && sd.tema && sd.tema[0] && sitStav.temata) chce('t:' + sd.tema[0][0]);
-    if (sd && sd.l) sd.l.forEach(function (x) { chce('k:' + x[0]); });
+    if (!sd) return fronta;
+    var list = sd.tema && sd.tema[0], nad = sd.tema && sd.tema[1];
+    if (list) chce('t:' + list[0]);
+    if (nad) chce('t:' + nad[0]);
+    if (sd.l) sd.l.slice(0, 8).forEach(function (x) { chce('k:' + x[0]); });
+    if (sitStav.temata) {
+      var pd = nad ? c['t:' + nad[0]] : null;
+      if (pd && pd.pod) pd.pod.slice(0, 6).forEach(function (t) { if (!list || t[0] !== list[0]) chce('t:' + t[0]); });
+    }
+    if (sitStav.lide) {
+      var td = list && c['t:' + list[0]];
+      if (td && td.b) td.b.slice().sort(function (a, b) { return b[2] - a[2]; }).slice(0, 6).forEach(function (x) { if (x[0] !== stred) chce('k:' + x[0]); });
+      if (sd.z) sd.z.slice(0, 3).forEach(function (x) { chce('k:' + x[0]); });
+    }
     return fronta;
   }
 
@@ -3195,6 +3276,11 @@
       if (h.b === u.id) { if (h.ba) ven++; if (h.ab) dovnitr++; }
     });
     if (ven || dovnitr) k.appendChild(el('span', 'hbx-sit__karta-odkazy', 'odkazuje na ' + ven + ' · odkazují sem ' + dovnitr));
+    sitStav.graf.hrany.forEach(function (h) {
+      if (!((h.a === u.id || h.b === u.id) && (h.a === 'k:' + sitStav.stred || h.b === 'k:' + sitStav.stred)) || u.stred) return;
+      if (h.lide) k.appendChild(el('span', 'hbx-sit__karta-lide', '👥 ' + h.lide + (h.lide < 5 ? ' společní pisatelé: ' : ' společných pisatelů: ') + (h.jmena || []).join(', ') + (h.lide > (h.jmena || []).length ? '…' : '')));
+      if (h.zminek) k.appendChild(el('span', 'hbx-sit__karta-zminka', '💬 zmíněn v příspěvcích ' + h.zminek + '×'));
+    });
   }
   function sitZvyrazni(u) {
     var svg = sitStav.svg;
@@ -3233,6 +3319,8 @@
     graf.hrany.forEach(function (h) {
       var cls = 'hbx-sit__hrana hbx-sit__hrana--' + h.typ + (h.typ === 'odkaz' ? (h.ab && h.ba ? ' hbx-sit__hrana--oboustranna' : ' hbx-sit__hrana--jednosmerna') : '');
       h.el = svgEl('line', { 'class': cls }, vrstvaH);
+      if (h.typ === 'lide') h.el.style.strokeWidth = Math.min(7, 1 + (h.lide || 2) * .55).toFixed(1);
+      if (h.typ === 'zminka') h.el.setAttribute('marker-end', 'url(#hbx-sit-sipka2)');
       if (h.typ === 'odkaz' && !(h.ab && h.ba)) h.el.setAttribute('marker-end', 'url(#hbx-sit-sipka)');
       if (h.typ === 'odkaz' && h.ba && !h.ab) { var x = h.a; h.a = h.b; h.b = x; h.ab = true; h.ba = false; }   // šipka vždy od zdroje k cíli
     });
@@ -3247,7 +3335,7 @@
     st.souhrn = tvar(pocK, 'klub', 'kluby', 'klubů') + ' · ' + tvar(pocT, 'téma', 'témata', 'témat');
     var s = graf.uzly['k:' + st.stred];
     $('.hbx-okno__titul', sitOkno).textContent = '🕸 Síť klubů · ' + (s.n || sitHezkyNazev(st.stred));
-    var prazdno = !graf.hrany.some(function (h) { return h.typ === 'odkaz'; });
+    var prazdno = !graf.hrany.some(function (h) { return h.typ === 'odkaz' || h.typ === 'lide' || h.typ === 'zminka'; });
     st.prazdno.hidden = !(prazdno && !st.nacita);
     sitKarta(null);
     st.teplota = Math.max(st.teplota, stary ? .5 : 1);
@@ -3272,14 +3360,14 @@
     g.hrany.forEach(function (h) {
       var p = g.uzly[h.a], q = g.uzly[h.b];
       if (!p || !q) return;
-      var delka = h.typ === 'odkaz' ? (p.hloubka >= 2 || q.hloubka >= 2 ? 130 : 200) : h.typ === 'tema' ? 105 : 120;
+      var delka = h.typ === 'odkaz' ? (p.hloubka >= 2 || q.hloubka >= 2 ? 130 : 200) : h.typ === 'tema' ? 105 : h.typ === 'lide' ? Math.max(120, 230 - (h.lide || 2) * 12) : h.typ === 'zminka' ? 180 : 120;
       var dx = q.x - p.x, dy = q.y - p.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
-      var f = (d - delka) * (h.typ === 'odkaz' ? .03 : .05);
+      var f = (d - delka) * (h.typ === 'odkaz' || h.typ === 'lide' || h.typ === 'zminka' ? .03 : .05);
       var fx = dx / d * f, fy = dy / d * f;
       p.vx += fx; p.vy += fy; q.vx -= fx; q.vy -= fy;
     });
     U.forEach(function (u) {
-      if (u.typ === 'tema') u.vy += ((-170 - u.uroven * 110) - u.y) * .05;   // témata nahoře, nadtémata ještě výš
+      if (u.typ === 'tema') u.vy += ((-170 - u.uroven * 110 - (u.soused ? 40 : 0)) - u.y) * .05;   // témata nahoře, nadtémata ještě výš
       else if (u.hloubka === 1.5) u.vy += (-140 - u.y) * .01;   // sourozenci v tématu kolem svého tématu nahoře
       else u.vy += (90 - u.y) * .004;                            // odkazy spíš pod středem
       u.vx -= u.x * .004; u.vy -= u.y * .002;
@@ -3356,7 +3444,7 @@
       p.then(function () {
         hotovo++;
         if (sitCache()[k] && sitCache()[k].chyba) st.chyby = (st.chyby || 0) + 1;
-        if (k === 'k:' + stred) sitCoChybi(stred).forEach(function (x) { if (fronta.indexOf(x) < 0) { fronta.push(x); celkem++; } });
+        sitCoChybi(stred).forEach(function (x) { if (x !== k && fronta.indexOf(x) < 0) { fronta.push(x); celkem++; } });
         if (sitOkno && sitStav === st) sitVykresli();
         setTimeout(dalsi, 350);
       });
@@ -3387,8 +3475,8 @@
     sitOkno.style.left = (geo.x != null ? geo.x : Math.round((window.innerWidth - w) / 2)) + 'px';
     sitOkno.style.top = (geo.y != null ? geo.y : Math.max(12, Math.round((window.innerHeight - h) / 2))) + 'px';
 
-    var stavDat = nacti('hbx2-sit-volby', { odkazy: true, temata: true }) || {};
-    sitStav = { stred: slug, odkazy: stavDat.odkazy !== false, temata: stavDat.temata !== false, v: { k: 1, x: 0, y: 0 }, teplota: 1, hybal: false };
+    var stavDat = nacti('hbx2-sit-volby', { odkazy: true, temata: true, lide: true }) || {};
+    sitStav = { stred: slug, odkazy: stavDat.odkazy !== false, temata: stavDat.temata !== false, lide: stavDat.lide !== false, v: { k: 1, x: 0, y: 0 }, teplota: 1, hybal: false };
 
     var lista = el('div', 'hbx-okno__lista hbx-sit__lista');
     lista.appendChild(el('span', 'hbx-okno__titul', '🕸 Síť klubů'));
@@ -3396,16 +3484,17 @@
       var t = tlacitko('hbx-sit__prepinac', znak, popis, function () {
         sitStav[klic] = !sitStav[klic];
         t.setAttribute('aria-pressed', String(sitStav[klic]));
-        uloz('hbx2-sit-volby', { odkazy: sitStav.odkazy, temata: sitStav.temata });
+        uloz('hbx2-sit-volby', { odkazy: sitStav.odkazy, temata: sitStav.temata, lide: sitStav.lide });
         sitStav.hybal = false;
         sitVykresli();
-        if (sitStav.temata) sitNacitej();
+        sitNacitej();
       });
       t.setAttribute('aria-pressed', String(sitStav[klic]));
       return t;
     }
-    lista.appendChild(prepinac('🔗 odkazy', 'Odkazy ze záhlaví klubů (zapnout / vypnout)', 'odkazy'));
-    lista.appendChild(prepinac('▢ témata', 'Témata a kluby ve stejném tématu (zapnout / vypnout)', 'temata'));
+    lista.appendChild(prepinac('🔗 odkazy', 'Odkazy ze záhlaví klubů a zmínky v příspěvcích (zapnout / vypnout)', 'odkazy'));
+    lista.appendChild(prepinac('▢ témata', 'Strom témat, kluby ve stejném a v sousedních tématech (zapnout / vypnout)', 'temata'));
+    lista.appendChild(prepinac('👥 lidé', 'Společní pisatelé: kluby, kde píšou stejní lidé (zapnout / vypnout)', 'lide'));
     lista.appendChild(tlacitko('hbx-okno__btn', '⤢', 'Vejít se do okna', function () { sitStav.hybal = false; sitVejdiSe(1); sitPohled(); }));
     lista.appendChild(tlacitko('hbx-okno__btn', '⟳', 'Načíst znovu (zapomene uložená data těchto klubů)', function () {
       var c = sitCache(), sd = c['k:' + sitStav.stred];
@@ -3435,13 +3524,15 @@
     var defs = svgEl('defs', null, svg);
     var mk = svgEl('marker', { id: 'hbx-sit-sipka', viewBox: '0 0 10 10', refX: '8', refY: '5', markerWidth: '7', markerHeight: '7', orient: 'auto-start-reverse' }, defs);
     svgEl('path', { d: 'M0,1 L9,5 L0,9 z', 'class': 'hbx-sit__sipka' }, mk);
+    var mk2 = svgEl('marker', { id: 'hbx-sit-sipka2', viewBox: '0 0 10 10', refX: '8', refY: '5', markerWidth: '6', markerHeight: '6', orient: 'auto-start-reverse' }, defs);
+    svgEl('path', { d: 'M0,1 L9,5 L0,9 z', 'class': 'hbx-sit__sipka hbx-sit__sipka--zminka' }, mk2);
     var svet = svgEl('g', { 'class': 'hbx-sit__svet' }, svg);
     var karta = el('div', 'hbx-sit__karta');
     karta.setAttribute('aria-live', 'polite');
-    var prazdno = el('div', 'hbx-sit__prazdno', 'Záhlaví tohoto klubu zatím neodkazuje na žádný jiný klub. Síť ukazuje aspoň témata a kluby ve stejném tématu – a kdo odkazuje sem, objeví se, jakmile ho síť potká jinde.');
+    var prazdno = el('div', 'hbx-sit__prazdno', 'Záhlaví tohoto klubu neodkazuje na jiné kluby. Síť proto stojí na tématech a na lidech – a čím víc klubů projdeš, tím víc společných pisatelů najde.');
     prazdno.hidden = true;
     var legenda = el('div', 'hbx-sit__legenda');
-    [['hbx-sit__leg--obou', 'navzájem'], ['hbx-sit__leg--jedno', 'odkaz jedním směrem'], ['hbx-sit__leg--tema', 'patří do tématu'], ['hbx-sit__leg--spi', 'spí (90+ dní)']].forEach(function (x) {
+    [['hbx-sit__leg--obou', 'odkazují navzájem'], ['hbx-sit__leg--jedno', 'odkaz ze záhlaví'], ['hbx-sit__leg--zminka', 'zmínka v příspěvku'], ['hbx-sit__leg--lide', 'společní pisatelé'], ['hbx-sit__leg--tema', 'téma'], ['hbx-sit__leg--spi', 'spí 90+ dní']].forEach(function (x) {
       var p = el('span', 'hbx-sit__leg ' + x[0]);
       p.appendChild(el('i'));
       p.appendChild(document.createTextNode(x[1]));
