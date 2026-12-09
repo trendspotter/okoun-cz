@@ -106,6 +106,7 @@ Katalog obarví klub všude: jeho stránku, dlaždici na úvodní straně, v té
 
 ### Ikona klubu
 - **Automaticky:** klub, který nemá vlastní ikonu, dostane piktogram podle slov v adrese – „kocky“ → 🐈, „linux“ → 🐧, „ekologie“ → 🌿, „prace“ → 💼, „programovani“ → 💻, „knihou“ → 📚 a asi 40 dalších témat. Je to obyčejný slovník v CSS (část 25 B2), žádná umělá inteligence, takže se občas trefí vedle. Pak stačí klub zapsat do katalogu – ruční zápis vždy vyhraje.
+- **Záložní ikona:** když slovník nic nenajde, klub dostane jednu z 52 nenápadných záložních ikon (🔹 🌙 🍀 🪐 🦉 🫧 …). CSS neumí skutečnou náhodu, proto se ikona vybírá podle prvních dvou písmen adresy klubu – působí náhodně, ale je stálá, takže si ji zapamatujete. Pořadí přednosti: katalog → slovník → záloha (část 25 B3).
 - **Zakladatel** vloží do záhlaví `<img src="https://…/ikona.png" alt="okoun-ikona">`. Na stránce klubu se ikona ukáže jako znak v hlavičce, ale jen při rozbaleném záhlaví. Jinde v Okounu ji CSS nevidí.
 - **Katalog** (část 25): ke každému klubu emoji nebo obrázek podle adresy. Ikona se pak ukáže všude: na hlavní stránce, v Mých klubech, u Přítomných i v názvu klubu. Ukázkově je vyplněno pět klubů.
 
@@ -224,7 +225,7 @@ Skrývání a tlumení jednotlivých příspěvků i uživatelů má Okoun vlast
 Styl je rozdělený do 45 číslovaných částí, jejich seznam je na začátku `okoun-kapybara.css`. Části 1–10 jsou základ (barvy, typografie, hlavní prvky), 11–43 jednotlivé stránky a funkce, 36 a 44 vzhled prvků skriptu. Každou funkční část jde smazat samostatně, zbytek bude fungovat dál.
 
 ## Historie
-- **1.3** – tisk a uložení do PDF (část 45: čistý text, celé datum, adresy odkazů, obrázky v rozumné velikosti, videa jako odkaz), čistý režim na obrazovce (skript 0.5, klávesa C), automatické piktogramy klubů podle slov v adrese, připnuté Oblíbené jako dlaždice, oprava mizejícího panelu.
+- **1.3** – tisk a uložení do PDF (část 45: čistý text, celé datum, adresy odkazů, obrázky v rozumné velikosti, videa jako odkaz), čistý režim na obrazovce (skript 0.5, klávesa C), automatické piktogramy klubů podle slov v adrese a 52 záložních ikon pro ostatní, připnuté Oblíbené jako dlaždice, oprava mizejícího panelu.
 - **1.2** – skript 0.4: stroj času (posuvník do historie klubu s logaritmickou osou, rychlé skoky, datum, návrat zpět i do přítomnosti, pilulka „jsi v minulosti“ a patina), levý panel připnutý / sbalený / plovoucí.
 - **1.1** – skript 0.2: plovoucí okna vláken se špendlíkem a lištou, okno vpředu/vzadu, plovoucí video (i automaticky při odrolování), rozepsané odpovědi v oknech, paleta příkazů Ctrl+K, vlastní rozložení Oblíbených, režim zen. Styl: výška okna vlákna tažením za roh, okamžité výsledky hledání jako široká mozaika dlaždic, oprava lišty s názvem klubu přetékající přes levý panel, přehledový návod na vlastní barvy a obrázky.
 - **1.0** – drobečková navigace, Témata, téma klubu, Moje příspěvky, Novinky, Nastavení účtu, stránkování jako posuvný sloupec s čísly, čipy odkazů na kluby, počet přítomných v záložce, oprava menu v panelu, kompatibilita s Chrome 109 a Firefox 115, závěrečné sjednocení.

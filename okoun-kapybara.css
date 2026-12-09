@@ -2332,7 +2332,7 @@ html[data-ui-mode="standard"] .welcome-section img[alt="okoun-ikona"] {
 /* --- B) katalog: kde se ikona vykresluje (nesahat) --- */
 html[data-ui-mode="standard"] :is(.boards-section, .favorites-page, .topic-boards) a.row .name::before,
 html[data-ui-mode="standard"] .board-header a.title-link h1::before {
-  content: var(--club-emoji, none);
+  content: var(--club-emoji, var(--club-zaloha, none));
   display: inline-block;
   min-width: 1.15em;
   height: 1.15em;
@@ -2344,7 +2344,7 @@ html[data-ui-mode="standard"] .board-header a.title-link h1::before {
   text-align: center;
 }
 html[data-ui-mode="standard"] .active-users li .activity a::before {
-  content: var(--club-emoji, "◉ ");
+  content: var(--club-emoji, var(--club-zaloha, "◉ "));
 }
 html[data-ui-mode="standard"] .active-users li .activity a {
   background-image: none;
@@ -2398,6 +2398,67 @@ html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="m
 html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="deti"], [href*="rodic"], [href*="materstv"]) { --club-emoji: "🧸"; }
 html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="bydlen"], [href*="stavb"], [href*="rekonstruk"]) { --club-emoji: "🏠"; }
 html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href*="ryby"], [href*="rybar"]) { --club-emoji: "🎣"; }
+
+
+/* --- B3) ZÁLOŽNÍ PIKTOGRAMY pro všechny ostatní kluby ------------------
+   Kde slovník (B2) nic nenašel a klub není v katalogu, dostane klub
+   jednu z 52 neutrálních ikon. CSS neumí náhodu, takže výběr je „náhodný,
+   ale stálý“: podle prvního písmene adresy a toho, jestli druhé písmeno
+   je samohláska. Stejný klub má tak všude a pořád stejnou ikonu.
+   Slovník i katalog mají vždy přednost (jiná proměnná). Vypnutí: smaž tuto
+   podčást. */
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/a"] { --club-zaloha: "🔹"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/aa"], [href^="/boards/ae"], [href^="/boards/ai"], [href^="/boards/ao"], [href^="/boards/au"], [href^="/boards/ay"]) { --club-zaloha: "🫧"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/b"] { --club-zaloha: "⭐"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/ba"], [href^="/boards/be"], [href^="/boards/bi"], [href^="/boards/bo"], [href^="/boards/bu"], [href^="/boards/by"]) { --club-zaloha: "🎐"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/c"] { --club-zaloha: "🌙"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/ca"], [href^="/boards/ce"], [href^="/boards/ci"], [href^="/boards/co"], [href^="/boards/cu"], [href^="/boards/cy"]) { --club-zaloha: "🏮"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/d"] { --club-zaloha: "🌊"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/da"], [href^="/boards/de"], [href^="/boards/di"], [href^="/boards/do"], [href^="/boards/du"], [href^="/boards/dy"]) { --club-zaloha: "🔔"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/e"] { --club-zaloha: "🔥"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/ea"], [href^="/boards/ee"], [href^="/boards/ei"], [href^="/boards/eo"], [href^="/boards/eu"], [href^="/boards/ey"]) { --club-zaloha: "🎀"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/f"] { --club-zaloha: "🍀"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/fa"], [href^="/boards/fe"], [href^="/boards/fi"], [href^="/boards/fo"], [href^="/boards/fu"], [href^="/boards/fy"]) { --club-zaloha: "🧊"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/g"] { --club-zaloha: "🌻"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/ga"], [href^="/boards/ge"], [href^="/boards/gi"], [href^="/boards/go"], [href^="/boards/gu"], [href^="/boards/gy"]) { --club-zaloha: "🍃"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/h"] { --club-zaloha: "🍄"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/ha"], [href^="/boards/he"], [href^="/boards/hi"], [href^="/boards/ho"], [href^="/boards/hu"], [href^="/boards/hy"]) { --club-zaloha: "🌾"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/i"] { --club-zaloha: "🪐"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/ia"], [href^="/boards/ie"], [href^="/boards/ii"], [href^="/boards/io"], [href^="/boards/iu"], [href^="/boards/iy"]) { --club-zaloha: "🌺"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/j"] { --club-zaloha: "💎"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/ja"], [href^="/boards/je"], [href^="/boards/ji"], [href^="/boards/jo"], [href^="/boards/ju"], [href^="/boards/jy"]) { --club-zaloha: "🪷"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/k"] { --club-zaloha: "🎈"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/ka"], [href^="/boards/ke"], [href^="/boards/ki"], [href^="/boards/ko"], [href^="/boards/ku"], [href^="/boards/ky"]) { --club-zaloha: "⛰️"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/l"] { --club-zaloha: "🎯"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/la"], [href^="/boards/le"], [href^="/boards/li"], [href^="/boards/lo"], [href^="/boards/lu"], [href^="/boards/ly"]) { --club-zaloha: "🏝️"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/m"] { --club-zaloha: "🧩"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/ma"], [href^="/boards/me"], [href^="/boards/mi"], [href^="/boards/mo"], [href^="/boards/mu"], [href^="/boards/my"]) { --club-zaloha: "🌋"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/n"] { --club-zaloha: "🎲"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/na"], [href^="/boards/ne"], [href^="/boards/ni"], [href^="/boards/no"], [href^="/boards/nu"], [href^="/boards/ny"]) { --club-zaloha: "🛸"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/o"] { --club-zaloha: "🪁"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/oa"], [href^="/boards/oe"], [href^="/boards/oi"], [href^="/boards/oo"], [href^="/boards/ou"], [href^="/boards/oy"]) { --club-zaloha: "🚀"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/p"] { --club-zaloha: "🧲"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/pa"], [href^="/boards/pe"], [href^="/boards/pi"], [href^="/boards/po"], [href^="/boards/pu"], [href^="/boards/py"]) { --club-zaloha: "🪸"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/q"] { --club-zaloha: "🔮"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/qa"], [href^="/boards/qe"], [href^="/boards/qi"], [href^="/boards/qo"], [href^="/boards/qu"], [href^="/boards/qy"]) { --club-zaloha: "🎪"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/r"] { --club-zaloha: "🗝️"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/ra"], [href^="/boards/re"], [href^="/boards/ri"], [href^="/boards/ro"], [href^="/boards/ru"], [href^="/boards/ry"]) { --club-zaloha: "🎭"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/s"] { --club-zaloha: "⚓"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/sa"], [href^="/boards/se"], [href^="/boards/si"], [href^="/boards/so"], [href^="/boards/su"], [href^="/boards/sy"]) { --club-zaloha: "🎡"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/t"] { --club-zaloha: "🌀"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/ta"], [href^="/boards/te"], [href^="/boards/ti"], [href^="/boards/to"], [href^="/boards/tu"], [href^="/boards/ty"]) { --club-zaloha: "🎠"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/u"] { --club-zaloha: "❄️"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/ua"], [href^="/boards/ue"], [href^="/boards/ui"], [href^="/boards/uo"], [href^="/boards/uu"], [href^="/boards/uy"]) { --club-zaloha: "🗿"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/v"] { --club-zaloha: "🌈"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/va"], [href^="/boards/ve"], [href^="/boards/vi"], [href^="/boards/vo"], [href^="/boards/vu"], [href^="/boards/vy"]) { --club-zaloha: "🦉"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/w"] { --club-zaloha: "🍁"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/wa"], [href^="/boards/we"], [href^="/boards/wi"], [href^="/boards/wo"], [href^="/boards/wu"], [href^="/boards/wy"]) { --club-zaloha: "🦋"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/x"] { --club-zaloha: "🌵"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/xa"], [href^="/boards/xe"], [href^="/boards/xi"], [href^="/boards/xo"], [href^="/boards/xu"], [href^="/boards/xy"]) { --club-zaloha: "🐙"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/y"] { --club-zaloha: "🐚"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/ya"], [href^="/boards/ye"], [href^="/boards/yi"], [href^="/boards/yo"], [href^="/boards/yu"], [href^="/boards/yy"]) { --club-zaloha: "🦊"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link)[href^="/boards/z"] { --club-zaloha: "🪶"; }
+html[data-ui-mode="standard"] :is(a.row, .activity a, a.title-link):is([href^="/boards/za"], [href^="/boards/ze"], [href^="/boards/zi"], [href^="/boards/zo"], [href^="/boards/zu"], [href^="/boards/zy"]) { --club-zaloha: "🐢"; }
 
 /* --- B) KATALOG IKON – šablona. Jeden řádek na klub:
        emoji:   --club-emoji: "⚽";
