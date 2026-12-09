@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.38.2
+   verze 1.39
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -1539,24 +1539,24 @@ html[data-ui-mode="standard"] article.post:has(.okimg-sized) .okimg-sized img {
 
 /* MOJI LIDÉ – sem si dopiš přezdívky (přesně, jak jsou na Okounu).
    Jejich příspěvky dostanou barevný okraj, avatar prstenec. */
-html[data-ui-mode="standard"] article.post:has(.avatar-trigger:is(
+html[data-ui-mode="standard"] article.post:is(:has(.avatar-trigger:is(
   [aria-label="Profil uživatele spotter"]
-)) .body-wrap {
+)), :is([data-hbx-autor="spotter"])) .body-wrap {
   box-shadow: inset 3px 0 0 var(--hb-primary);
   padding-left: 14px;
 }
 
 /* TLUMENÍ – přezdívky, které chceš vidět jen jako šedý stín (najetím se ukážou) */
-html[data-ui-mode="standard"] article.post:has(.avatar-trigger:is(
+html[data-ui-mode="standard"] article.post:is(:has(.avatar-trigger:is(
   [aria-label="Profil uživatele NIKDO_NEZADAN"]
-)) {
+)), :is([data-hbx-autor="NIKDO_NEZADAN"])) {
   opacity: .25;
   filter: grayscale(1);
   transition: opacity .2s var(--hb-ease);
 }
-html[data-ui-mode="standard"] article.post:has(.avatar-trigger:is(
+html[data-ui-mode="standard"] article.post:is(:has(.avatar-trigger:is(
   [aria-label="Profil uživatele NIKDO_NEZADAN"]
-)):hover { opacity: 1; filter: none; }
+)), :is([data-hbx-autor="NIKDO_NEZADAN"])):hover { opacity: 1; filter: none; }
 
 
 /* ==========================================================================
@@ -1703,9 +1703,9 @@ html[data-ui-mode="standard"] .threads > section.thread:has(.avatar-trigger:is(
   [aria-label="Profil uživatele spotter"]
 ))::before { height: 6px; }
 
-html[data-ui-mode="standard"] .threads > section.thread:not(:has(article.post:not(:has(.avatar-trigger:is(
+html[data-ui-mode="standard"] .threads > section.thread:not(:has(article.post:not(:is(:has(.avatar-trigger:is(
   [aria-label="Profil uživatele NIKDO_NEZADAN"]
-))))) {
+)), :is([data-hbx-autor="NIKDO_NEZADAN"]))))) {
   opacity: .3;
   filter: grayscale(1);
 }
@@ -2083,32 +2083,32 @@ html[data-ui-mode="standard"] .boards-section .list > li:nth-child(n+13) { align
 html[data-ui-mode="standard"] .welcome-section a[href*="#vzhled-"] { display: none; }
 
 /* --- A) paleta barev klubu (mění akcent celé stránky klubu) --- */
-html[data-ui-mode="standard"]:has(.welcome-section a[href$="#vzhled-tyrkys"])   { --club-accent: #2ec4b6; }
-html[data-ui-mode="standard"]:has(.welcome-section a[href$="#vzhled-modra"])    { --club-accent: #4c8dff; }
-html[data-ui-mode="standard"]:has(.welcome-section a[href$="#vzhled-fialova"])  { --club-accent: #9b6bff; }
-html[data-ui-mode="standard"]:has(.welcome-section a[href$="#vzhled-ruzova"])   { --club-accent: #ff5fa2; }
-html[data-ui-mode="standard"]:has(.welcome-section a[href$="#vzhled-cervena"])  { --club-accent: #ff4d4d; }
-html[data-ui-mode="standard"]:has(.welcome-section a[href$="#vzhled-oranzova"]) { --club-accent: #ff8a3d; }
-html[data-ui-mode="standard"]:has(.welcome-section a[href$="#vzhled-zlata"])    { --club-accent: #e0b04a; }
-html[data-ui-mode="standard"]:has(.welcome-section a[href$="#vzhled-zelena"])   { --club-accent: #5bc85b; }
-html[data-ui-mode="standard"]:has(.welcome-section a[href$="#vzhled-seda"])     { --club-accent: #9aa5ad; }
+html[data-ui-mode="standard"]:is(:has(.welcome-section a[href$="#vzhled-tyrkys"]), [data-hbx-vzhled~="tyrkys"])   { --club-accent: #2ec4b6; }
+html[data-ui-mode="standard"]:is(:has(.welcome-section a[href$="#vzhled-modra"]), [data-hbx-vzhled~="modra"])    { --club-accent: #4c8dff; }
+html[data-ui-mode="standard"]:is(:has(.welcome-section a[href$="#vzhled-fialova"]), [data-hbx-vzhled~="fialova"])  { --club-accent: #9b6bff; }
+html[data-ui-mode="standard"]:is(:has(.welcome-section a[href$="#vzhled-ruzova"]), [data-hbx-vzhled~="ruzova"])   { --club-accent: #ff5fa2; }
+html[data-ui-mode="standard"]:is(:has(.welcome-section a[href$="#vzhled-cervena"]), [data-hbx-vzhled~="cervena"])  { --club-accent: #ff4d4d; }
+html[data-ui-mode="standard"]:is(:has(.welcome-section a[href$="#vzhled-oranzova"]), [data-hbx-vzhled~="oranzova"]) { --club-accent: #ff8a3d; }
+html[data-ui-mode="standard"]:is(:has(.welcome-section a[href$="#vzhled-zlata"]), [data-hbx-vzhled~="zlata"])    { --club-accent: #e0b04a; }
+html[data-ui-mode="standard"]:is(:has(.welcome-section a[href$="#vzhled-zelena"]), [data-hbx-vzhled~="zelena"])   { --club-accent: #5bc85b; }
+html[data-ui-mode="standard"]:is(:has(.welcome-section a[href$="#vzhled-seda"]), [data-hbx-vzhled~="seda"])     { --club-accent: #9aa5ad; }
 
 /* Když má klub vlastní akcent (z A i z B), převezme ho primární barva
    a pozadí stránky dostane jemný nádech. Ve světlém tématu tlumeněji. */
 html[data-ui-mode="standard"][data-theme="dark"] { --club-tint: 16%; }
 html[data-ui-mode="standard"] { --club-tint: 7%; }
-html[data-ui-mode="standard"]:has(.board-header) {
+html[data-ui-mode="standard"]:is(:has(.board-header), .hbx-f-klub) {
   --hb-primary: var(--club-accent, var(--hb-primary-base));
 }
 html[data-ui-mode="standard"][data-theme="dark"] { --hb-primary-base: #4ff0c9; }
 html[data-ui-mode="standard"]:is([data-theme="light"], [data-theme="traditional"], :not([data-theme])) { --hb-primary-base: #2f6f68; }
-html[data-ui-mode="standard"]:has(.board-header) body {
+html[data-ui-mode="standard"]:is(:has(.board-header), .hbx-f-klub) body {
   background:
     radial-gradient(1200px 700px at 70% -10%, color-mix(in srgb, var(--club-accent, transparent) var(--club-tint), transparent), transparent 65%),
     var(--hb-bg-art, none),
     var(--hb-bg);
 }
-@supports not (color: color-mix(in srgb, red, blue)) { html[data-ui-mode="standard"]:has(.board-header) body { background: radial-gradient(1200px 700px at 70% -10%, transparent, transparent 65%),
+@supports not (color: color-mix(in srgb, red, blue)) { html[data-ui-mode="standard"]:is(:has(.board-header), .hbx-f-klub) body { background: radial-gradient(1200px 700px at 70% -10%, transparent, transparent 65%),
     var(--hb-bg-art, none),
     var(--hb-bg); } }
 
@@ -2129,11 +2129,11 @@ html[data-ui-mode="standard"]:is([data-theme="light"], [data-theme="traditional"
   opacity: .08; /* civilní světlé téma: tapeta jen jako náznak */
 }
 /* S tapetou jsou karty lehce průsvitné, aby tapeta prosvítala */
-html[data-ui-mode="standard"]:has(.welcome-section img:is([alt="okoun-tapeta"], [alt="okoun-tapeta-jemna"])) {
+html[data-ui-mode="standard"]:is(:has(.welcome-section img:is([alt="okoun-tapeta"], [alt="okoun-tapeta-jemna"])), :is([data-hbx-vzhled~="okoun-tapeta"], [data-hbx-vzhled~="okoun-tapeta-jemna"])) {
   --hb-surface: color-mix(in srgb, var(--hb-surface-solid, #0d141c) 82%, transparent);
 }
-@supports not (color: color-mix(in srgb, red, blue)) { html[data-ui-mode="standard"]:has(.welcome-section img:is([alt="okoun-tapeta"], [alt="okoun-tapeta-jemna"])) { --hb-surface: var(--hb-surface-solid, #0d141c); } }
-html[data-ui-mode="standard"]:has(.welcome-section img:is([alt="okoun-tapeta"], [alt="okoun-tapeta-jemna"])) .threads > section.thread {
+@supports not (color: color-mix(in srgb, red, blue)) { html[data-ui-mode="standard"]:is(:has(.welcome-section img:is([alt="okoun-tapeta"], [alt="okoun-tapeta-jemna"])), :is([data-hbx-vzhled~="okoun-tapeta"], [data-hbx-vzhled~="okoun-tapeta-jemna"])) { --hb-surface: var(--hb-surface-solid, #0d141c); } }
+html[data-ui-mode="standard"]:is(:has(.welcome-section img:is([alt="okoun-tapeta"], [alt="okoun-tapeta-jemna"])), :is([data-hbx-vzhled~="okoun-tapeta"], [data-hbx-vzhled~="okoun-tapeta-jemna"])) .threads > section.thread {
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
 }
@@ -2162,7 +2162,7 @@ html[data-ui-mode="standard"] :is(.welcome-section, .html-body, .markdown) a:is(
 
 /* --- B) KATALOG ČTENÁŘE – šablona (zkopíruj blok a změň adresu a barvu).
        Adresa klubu = část URL za /boards/. Tapeta je volitelná. --- */
-html[data-ui-mode="standard"]:has(.board-header a.title-link[href="/boards/vsedni_dny_pro_asocialni_nuly"]) {
+html[data-ui-mode="standard"]:is(:has(.board-header a.title-link[href="/boards/vsedni_dny_pro_asocialni_nuly"]), [data-hbx-klub="vsedni_dny_pro_asocialni_nuly"]) {
   --club-accent: #ff8a3d;
 }
 /* stejný klub na hlavní stránce: obarvit jeho dlaždici */
@@ -2344,32 +2344,32 @@ html[data-ui-mode="standard"] article.post .author::first-letter {
   font-family: var(--hb-font-display);
 }
 
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele a" i]) { --name-h: 0; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele b" i]) { --name-h: 152; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele c" i]) { --name-h: 305; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele d" i]) { --name-h: 97; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele e" i]) { --name-h: 249; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele f" i]) { --name-h: 42; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele g" i]) { --name-h: 194; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele h" i]) { --name-h: 346; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele i" i]) { --name-h: 138; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele j" i]) { --name-h: 291; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele k" i]) { --name-h: 83; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele l" i]) { --name-h: 235; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele m" i]) { --name-h: 28; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele n" i]) { --name-h: 180; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele o" i]) { --name-h: 332; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele p" i]) { --name-h: 125; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele q" i]) { --name-h: 277; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele r" i]) { --name-h: 69; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele s" i]) { --name-h: 222; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele t" i]) { --name-h: 14; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele u" i]) { --name-h: 166; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele v" i]) { --name-h: 318; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele w" i]) { --name-h: 111; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele x" i]) { --name-h: 263; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele y" i]) { --name-h: 55; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(.avatar-trigger[aria-label^="Profil uživatele z" i]) { --name-h: 208; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele a" i]), [data-hbx-autor^="a" i]) { --name-h: 0; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele b" i]), [data-hbx-autor^="b" i]) { --name-h: 152; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele c" i]), [data-hbx-autor^="c" i]) { --name-h: 305; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele d" i]), [data-hbx-autor^="d" i]) { --name-h: 97; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele e" i]), [data-hbx-autor^="e" i]) { --name-h: 249; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele f" i]), [data-hbx-autor^="f" i]) { --name-h: 42; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele g" i]), [data-hbx-autor^="g" i]) { --name-h: 194; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele h" i]), [data-hbx-autor^="h" i]) { --name-h: 346; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele i" i]), [data-hbx-autor^="i" i]) { --name-h: 138; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele j" i]), [data-hbx-autor^="j" i]) { --name-h: 291; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele k" i]), [data-hbx-autor^="k" i]) { --name-h: 83; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele l" i]), [data-hbx-autor^="l" i]) { --name-h: 235; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele m" i]), [data-hbx-autor^="m" i]) { --name-h: 28; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele n" i]), [data-hbx-autor^="n" i]) { --name-h: 180; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele o" i]), [data-hbx-autor^="o" i]) { --name-h: 332; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele p" i]), [data-hbx-autor^="p" i]) { --name-h: 125; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele q" i]), [data-hbx-autor^="q" i]) { --name-h: 277; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele r" i]), [data-hbx-autor^="r" i]) { --name-h: 69; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele s" i]), [data-hbx-autor^="s" i]) { --name-h: 222; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele t" i]), [data-hbx-autor^="t" i]) { --name-h: 14; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele u" i]), [data-hbx-autor^="u" i]) { --name-h: 166; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele v" i]), [data-hbx-autor^="v" i]) { --name-h: 318; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele w" i]), [data-hbx-autor^="w" i]) { --name-h: 111; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele x" i]), [data-hbx-autor^="x" i]) { --name-h: 263; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele y" i]), [data-hbx-autor^="y" i]) { --name-h: 55; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(.avatar-trigger[aria-label^="Profil uživatele z" i]), [data-hbx-autor^="z" i]) { --name-h: 208; }
 
 /* --- Přítomní v textovém režimu: mrak jmen místo teček ---
    (style queries: Chrome/Edge 111+, Safari 18+; jinde zůstanou tečky) */
@@ -2627,75 +2627,75 @@ html[data-ui-mode="standard"][data-theme$="light"] .posts > article.post {
 @supports not (color: color-mix(in srgb, red, blue)) { html[data-ui-mode="standard"][data-theme$="light"] .posts > article.post { background-image: linear-gradient(90deg, transparent, transparent 30%); } }
 
 /* Hodina (24 pravidel; " 9:" nezachytí " 19:", protože před devítkou je mezera) */
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 0:"]) { --hb-hod: "0"; --hb-sky: hsl(232 45% 58%); }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 1:"]) { --hb-hod: "1"; --hb-sky: hsl(232 45% 58%); }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 2:"]) { --hb-hod: "2"; --hb-sky: hsl(232 45% 58%); }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 3:"]) { --hb-hod: "3"; --hb-sky: hsl(232 45% 58%); }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 4:"]) { --hb-hod: "4"; --hb-sky: hsl(232 45% 58%); }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 5:"]) { --hb-hod: "5"; --hb-sky: hsl(18 55% 58%); }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 6:"]) { --hb-hod: "6"; --hb-sky: hsl(18 55% 58%); }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 7:"]) { --hb-hod: "7"; --hb-sky: hsl(42 60% 58%); }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 8:"]) { --hb-hod: "8"; --hb-sky: hsl(42 60% 58%); }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 9:"]) { --hb-hod: "9"; --hb-sky: hsl(42 60% 58%); }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 10:"]) { --hb-hod: "10"; --hb-sky: hsl(42 60% 58%); }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 11:"]) { --hb-hod: "11"; --hb-sky: hsl(190 25% 58%); }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 12:"]) { --hb-hod: "12"; --hb-sky: hsl(190 25% 58%); }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 13:"]) { --hb-hod: "13"; --hb-sky: hsl(190 25% 58%); }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 14:"]) { --hb-hod: "14"; --hb-sky: hsl(190 25% 58%); }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 15:"]) { --hb-hod: "15"; --hb-sky: hsl(190 25% 58%); }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 16:"]) { --hb-hod: "16"; --hb-sky: hsl(28 50% 58%); }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 17:"]) { --hb-hod: "17"; --hb-sky: hsl(28 50% 58%); }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 18:"]) { --hb-hod: "18"; --hb-sky: hsl(28 50% 58%); }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 19:"]) { --hb-hod: "19"; --hb-sky: hsl(275 40% 58%); }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 20:"]) { --hb-hod: "20"; --hb-sky: hsl(275 40% 58%); }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 21:"]) { --hb-hod: "21"; --hb-sky: hsl(275 40% 58%); }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 22:"]) { --hb-hod: "22"; --hb-sky: hsl(275 40% 58%); }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 23:"]) { --hb-hod: "23"; --hb-sky: hsl(232 45% 58%); }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 0:"]), [data-hbx-h="0"]) { --hb-hod: "0"; --hb-sky: hsl(232 45% 58%); }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 1:"]), [data-hbx-h="1"]) { --hb-hod: "1"; --hb-sky: hsl(232 45% 58%); }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 2:"]), [data-hbx-h="2"]) { --hb-hod: "2"; --hb-sky: hsl(232 45% 58%); }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 3:"]), [data-hbx-h="3"]) { --hb-hod: "3"; --hb-sky: hsl(232 45% 58%); }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 4:"]), [data-hbx-h="4"]) { --hb-hod: "4"; --hb-sky: hsl(232 45% 58%); }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 5:"]), [data-hbx-h="5"]) { --hb-hod: "5"; --hb-sky: hsl(18 55% 58%); }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 6:"]), [data-hbx-h="6"]) { --hb-hod: "6"; --hb-sky: hsl(18 55% 58%); }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 7:"]), [data-hbx-h="7"]) { --hb-hod: "7"; --hb-sky: hsl(42 60% 58%); }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 8:"]), [data-hbx-h="8"]) { --hb-hod: "8"; --hb-sky: hsl(42 60% 58%); }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 9:"]), [data-hbx-h="9"]) { --hb-hod: "9"; --hb-sky: hsl(42 60% 58%); }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 10:"]), [data-hbx-h="10"]) { --hb-hod: "10"; --hb-sky: hsl(42 60% 58%); }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 11:"]), [data-hbx-h="11"]) { --hb-hod: "11"; --hb-sky: hsl(190 25% 58%); }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 12:"]), [data-hbx-h="12"]) { --hb-hod: "12"; --hb-sky: hsl(190 25% 58%); }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 13:"]), [data-hbx-h="13"]) { --hb-hod: "13"; --hb-sky: hsl(190 25% 58%); }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 14:"]), [data-hbx-h="14"]) { --hb-hod: "14"; --hb-sky: hsl(190 25% 58%); }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 15:"]), [data-hbx-h="15"]) { --hb-hod: "15"; --hb-sky: hsl(190 25% 58%); }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 16:"]), [data-hbx-h="16"]) { --hb-hod: "16"; --hb-sky: hsl(28 50% 58%); }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 17:"]), [data-hbx-h="17"]) { --hb-hod: "17"; --hb-sky: hsl(28 50% 58%); }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 18:"]), [data-hbx-h="18"]) { --hb-hod: "18"; --hb-sky: hsl(28 50% 58%); }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 19:"]), [data-hbx-h="19"]) { --hb-hod: "19"; --hb-sky: hsl(275 40% 58%); }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 20:"]), [data-hbx-h="20"]) { --hb-hod: "20"; --hb-sky: hsl(275 40% 58%); }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 21:"]), [data-hbx-h="21"]) { --hb-hod: "21"; --hb-sky: hsl(275 40% 58%); }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 22:"]), [data-hbx-h="22"]) { --hb-hod: "22"; --hb-sky: hsl(275 40% 58%); }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 23:"]), [data-hbx-h="23"]) { --hb-hod: "23"; --hb-sky: hsl(232 45% 58%); }
 
 /* Den a měsíc (pro hodiny stroje a brány dne) */
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="1. "]) { --hb-den: "1."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="2. "]) { --hb-den: "2."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="3. "]) { --hb-den: "3."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="4. "]) { --hb-den: "4."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="5. "]) { --hb-den: "5."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="6. "]) { --hb-den: "6."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="7. "]) { --hb-den: "7."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="8. "]) { --hb-den: "8."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="9. "]) { --hb-den: "9."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="10. "]) { --hb-den: "10."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="11. "]) { --hb-den: "11."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="12. "]) { --hb-den: "12."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="13. "]) { --hb-den: "13."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="14. "]) { --hb-den: "14."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="15. "]) { --hb-den: "15."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="16. "]) { --hb-den: "16."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="17. "]) { --hb-den: "17."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="18. "]) { --hb-den: "18."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="19. "]) { --hb-den: "19."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="20. "]) { --hb-den: "20."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="21. "]) { --hb-den: "21."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="22. "]) { --hb-den: "22."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="23. "]) { --hb-den: "23."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="24. "]) { --hb-den: "24."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="25. "]) { --hb-den: "25."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="26. "]) { --hb-den: "26."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="27. "]) { --hb-den: "27."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="28. "]) { --hb-den: "28."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="29. "]) { --hb-den: "29."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="30. "]) { --hb-den: "30."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="31. "]) { --hb-den: "31."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=". 1. 20"]) { --hb-mes: "1."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=". 2. 20"]) { --hb-mes: "2."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=". 3. 20"]) { --hb-mes: "3."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=". 4. 20"]) { --hb-mes: "4."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=". 5. 20"]) { --hb-mes: "5."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=". 6. 20"]) { --hb-mes: "6."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=". 7. 20"]) { --hb-mes: "7."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=". 8. 20"]) { --hb-mes: "8."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=". 9. 20"]) { --hb-mes: "9."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=". 10. 20"]) { --hb-mes: "10."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=". 11. 20"]) { --hb-mes: "11."; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=". 12. 20"]) { --hb-mes: "12."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="1.\a0"]), [data-hbx-d="1"]) { --hb-den: "1."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="2.\a0"]), [data-hbx-d="2"]) { --hb-den: "2."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="3.\a0"]), [data-hbx-d="3"]) { --hb-den: "3."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="4.\a0"]), [data-hbx-d="4"]) { --hb-den: "4."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="5.\a0"]), [data-hbx-d="5"]) { --hb-den: "5."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="6.\a0"]), [data-hbx-d="6"]) { --hb-den: "6."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="7.\a0"]), [data-hbx-d="7"]) { --hb-den: "7."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="8.\a0"]), [data-hbx-d="8"]) { --hb-den: "8."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="9.\a0"]), [data-hbx-d="9"]) { --hb-den: "9."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="10.\a0"]), [data-hbx-d="10"]) { --hb-den: "10."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="11.\a0"]), [data-hbx-d="11"]) { --hb-den: "11."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="12.\a0"]), [data-hbx-d="12"]) { --hb-den: "12."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="13.\a0"]), [data-hbx-d="13"]) { --hb-den: "13."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="14.\a0"]), [data-hbx-d="14"]) { --hb-den: "14."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="15.\a0"]), [data-hbx-d="15"]) { --hb-den: "15."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="16.\a0"]), [data-hbx-d="16"]) { --hb-den: "16."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="17.\a0"]), [data-hbx-d="17"]) { --hb-den: "17."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="18.\a0"]), [data-hbx-d="18"]) { --hb-den: "18."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="19.\a0"]), [data-hbx-d="19"]) { --hb-den: "19."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="20.\a0"]), [data-hbx-d="20"]) { --hb-den: "20."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="21.\a0"]), [data-hbx-d="21"]) { --hb-den: "21."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="22.\a0"]), [data-hbx-d="22"]) { --hb-den: "22."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="23.\a0"]), [data-hbx-d="23"]) { --hb-den: "23."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="24.\a0"]), [data-hbx-d="24"]) { --hb-den: "24."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="25.\a0"]), [data-hbx-d="25"]) { --hb-den: "25."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="26.\a0"]), [data-hbx-d="26"]) { --hb-den: "26."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="27.\a0"]), [data-hbx-d="27"]) { --hb-den: "27."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="28.\a0"]), [data-hbx-d="28"]) { --hb-den: "28."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="29.\a0"]), [data-hbx-d="29"]) { --hb-den: "29."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="30.\a0"]), [data-hbx-d="30"]) { --hb-den: "30."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="31.\a0"]), [data-hbx-d="31"]) { --hb-den: "31."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=".\a0 1.\a0 20"]), [data-hbx-m="1"]) { --hb-mes: "1."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=".\a0 2.\a0 20"]), [data-hbx-m="2"]) { --hb-mes: "2."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=".\a0 3.\a0 20"]), [data-hbx-m="3"]) { --hb-mes: "3."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=".\a0 4.\a0 20"]), [data-hbx-m="4"]) { --hb-mes: "4."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=".\a0 5.\a0 20"]), [data-hbx-m="5"]) { --hb-mes: "5."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=".\a0 6.\a0 20"]), [data-hbx-m="6"]) { --hb-mes: "6."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=".\a0 7.\a0 20"]), [data-hbx-m="7"]) { --hb-mes: "7."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=".\a0 8.\a0 20"]), [data-hbx-m="8"]) { --hb-mes: "8."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=".\a0 9.\a0 20"]), [data-hbx-m="9"]) { --hb-mes: "9."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=".\a0 10.\a0 20"]), [data-hbx-m="10"]) { --hb-mes: "10."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=".\a0 11.\a0 20"]), [data-hbx-m="11"]) { --hb-mes: "11."; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=".\a0 12.\a0 20"]), [data-hbx-m="12"]) { --hb-mes: "12."; }
 
 /* Brány: ::before příspěvku, který začíná novou hodinu/den. Leží v mezeře
    nad příspěvkem (absolutně), mřížku příspěvku nijak nemění. */
@@ -2715,62 +2715,62 @@ html[data-ui-mode="standard"] .posts > article.post::before {
 }
 @supports not (color: color-mix(in srgb, red, blue)) { html[data-ui-mode="standard"] .posts > article.post::before { border-bottom: 1px solid var(--hb-line); color: var(--hb-sky); } }
 /* Brána hodiny */
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 0:"]) + article.post:not(:has(> .post-main > .post-header button.date[title*=" 0:"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 1:"]) + article.post:not(:has(> .post-main > .post-header button.date[title*=" 1:"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 2:"]) + article.post:not(:has(> .post-main > .post-header button.date[title*=" 2:"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 3:"]) + article.post:not(:has(> .post-main > .post-header button.date[title*=" 3:"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 4:"]) + article.post:not(:has(> .post-main > .post-header button.date[title*=" 4:"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 5:"]) + article.post:not(:has(> .post-main > .post-header button.date[title*=" 5:"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 6:"]) + article.post:not(:has(> .post-main > .post-header button.date[title*=" 6:"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 7:"]) + article.post:not(:has(> .post-main > .post-header button.date[title*=" 7:"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 8:"]) + article.post:not(:has(> .post-main > .post-header button.date[title*=" 8:"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 9:"]) + article.post:not(:has(> .post-main > .post-header button.date[title*=" 9:"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 10:"]) + article.post:not(:has(> .post-main > .post-header button.date[title*=" 10:"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 11:"]) + article.post:not(:has(> .post-main > .post-header button.date[title*=" 11:"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 12:"]) + article.post:not(:has(> .post-main > .post-header button.date[title*=" 12:"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 13:"]) + article.post:not(:has(> .post-main > .post-header button.date[title*=" 13:"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 14:"]) + article.post:not(:has(> .post-main > .post-header button.date[title*=" 14:"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 15:"]) + article.post:not(:has(> .post-main > .post-header button.date[title*=" 15:"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 16:"]) + article.post:not(:has(> .post-main > .post-header button.date[title*=" 16:"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 17:"]) + article.post:not(:has(> .post-main > .post-header button.date[title*=" 17:"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 18:"]) + article.post:not(:has(> .post-main > .post-header button.date[title*=" 18:"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 19:"]) + article.post:not(:has(> .post-main > .post-header button.date[title*=" 19:"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 20:"]) + article.post:not(:has(> .post-main > .post-header button.date[title*=" 20:"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 21:"]) + article.post:not(:has(> .post-main > .post-header button.date[title*=" 21:"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 22:"]) + article.post:not(:has(> .post-main > .post-header button.date[title*=" 22:"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title*=" 23:"]) + article.post:not(:has(> .post-main > .post-header button.date[title*=" 23:"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 0:"]), [data-hbx-h="0"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title*=" 0:"]), [data-hbx-h="0"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 1:"]), [data-hbx-h="1"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title*=" 1:"]), [data-hbx-h="1"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 2:"]), [data-hbx-h="2"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title*=" 2:"]), [data-hbx-h="2"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 3:"]), [data-hbx-h="3"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title*=" 3:"]), [data-hbx-h="3"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 4:"]), [data-hbx-h="4"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title*=" 4:"]), [data-hbx-h="4"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 5:"]), [data-hbx-h="5"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title*=" 5:"]), [data-hbx-h="5"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 6:"]), [data-hbx-h="6"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title*=" 6:"]), [data-hbx-h="6"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 7:"]), [data-hbx-h="7"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title*=" 7:"]), [data-hbx-h="7"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 8:"]), [data-hbx-h="8"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title*=" 8:"]), [data-hbx-h="8"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 9:"]), [data-hbx-h="9"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title*=" 9:"]), [data-hbx-h="9"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 10:"]), [data-hbx-h="10"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title*=" 10:"]), [data-hbx-h="10"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 11:"]), [data-hbx-h="11"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title*=" 11:"]), [data-hbx-h="11"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 12:"]), [data-hbx-h="12"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title*=" 12:"]), [data-hbx-h="12"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 13:"]), [data-hbx-h="13"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title*=" 13:"]), [data-hbx-h="13"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 14:"]), [data-hbx-h="14"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title*=" 14:"]), [data-hbx-h="14"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 15:"]), [data-hbx-h="15"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title*=" 15:"]), [data-hbx-h="15"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 16:"]), [data-hbx-h="16"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title*=" 16:"]), [data-hbx-h="16"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 17:"]), [data-hbx-h="17"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title*=" 17:"]), [data-hbx-h="17"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 18:"]), [data-hbx-h="18"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title*=" 18:"]), [data-hbx-h="18"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 19:"]), [data-hbx-h="19"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title*=" 19:"]), [data-hbx-h="19"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 20:"]), [data-hbx-h="20"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title*=" 20:"]), [data-hbx-h="20"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 21:"]), [data-hbx-h="21"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title*=" 21:"]), [data-hbx-h="21"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 22:"]), [data-hbx-h="22"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title*=" 22:"]), [data-hbx-h="22"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title*=" 23:"]), [data-hbx-h="23"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title*=" 23:"]), [data-hbx-h="23"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-txt: "◷ " var(--hb-hod) " h"; }
 /* Brána dne (přebije bránu hodiny) */
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="1. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="1. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="2. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="2. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="3. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="3. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="4. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="4. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="5. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="5. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="6. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="6. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="7. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="7. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="8. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="8. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="9. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="9. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="10. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="10. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="11. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="11. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="12. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="12. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="13. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="13. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="14. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="14. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="15. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="15. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="16. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="16. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="17. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="17. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="18. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="18. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="19. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="19. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="20. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="20. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="21. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="21. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="22. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="22. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="23. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="23. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="24. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="24. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="25. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="25. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="26. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="26. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="27. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="27. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="28. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="28. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="29. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="29. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="30. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="30. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
-html[data-ui-mode="standard"] .posts > article.post:has(> .post-main > .post-header button.date[title^="31. "]) + article.post:not(:has(> .post-main > .post-header button.date[title^="31. "])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="1.\a0"]), [data-hbx-d="1"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="1.\a0"]), [data-hbx-d="1"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="2.\a0"]), [data-hbx-d="2"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="2.\a0"]), [data-hbx-d="2"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="3.\a0"]), [data-hbx-d="3"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="3.\a0"]), [data-hbx-d="3"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="4.\a0"]), [data-hbx-d="4"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="4.\a0"]), [data-hbx-d="4"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="5.\a0"]), [data-hbx-d="5"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="5.\a0"]), [data-hbx-d="5"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="6.\a0"]), [data-hbx-d="6"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="6.\a0"]), [data-hbx-d="6"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="7.\a0"]), [data-hbx-d="7"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="7.\a0"]), [data-hbx-d="7"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="8.\a0"]), [data-hbx-d="8"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="8.\a0"]), [data-hbx-d="8"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="9.\a0"]), [data-hbx-d="9"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="9.\a0"]), [data-hbx-d="9"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="10.\a0"]), [data-hbx-d="10"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="10.\a0"]), [data-hbx-d="10"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="11.\a0"]), [data-hbx-d="11"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="11.\a0"]), [data-hbx-d="11"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="12.\a0"]), [data-hbx-d="12"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="12.\a0"]), [data-hbx-d="12"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="13.\a0"]), [data-hbx-d="13"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="13.\a0"]), [data-hbx-d="13"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="14.\a0"]), [data-hbx-d="14"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="14.\a0"]), [data-hbx-d="14"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="15.\a0"]), [data-hbx-d="15"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="15.\a0"]), [data-hbx-d="15"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="16.\a0"]), [data-hbx-d="16"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="16.\a0"]), [data-hbx-d="16"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="17.\a0"]), [data-hbx-d="17"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="17.\a0"]), [data-hbx-d="17"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="18.\a0"]), [data-hbx-d="18"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="18.\a0"]), [data-hbx-d="18"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="19.\a0"]), [data-hbx-d="19"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="19.\a0"]), [data-hbx-d="19"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="20.\a0"]), [data-hbx-d="20"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="20.\a0"]), [data-hbx-d="20"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="21.\a0"]), [data-hbx-d="21"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="21.\a0"]), [data-hbx-d="21"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="22.\a0"]), [data-hbx-d="22"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="22.\a0"]), [data-hbx-d="22"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="23.\a0"]), [data-hbx-d="23"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="23.\a0"]), [data-hbx-d="23"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="24.\a0"]), [data-hbx-d="24"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="24.\a0"]), [data-hbx-d="24"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="25.\a0"]), [data-hbx-d="25"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="25.\a0"]), [data-hbx-d="25"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="26.\a0"]), [data-hbx-d="26"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="26.\a0"]), [data-hbx-d="26"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="27.\a0"]), [data-hbx-d="27"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="27.\a0"]), [data-hbx-d="27"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="28.\a0"]), [data-hbx-d="28"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="28.\a0"]), [data-hbx-d="28"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="29.\a0"]), [data-hbx-d="29"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="29.\a0"]), [data-hbx-d="29"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="30.\a0"]), [data-hbx-d="30"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="30.\a0"]), [data-hbx-d="30"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
+html[data-ui-mode="standard"] .posts > article.post:is(:has(> .post-main > .post-header button.date[title^="31.\a0"]), [data-hbx-d="31"]) + article.post:not(:is(:has(> .post-main > .post-header button.date[title^="31.\a0"]), [data-hbx-d="31"])) { --hb-gate: block; --hb-gate-on: 1; --hb-gate-day: 1; --hb-gate-txt: "◆ půlnoc · " var(--hb-den) " " var(--hb-mes) "  ·  " var(--hb-hod) " h"; }
 html[data-ui-mode="standard"] .posts > article.post::before {
   font-size: calc(.72rem + var(--hb-gate-day, 0) * .22rem);
   border-bottom-width: calc(1px + var(--hb-gate-day, 0) * 2px);
@@ -2913,21 +2913,21 @@ html[data-ui-mode="standard"] a.homepage-link:is([href*="imdb.com/"], [href*="cs
 html[data-ui-mode="standard"] a.homepage-link:is([href*="tumblr.com"], [href*="blogspot."], [href*="wordpress."], [href*="substack.com"]) { --hb-web: "✎"; }
 
 /* b) úmluva #vzhled-… v domovské stránce → vlastní barva jména (odstín) */
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(a.homepage-link[href$="#vzhled-tyrkys" i])  { --name-h: 172; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(a.homepage-link[href$="#vzhled-modra" i])   { --name-h: 215; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(a.homepage-link[href$="#vzhled-fialova" i]) { --name-h: 268; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(a.homepage-link[href$="#vzhled-ruzova" i])  { --name-h: 330; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(a.homepage-link[href$="#vzhled-cervena" i]) { --name-h: 2; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(a.homepage-link[href$="#vzhled-oranzova" i]){ --name-h: 26; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(a.homepage-link[href$="#vzhled-zlata" i])   { --name-h: 45; }
-html[data-ui-mode="standard"] :is(article.post, .active-users li):has(a.homepage-link[href$="#vzhled-zelena" i])  { --name-h: 120; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(a.homepage-link[href$="#vzhled-tyrkys" i]), [data-hbx-web~="tyrkys" i])  { --name-h: 172; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(a.homepage-link[href$="#vzhled-modra" i]), [data-hbx-web~="modra" i])   { --name-h: 215; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(a.homepage-link[href$="#vzhled-fialova" i]), [data-hbx-web~="fialova" i]) { --name-h: 268; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(a.homepage-link[href$="#vzhled-ruzova" i]), [data-hbx-web~="ruzova" i])  { --name-h: 330; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(a.homepage-link[href$="#vzhled-cervena" i]), [data-hbx-web~="cervena" i]) { --name-h: 2; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(a.homepage-link[href$="#vzhled-oranzova" i]), [data-hbx-web~="oranzova" i]){ --name-h: 26; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(a.homepage-link[href$="#vzhled-zlata" i]), [data-hbx-web~="zlata" i])   { --name-h: 45; }
+html[data-ui-mode="standard"] :is(article.post, .active-users li):is(:has(a.homepage-link[href$="#vzhled-zelena" i]), [data-hbx-web~="zelena" i])  { --name-h: 120; }
 /* kdo si barvu zvolil, má i tenký proužek své barvy u příspěvku */
-html[data-ui-mode="standard"] article.post:has(a.homepage-link[href*="#vzhled-" i]) .avatar-col {
+html[data-ui-mode="standard"] article.post:is(:has(a.homepage-link[href*="#vzhled-" i]), [data-hbx-web]) .avatar-col {
   box-shadow: inset 2px 0 0 hsl(var(--name-h) 35% 55% / .55);
 }
 
 /* JÁ – sem dopiš svou přezdívku (přesně jako na Okounu) */
-html[data-ui-mode="standard"] article.post:has(.avatar-trigger[aria-label="Profil uživatele spotter"]) .author::after {
+html[data-ui-mode="standard"] article.post:is(:has(.avatar-trigger[aria-label="Profil uživatele spotter"]), [data-hbx-autor="spotter"]) .author::after {
   content: "ty";
   margin-left: .45em;
   padding: 0 .45em;
@@ -3168,30 +3168,30 @@ html[data-ui-mode="standard"]:is(:root, :has(.board-header)) body {
 /* Kde hledat nejnovější čas: klub chronologicky (první příspěvek),
    klub ve vláknech (poslední příspěvek prvního vlákna), hlavní stránka
    a seznamy klubů (první klub). */
-html[data-ui-mode="standard"]:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 0:"]) { --hb-amb-h: 235; --hb-amb-a: 0.16; } /* 0 h – noc */
-html[data-ui-mode="standard"]:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 1:"]) { --hb-amb-h: 235; --hb-amb-a: 0.16; } /* 1 h – noc */
-html[data-ui-mode="standard"]:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 2:"]) { --hb-amb-h: 235; --hb-amb-a: 0.16; } /* 2 h – noc */
-html[data-ui-mode="standard"]:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 3:"]) { --hb-amb-h: 235; --hb-amb-a: 0.16; } /* 3 h – noc */
-html[data-ui-mode="standard"]:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 4:"]) { --hb-amb-h: 235; --hb-amb-a: 0.16; } /* 4 h – noc */
-html[data-ui-mode="standard"]:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 5:"]) { --hb-amb-h: 15; --hb-amb-a: 0.13; } /* 5 h – svítání */
-html[data-ui-mode="standard"]:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 6:"]) { --hb-amb-h: 15; --hb-amb-a: 0.13; } /* 6 h – svítání */
-html[data-ui-mode="standard"]:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 7:"]) { --hb-amb-h: 15; --hb-amb-a: 0.13; } /* 7 h – svítání */
-html[data-ui-mode="standard"]:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 8:"]) { --hb-amb-h: 45; --hb-amb-a: 0.11; } /* 8 h – ráno */
-html[data-ui-mode="standard"]:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 9:"]) { --hb-amb-h: 45; --hb-amb-a: 0.11; } /* 9 h – ráno */
-html[data-ui-mode="standard"]:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 10:"]) { --hb-amb-h: 45; --hb-amb-a: 0.11; } /* 10 h – ráno */
-html[data-ui-mode="standard"]:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 11:"]) { --hb-amb-h: 45; --hb-amb-a: 0.11; } /* 11 h – ráno */
-html[data-ui-mode="standard"]:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 12:"]) { --hb-amb-h: 195; --hb-amb-a: 0.05; } /* 12 h – den */
-html[data-ui-mode="standard"]:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 13:"]) { --hb-amb-h: 195; --hb-amb-a: 0.05; } /* 13 h – den */
-html[data-ui-mode="standard"]:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 14:"]) { --hb-amb-h: 195; --hb-amb-a: 0.05; } /* 14 h – den */
-html[data-ui-mode="standard"]:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 15:"]) { --hb-amb-h: 195; --hb-amb-a: 0.05; } /* 15 h – den */
-html[data-ui-mode="standard"]:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 16:"]) { --hb-amb-h: 30; --hb-amb-a: 0.11; } /* 16 h – odpoledne */
-html[data-ui-mode="standard"]:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 17:"]) { --hb-amb-h: 30; --hb-amb-a: 0.11; } /* 17 h – odpoledne */
-html[data-ui-mode="standard"]:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 18:"]) { --hb-amb-h: 30; --hb-amb-a: 0.11; } /* 18 h – odpoledne */
-html[data-ui-mode="standard"]:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 19:"]) { --hb-amb-h: 280; --hb-amb-a: 0.14; } /* 19 h – večer */
-html[data-ui-mode="standard"]:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 20:"]) { --hb-amb-h: 280; --hb-amb-a: 0.14; } /* 20 h – večer */
-html[data-ui-mode="standard"]:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 21:"]) { --hb-amb-h: 280; --hb-amb-a: 0.14; } /* 21 h – večer */
-html[data-ui-mode="standard"]:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 22:"]) { --hb-amb-h: 235; --hb-amb-a: 0.16; } /* 22 h – noc */
-html[data-ui-mode="standard"]:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 23:"]) { --hb-amb-h: 235; --hb-amb-a: 0.16; } /* 23 h – noc */
+html[data-ui-mode="standard"]:is(:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 0:"]), [data-hbx-hodina="0"]) { --hb-amb-h: 235; --hb-amb-a: 0.16; } /* 0 h – noc */
+html[data-ui-mode="standard"]:is(:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 1:"]), [data-hbx-hodina="1"]) { --hb-amb-h: 235; --hb-amb-a: 0.16; } /* 1 h – noc */
+html[data-ui-mode="standard"]:is(:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 2:"]), [data-hbx-hodina="2"]) { --hb-amb-h: 235; --hb-amb-a: 0.16; } /* 2 h – noc */
+html[data-ui-mode="standard"]:is(:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 3:"]), [data-hbx-hodina="3"]) { --hb-amb-h: 235; --hb-amb-a: 0.16; } /* 3 h – noc */
+html[data-ui-mode="standard"]:is(:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 4:"]), [data-hbx-hodina="4"]) { --hb-amb-h: 235; --hb-amb-a: 0.16; } /* 4 h – noc */
+html[data-ui-mode="standard"]:is(:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 5:"]), [data-hbx-hodina="5"]) { --hb-amb-h: 15; --hb-amb-a: 0.13; } /* 5 h – svítání */
+html[data-ui-mode="standard"]:is(:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 6:"]), [data-hbx-hodina="6"]) { --hb-amb-h: 15; --hb-amb-a: 0.13; } /* 6 h – svítání */
+html[data-ui-mode="standard"]:is(:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 7:"]), [data-hbx-hodina="7"]) { --hb-amb-h: 15; --hb-amb-a: 0.13; } /* 7 h – svítání */
+html[data-ui-mode="standard"]:is(:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 8:"]), [data-hbx-hodina="8"]) { --hb-amb-h: 45; --hb-amb-a: 0.11; } /* 8 h – ráno */
+html[data-ui-mode="standard"]:is(:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 9:"]), [data-hbx-hodina="9"]) { --hb-amb-h: 45; --hb-amb-a: 0.11; } /* 9 h – ráno */
+html[data-ui-mode="standard"]:is(:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 10:"]), [data-hbx-hodina="10"]) { --hb-amb-h: 45; --hb-amb-a: 0.11; } /* 10 h – ráno */
+html[data-ui-mode="standard"]:is(:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 11:"]), [data-hbx-hodina="11"]) { --hb-amb-h: 45; --hb-amb-a: 0.11; } /* 11 h – ráno */
+html[data-ui-mode="standard"]:is(:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 12:"]), [data-hbx-hodina="12"]) { --hb-amb-h: 195; --hb-amb-a: 0.05; } /* 12 h – den */
+html[data-ui-mode="standard"]:is(:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 13:"]), [data-hbx-hodina="13"]) { --hb-amb-h: 195; --hb-amb-a: 0.05; } /* 13 h – den */
+html[data-ui-mode="standard"]:is(:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 14:"]), [data-hbx-hodina="14"]) { --hb-amb-h: 195; --hb-amb-a: 0.05; } /* 14 h – den */
+html[data-ui-mode="standard"]:is(:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 15:"]), [data-hbx-hodina="15"]) { --hb-amb-h: 195; --hb-amb-a: 0.05; } /* 15 h – den */
+html[data-ui-mode="standard"]:is(:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 16:"]), [data-hbx-hodina="16"]) { --hb-amb-h: 30; --hb-amb-a: 0.11; } /* 16 h – odpoledne */
+html[data-ui-mode="standard"]:is(:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 17:"]), [data-hbx-hodina="17"]) { --hb-amb-h: 30; --hb-amb-a: 0.11; } /* 17 h – odpoledne */
+html[data-ui-mode="standard"]:is(:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 18:"]), [data-hbx-hodina="18"]) { --hb-amb-h: 30; --hb-amb-a: 0.11; } /* 18 h – odpoledne */
+html[data-ui-mode="standard"]:is(:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 19:"]), [data-hbx-hodina="19"]) { --hb-amb-h: 280; --hb-amb-a: 0.14; } /* 19 h – večer */
+html[data-ui-mode="standard"]:is(:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 20:"]), [data-hbx-hodina="20"]) { --hb-amb-h: 280; --hb-amb-a: 0.14; } /* 20 h – večer */
+html[data-ui-mode="standard"]:is(:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 21:"]), [data-hbx-hodina="21"]) { --hb-amb-h: 280; --hb-amb-a: 0.14; } /* 21 h – večer */
+html[data-ui-mode="standard"]:is(:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 22:"]), [data-hbx-hodina="22"]) { --hb-amb-h: 235; --hb-amb-a: 0.16; } /* 22 h – noc */
+html[data-ui-mode="standard"]:is(:has(:is(.posts > article.post:first-of-type .post-header button.date, .threads > section.thread:first-of-type > article.post:last-of-type .post-header button.date, .boards-section .list > li:first-child a.row time)[title*=" 23:"]), [data-hbx-hodina="23"]) { --hb-amb-h: 235; --hb-amb-a: 0.16; } /* 23 h – noc */
 
 /* --- 30.3 REFLEKTOR – vypnutý (1.10) ------------------------------------
    Okna vláken se po najetí myší nehýbou ani nemění velikost (přání
@@ -4013,7 +4013,7 @@ html[data-ui-mode="standard"] .avatar > img {
   html[data-ui-mode="standard"] .board-toolbar .entry-prispet svg { width: 22px; height: 22px; margin: 0; }
   /* + lícuje se sloupcem (aplikace mu dává okraje a stín přes horní hranu pruhu) */
   html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar .entry-prispet { flex: none; margin: 0; transform: none; translate: none; }
-  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar:not(:has(textarea, [contenteditable="true"])) { padding-top: 12px; }
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar:not(:is(:has(textarea, [contenteditable="true"]), .hbx-psani--otevrene)) { padding-top: 12px; }
 
   /* „🔍 Hledat“ (široké rozložení Okouna) jen jako ikonka lupy 40×40;
      kliknutím se hledání v klubu rozbalí doprava */
@@ -4140,7 +4140,7 @@ html[data-ui-mode="standard"] .avatar > img {
     translate: 0 -50%;
   }
 
-  html[data-ui-mode="standard"] .board-toolbar:not(:has(textarea, [contenteditable="true"])) .hbx-psani-lista { display: none; }
+  html[data-ui-mode="standard"] .board-toolbar:not(:is(:has(textarea, [contenteditable="true"]), .hbx-psani--otevrene)) .hbx-psani-lista { display: none; }
   /* Lišta klubu po odscrolování a plovoucí lišta z části 33: začíná za pruhem */
   html[data-ui-mode="standard"]:has(.board-toolbar) .🐟-header :is(.title-row, [data-drawer-bar="sticky"]) { left: 160px !important; } /* !important: navazuje na část 33 */
 }
@@ -6124,7 +6124,7 @@ html[data-ui-mode="standard"] :is(.hbx-panel-ovl, .hbx-panel-vyska, .hbx-panel-j
     visibility: hidden;
   }
   /* rozepsaný příspěvek (plovoucí panel z části 35) se nikdy neschová */
-  html[data-ui-mode="standard"][data-hbx-panel-rezim="sbaleny"]:not(.hbx-panel-nahled):not(#hbx-nic) .board-toolbar:has(textarea, [contenteditable="true"]) {
+  html[data-ui-mode="standard"][data-hbx-panel-rezim="sbaleny"]:not(.hbx-panel-nahled):not(#hbx-nic) .board-toolbar:is(:has(textarea, [contenteditable="true"]), .hbx-psani--otevrene) {
     left: 40px;
     visibility: visible;
   }
@@ -6629,8 +6629,8 @@ html[data-ui-mode="standard"] .hbx-opu-pruh__info { align-self: center; color: v
    do editoru nepatří – opu je v pruhu výše. Ovládání editoru Okouna
    (formátování, Zrušit, Odeslat) větší a s popisky. */
 @supports selector(:has(a)) {
-  html[data-ui-mode="standard"] .board-toolbar:has(textarea, [contenteditable="true"]) .hbx-cas-btn { display: none; }
-  html[data-ui-mode="standard"] .board-toolbar:has(textarea, [contenteditable="true"]) :is(button, a).🐟-icon-button[aria-label]:not(.hbx-opu-pruh *) {
+  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]), .hbx-psani--otevrene) .hbx-cas-btn { display: none; }
+  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]), .hbx-psani--otevrene) :is(button, a).🐟-icon-button[aria-label]:not(.hbx-opu-pruh *) {
     --ib-size: 40px;
     --ib-icon: 22px;
     display: inline-flex;
@@ -6644,13 +6644,13 @@ html[data-ui-mode="standard"] .hbx-opu-pruh__info { align-self: center; color: v
     border-radius: 999px;
     background: var(--hb-surface);
   }
-  html[data-ui-mode="standard"] .board-toolbar:has(textarea, [contenteditable="true"]) :is(button, a).🐟-icon-button[aria-label]:not(.hbx-opu-pruh *)::after {
+  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]), .hbx-psani--otevrene) :is(button, a).🐟-icon-button[aria-label]:not(.hbx-opu-pruh *)::after {
     content: attr(aria-label);
     font-size: .85rem;
     font-weight: 600;
     white-space: nowrap;
   }
-  html[data-ui-mode="standard"] .board-toolbar:has(textarea, [contenteditable="true"]) .🐟-button { min-height: 42px; padding-inline: 20px; font-size: .95rem; }
+  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]), .hbx-psani--otevrene) .🐟-button { min-height: 42px; padding-inline: 20px; font-size: .95rem; }
 }
 @media print { html[data-ui-mode="standard"] .hbx-opu-pruh { display: none !important; } } /* !important: dtto jako část 45 */
 
@@ -8728,5 +8728,5 @@ html[data-ui-mode="standard"] .auth-page .oauth-buttons a[href*="seznam"] .oauth
 html[data-ui-mode="standard"] .auth-page .oauth-buttons a[href*="google"] .oauth-label::after { content: "Google"; }
 html[data-ui-mode="standard"] .auth-page .oauth-buttons a:not([href*="seznam"]):not([href*="google"]) .oauth-label { font-size: .82rem; }
 /* ovládání panelu ze skriptu tu nemá co dělat (stránka panel nemá) */
-html[data-ui-mode="standard"]:has(main.auth-page) :is(.hbx-panel-ovl, .hbx-panel-jazyk, .hbx-panel-vyska) { display: none !important; } /* !important: přebíjí režimy panelu z části 44.11 */
-html[data-ui-mode="standard"]:has(main.auth-page):not(#hbx-nic) body { padding-left: 0; }
+html[data-ui-mode="standard"]:is(:has(main.auth-page), .hbx-f-auth) :is(.hbx-panel-ovl, .hbx-panel-jazyk, .hbx-panel-vyska) { display: none !important; } /* !important: přebíjí režimy panelu z části 44.11 */
+html[data-ui-mode="standard"]:is(:has(main.auth-page), .hbx-f-auth):not(#hbx-nic) body { padding-left: 0; }
