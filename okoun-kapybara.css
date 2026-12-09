@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.28
+   verze 1.29
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -6945,6 +6945,7 @@ html[data-ui-mode="standard"] .hbx-sit__legenda .hbx-sit__leg--reakce i { border
 html[data-ui-mode="standard"] .hbx-sit__legenda .hbx-sit__leg--web i { width: 9px; height: 9px; border: 1.5px solid hsl(170 45% 42%); background: hsl(170 35% 88%); transform: rotate(45deg); }
 html[data-ui-mode="standard"] .hbx-sit__hlubina { position: absolute; left: 10px; top: 8px; z-index: 2; padding: 3px 8px; border-radius: 8px; background: color-mix(in srgb, var(--hb-surface) 85%, transparent); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; max-width: calc(100% - 300px); font-size: .7rem; color: var(--hb-ink-3); font-variant-numeric: tabular-nums; }
 @supports not (color: color-mix(in srgb, red, blue)) { html[data-ui-mode="standard"] .hbx-sit__hlubina { background: var(--hb-surface); } }
+html[data-ui-mode="standard"] .hbx-sit__diag { position: absolute; left: 10px; top: 34px; z-index: 2; max-width: calc(100% - 300px); padding: 2px 8px; border-radius: 8px; font-size: .64rem; line-height: 1.35; color: var(--hb-ink-3); background: var(--hb-surface); opacity: .92; }
 html[data-ui-mode="standard"] .hbx-sit__hl-chyba { color: hsl(20 70% 50%); }
 html[data-ui-mode="standard"] .hbx-sit__hl-dal { padding: 1px 8px; border: 1px solid var(--hb-line-strong); border-radius: 999px; background: var(--hb-surface); color: var(--hb-ink-2); font: inherit; cursor: pointer; }
 html[data-ui-mode="standard"] .hbx-sit__hl-dal:hover { color: var(--hb-primary); border-color: var(--hb-primary); }
