@@ -1,7 +1,7 @@
 /* ==UserStyle==
 @name         Okoun · Hlubina (kapybara)
 @namespace    github.com/trendspotter/okoun-cz
-@version      1.17.0
+@version      1.17.1
 @description  Výrazný vzhled pro kapybara.okoun.cz – svislý panel, dlaždice, plovoucí okna. Aktualizuje se sám.
 @author       trendspotter
 @homepageURL  https://github.com/trendspotter/okoun-cz
@@ -12,7 +12,7 @@
 @-moz-document domain("kapybara.okoun.cz") {
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.17
+   verze 1.17.1
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -6618,6 +6618,10 @@ html[data-ui-mode="standard"][data-hbx] .hbx-tvare {
     --S: min(calc(100cqh - 12px), 52cqw, 260px);
   }
 }
+html[data-ui-mode="standard"][data-hbx] .hbx-tvare--stav { min-height: 0; flex: 0 0 auto; }
+html[data-ui-mode="standard"][data-hbx] .hbx-tvare__stav { font-size: .74rem; color: var(--hb-ink-3); font-style: italic; }
+html[data-ui-mode="standard"][data-hbx] .hbx-tvare--chyba .hbx-tvare__stav { font-style: normal; color: var(--hb-ink-2); }
+html[data-ui-mode="standard"][data-hbx] .hbx-tvare--chyba .hbx-tvare__stav::before { content: "⚠ "; }
 html[data-ui-mode="standard"][data-hbx] .hbx-tvare__schody {
   display: flex;
   align-items: center;
@@ -6852,7 +6856,7 @@ html[data-ui-mode="standard"][data-hbx] .hbx-tvare__patro:not(.hbx-tvare__patro-
 }
 /* S tvářemi má hlavní dlaždice co ukázat – o řádek vyšší (2×3) */
 @media (width >= 900px) {
-  html[data-ui-mode="standard"][data-hbx] .boards-section .list > li:first-child:has(.hbx-tvare) { grid-row: span 3; }
+  html[data-ui-mode="standard"][data-hbx] .boards-section .list > li:first-child:has(.hbx-tvare:not(.hbx-tvare--stav)) { grid-row: span 3; }
   html[data-ui-mode="standard"][data-hbx] .hbx-tvare { min-height: clamp(180px, 15vw, 280px); }
 }
 /* Bez dvousloupcové hero dlaždice (úzké okno) jen menší schodiště */

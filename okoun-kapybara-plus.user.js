@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.21
+// @version      0.22
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -98,7 +98,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.21';
+  var VERZE = '0.22';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -2668,6 +2668,7 @@
     }
     nactiStranku('/boards/' + encodeURIComponent(slug))
       .then(function (d) {
+        if (!$('article.post', d)) throw new Error(/cloudflare|challenge|cf-/i.test(d.documentElement.innerHTML.slice(0, 20000)) ? 'ochrana Cloudflare' : 'stránka bez příspěvků');
         tvareLideZDokumentu(d, mapa);
         var dalsi = Object.keys(mapa).length < 7 ? tvareStarsiOdkaz(d, slug) : null;
         if (!dalsi) return null;
@@ -2683,7 +2684,8 @@
       })
       .catch(function (err) {
         console.warn('[okoun-kapybara+] tváře klubu:', err);
-        tvareUloz(slug, { t: Date.now(), lide: (tvareCache()[slug] || {}).lide || [], chyba: 1 });
+        tvareUloz(slug, { t: Date.now(), lide: (tvareCache()[slug] || {}).lide || [], chyba: 1, zprava: String(err && err.message || err).slice(0, 60) });
+        modulTvare();
         tvareBezi = null;
       });
   }
@@ -2790,6 +2792,15 @@
     if (stary) stary.replaceWith(blok);
     else obsah.appendChild(blok);   // na konec – Svelte se mezi své prvky nemíchá; pořadí řeší CSS
   }
+  /* Když tváře nejsou, dlaždice aspoň řekne proč (načítá se / chyba / prázdno). */
+  function tvareStav(obsah, text, chyba) {
+    var b = $('.hbx-tvare', obsah);
+    if (b && b.getAttribute('data-hbx-klic') === 'stav:' + text) return;
+    var n = el('div', 'hbx-tvare hbx-tvare--stav' + (chyba ? ' hbx-tvare--chyba' : ''));
+    n.setAttribute('data-hbx-klic', 'stav:' + text);
+    n.appendChild(el('span', 'hbx-tvare__stav', text));
+    if (b) b.replaceWith(n); else obsah.appendChild(n);
+  }
   function modulTvare() {
     var row = $('.boards-section .list > li:first-child a.row[href^="/boards/"]');
     $$('.hbx-tvare').forEach(function (b) { if (!row || !row.contains(b)) b.remove(); });
@@ -2799,14 +2810,14 @@
     if (!slug) return;
     var data = tvareCache()[slug];
     if (data && data.lide && data.lide.length) tvareVykresli(obsah, slug, data.lide);
-    else { var s = $('.hbx-tvare', obsah); if (s) s.remove(); }
+    else tvareStav(obsah, tvareBezi ? 'načítám tváře…' : data && data.chyba ? 'Tváře se nenačetly (' + (data.zprava || 'chyba') + '). Zkusím to znovu za chvíli.' : data ? 'Na první stránce klubu nejsou příspěvky s autory.' : 'načítám tváře…', !!(data && (data.chyba || !tvareBezi)));
     if (document.hidden || tvareBezi) return;
     var ted = Date.now();
     if (ted - tvarePosledni < TVARE_MIN * 1000) return;
     var cas = $('time[datetime]', row);
     var nejnovejsi = cas ? Date.parse(cas.getAttribute('datetime')) || 0 : 0;
     var mameNejnovejsi = data && data.lide && data.lide[0] ? data.lide[0].t : 0;
-    var stare = !data || ted - data.t > TVARE_OBNOVA * 1000;
+    var stare = !data || ted - data.t > (data.chyba || !(data.lide && data.lide.length) ? TVARE_MIN : TVARE_OBNOVA) * 1000;
     var predbehla = data && !data.chyba && nejnovejsi > mameNejnovejsi + 1000 && ted - data.t > TVARE_MIN * 1000;
     if (stare || predbehla) tvareStahni(slug);
   }
