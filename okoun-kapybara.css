@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.40
+   verze 1.41
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -5657,11 +5657,44 @@ html[data-ui-mode="standard"] .hbx-dok__zrus {
   opacity: 0;
 }
 html[data-ui-mode="standard"] .hbx-dok__obal:is(:hover, :focus-within) .hbx-dok__zrus { opacity: 1; }
-/* Počítač: svislý sloupec vlevo dole pod pruhem ovládání klubu (část 35),
-   popisky jako bublina doprava */
+/* Příznaky kolečka: prsten v barvě nálady vlákna, číslo = počet reakcí,
+   „+N“ = nové reakce od sbalení (barva akce) */
+html[data-ui-mode="standard"] .hbx-dok__polozka[data-hbx-dok-emo] .hbx-dok__pismeno {
+  box-shadow: 0 0 0 2px var(--hb-surface), 0 0 0 4px hsl(var(--hbx-dok-eh) var(--hbx-dok-es) 52%);
+}
+html[data-ui-mode="standard"]:is([data-theme="dark"], [data-theme$="-dark"]) .hbx-dok__polozka[data-hbx-dok-emo] .hbx-dok__pismeno {
+  box-shadow: 0 0 0 2px var(--hb-surface), 0 0 0 4px hsl(var(--hbx-dok-eh) var(--hbx-dok-es) 62%);
+}
+html[data-ui-mode="standard"].hbx-emo-vyp .hbx-dok__polozka[data-hbx-dok-emo] .hbx-dok__pismeno { box-shadow: none; }
+html[data-ui-mode="standard"] .hbx-dok__info { display: none; }
+html[data-ui-mode="standard"] .hbx-dok__cislo {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--hb-line-strong);
+  border-radius: 9px;
+  background: var(--hb-surface);
+  color: var(--hb-ink-2);
+  font: 700 .62rem/16px var(--hb-font-ui);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+html[data-ui-mode="standard"] .hbx-dok__cislo--nove {
+  border-color: transparent;
+  background: var(--hb-primary);
+  color: #fff;
+}
+/* Počítač: svislý sloupec u PRAVÉ hrany okna (vlevo je lišta a doplňky,
+   vpravo dole je volno), popisky jako bublina doleva */
 @media (width >= 1200px) and (hover: hover) and (pointer: fine) {
   html[data-ui-mode="standard"] .hbx-dok {
-    left: 94px;
+    left: auto;
+    right: 14px;
     bottom: 14px;
     flex-direction: column-reverse;
     flex-wrap: nowrap;
@@ -5672,7 +5705,7 @@ html[data-ui-mode="standard"] .hbx-dok__obal:is(:hover, :focus-within) .hbx-dok_
   html[data-ui-mode="standard"] .hbx-dok__pismeno { width: 34px; height: 34px; }
   html[data-ui-mode="standard"] .hbx-dok__text {
     position: absolute;
-    left: calc(100% + 10px);
+    right: calc(100% + 10px);
     top: 50%;
     max-width: 280px;
     padding: 6px 10px;
@@ -5686,6 +5719,7 @@ html[data-ui-mode="standard"] .hbx-dok__obal:is(:hover, :focus-within) .hbx-dok_
     transition: opacity .15s var(--hb-ease);
   }
   html[data-ui-mode="standard"] .hbx-dok__polozka:is(:hover, :focus-visible) .hbx-dok__text { opacity: 1; }
+  html[data-ui-mode="standard"] .hbx-dok__info { display: block; margin-top: 2px; color: var(--hb-ink-3); font-weight: 500; font-size: .68rem; }
 }
 
 /* --- 44.6 Paleta příkazů (Ctrl+K) --- */
@@ -5877,6 +5911,7 @@ html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-lis
 
 /* --- 44.10 Stroj času (skript): ⏳ v pruhu, panel s osou, pruh „v minulosti“ --- */
 html[data-ui-mode="standard"] .hbx-cas-btn {
+  color: var(--hb-ink);
   display: grid;
   place-items: center;
   width: 40px;
@@ -6221,10 +6256,8 @@ html[data-ui-mode="standard"] :is(.hbx-panel-ovl, .hbx-panel-vyska, .hbx-panel-j
   }
   html[data-ui-mode="standard"][data-hbx-panel-rezim="plovouci"] .hbx-panel-vyska:hover { background: var(--hb-primary); }
   /* panely, které se otevírají vedle levého sloupce, jdou s ním */
-  html[data-ui-mode="standard"][data-hbx-panel-rezim="plovouci"] .hbx-dok { left: calc(var(--hbx-px) + 80px); }
   html[data-ui-mode="standard"][data-hbx-panel-rezim="plovouci"] .hbx-cas { left: calc(var(--hbx-px) + 142px); top: var(--hbx-py); }
   html[data-ui-mode="standard"][data-hbx-panel-rezim="plovouci"] .hbx-help-card { left: calc(var(--hbx-px) + 142px); top: var(--hbx-py); }
-  html[data-ui-mode="standard"][data-hbx-panel-rezim="sbaleny"] :is(.hbx-dok) { left: 24px; }
   html[data-ui-mode="standard"][data-hbx-panel-rezim="sbaleny"] :is(.hbx-cas, .hbx-help-card) { left: 30px; }
 
   /* během tahu bez animací */
@@ -7834,6 +7867,58 @@ html[data-ui-mode="standard"][data-hbx] .hbx-pocasi__klub[data-hbx-emo-sila="3"]
 html[data-ui-mode="standard"][data-hbx].hbx-emo-vyp .hbx-emo { display: none; }
 html[data-ui-mode="standard"][data-hbx].hbx-emo-vyp article.post[data-hbx-emo-sila] .avatar-col .avatar::after,
 html[data-ui-mode="standard"][data-hbx].hbx-emo-vyp article.post[data-hbx-emo-sila] .post-header .author { box-shadow: none; text-shadow: none; background: none; }
+/* Styl „tóny ploch“: bez záře u ikonky a jména (štítek emoce zůstává) */
+html[data-ui-mode="standard"][data-hbx][data-hbx-emo-styl="tony"] article.post[data-hbx-emo-sila] .avatar-col .avatar::after,
+html[data-ui-mode="standard"][data-hbx][data-hbx-emo-styl="tony"] article.post[data-hbx-emo-sila] .post-header .author { box-shadow: none; text-shadow: none; background: none; }
+
+/* --- 44.18b Emoce jako tóny ploch a časová osa ---------------------------
+   Plocha příspěvku dostane velmi jemný nádech barvy emoce. Gradient jde od
+   barvy příspěvku, na který odpovídá (vlevo nahoře), k vlastní barvě –
+   nálada se tak „přelévá“ po vlákně. Věcná odpověď na emotivní příspěvek
+   nese jen doznívající ozvěnu. Štítek „Reakce na…“ má tón původního
+   příspěvku. Vlákno: slabý nádech převládající nálady v horním rohu.
+   Chronologicky: brána hodiny v barvě a se značkou nálady té hodiny.
+   Síla: 1 = .075, 2 = .115, 3 = .16 průhlednosti; v tmavém o třetinu víc. */
+html[data-ui-mode="standard"][data-hbx] { --emo-l: 52%; --emo-k: 1; }
+html[data-ui-mode="standard"][data-hbx]:is([data-theme="dark"], [data-theme$="-dark"]) { --emo-l: 62%; --emo-k: 1.35; }
+html[data-ui-mode="standard"][data-hbx]:not([data-hbx-emo-styl="zare"]):not(.hbx-emo-vyp) article.post:is([data-hbx-emo-sila], [data-hbx-emo-ozvena]) .body-wrap {
+  --emo-a: .075;
+  background-image: linear-gradient(165deg,
+    hsl(var(--emo-ph, var(--emo-h)) var(--emo-ps, var(--emo-s)) var(--emo-l) / calc(var(--emo-pa, calc(var(--emo-a) * .45)) * var(--emo-k))) 0%,
+    hsl(var(--emo-h) var(--emo-s) var(--emo-l) / calc(var(--emo-a) * var(--emo-k))) 72%);
+  transition: background-color .4s var(--hb-ease);
+}
+html[data-ui-mode="standard"][data-hbx]:not([data-hbx-emo-styl="zare"]) article.post[data-hbx-emo-sila="2"] .body-wrap { --emo-a: .115; }
+html[data-ui-mode="standard"][data-hbx]:not([data-hbx-emo-styl="zare"]) article.post[data-hbx-emo-sila="3"] .body-wrap { --emo-a: .16; }
+/* ozvěna: věcná odpověď – barva rodiče dozní do ztracena */
+html[data-ui-mode="standard"][data-hbx]:not([data-hbx-emo-styl="zare"]) article.post[data-hbx-emo-ozvena]:not([data-hbx-emo-sila]) .body-wrap { --emo-h: var(--emo-ph); --emo-s: var(--emo-ps); --emo-a: 0; }
+/* příspěvky bez bubliny (hlavní ve vlákně, chronologicky): plocha přesahuje text, text se neposune */
+html[data-ui-mode="standard"][data-hbx]:not([data-hbx-emo-styl="zare"]):not(.hbx-emo-vyp) :is(.posts > article.post, .threads article.post.root-level):is([data-hbx-emo-sila], [data-hbx-emo-ozvena]):not(.unread) .body-wrap {
+  margin: -6px -10px;
+  padding: 6px 10px;
+  border-radius: var(--hb-r-m);
+}
+/* „Reakce na…“ v tónu původního příspěvku */
+html[data-ui-mode="standard"][data-hbx]:not([data-hbx-emo-styl="zare"]):not(.hbx-emo-vyp) article.post[data-hbx-emo-rodic] .reply-ref .reply-link {
+  background: hsl(var(--emo-ph) var(--emo-ps) var(--emo-l) / calc(.2 * var(--emo-k)));
+}
+/* nálada vlákna: nádech v horním rohu okna */
+html[data-ui-mode="standard"][data-hbx]:not([data-hbx-emo-styl="zare"]):not(.hbx-emo-vyp) .threads > section.thread[data-hbx-vlakno-emo] {
+  background-image: radial-gradient(130% 55% at 0 0, hsl(var(--emo-vh) var(--emo-vs) var(--emo-l) / calc(.075 * var(--emo-k))), transparent 70%);
+}
+/* časová osa: brána hodiny v barvě převládající nálady */
+html[data-ui-mode="standard"][data-hbx]:not(.hbx-emo-vyp) .posts > article.post[data-hbx-hod-emo]::before {
+  content: var(--hb-gate-txt, "") var(--hbx-hod-nalada, "");
+  border-bottom: 2px solid transparent;
+  border-image: linear-gradient(90deg, hsl(var(--emo-hh) var(--emo-hs) var(--emo-l) / .85), hsl(var(--emo-hh) var(--emo-hs) var(--emo-l) / 0) 80%) 1;
+  color: hsl(var(--emo-hh) calc(var(--emo-hs) * .7) calc(var(--emo-l) - 14%));
+}
+html[data-ui-mode="standard"][data-hbx]:is([data-theme="dark"], [data-theme$="-dark"]):not(.hbx-emo-vyp) .posts > article.post[data-hbx-hod-emo]::before { color: hsl(var(--emo-hh) var(--emo-hs) 74%); }
+/* přepínač stylu v panelu nálady */
+html[data-ui-mode="standard"][data-hbx] .hbx-emo-panel__styly { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 8px 0 2px; }
+html[data-ui-mode="standard"][data-hbx] .hbx-emo-panel__styly .hbx-emo-panel__pod { margin: 0 4px 0 0; }
+html[data-ui-mode="standard"][data-hbx] .hbx-emo-panel__styl { padding: 2px 9px; border: 1px solid var(--hb-line); border-radius: 999px; background: none; color: var(--hb-ink-2); font: 600 .72rem/1.5 var(--hb-font-ui); cursor: pointer; }
+html[data-ui-mode="standard"][data-hbx] .hbx-emo-panel__styl--on { border-color: var(--hb-primary); background: var(--hb-primary); color: var(--hb-primary-ink); }
 html[data-ui-mode="standard"][data-hbx].hbx-emo-vyp :is(.hbx-prit__tvar, .hbx-tvar)[data-hbx-emo-sila] { filter: none; }
 html[data-ui-mode="standard"][data-hbx].hbx-emo-vyp .hbx-emo-legenda { display: none !important; }
 html:not([data-ui-mode="standard"]) :is(.hbx-emo, .hbx-emo-panel, .hbx-emo-btn) { display: none !important; }
@@ -8908,4 +8993,25 @@ html[data-ui-mode="standard"] .my-images .month-header {
 html[data-ui-mode="standard"] .my-images .tile { overflow: hidden; }
 html[data-ui-mode="standard"] .my-images .tile:is(:hover, :focus-visible) { outline: 2px solid var(--hb-primary); outline-offset: 2px; }
 }
+
+
+/* ==========================================================================
+   48. ČITELNOST IKON VE SVĚTLÉM I TMAVÉM VZHLEDU
+   Znakové ikony (▤ ✦ ⇤ × …) berou barvu textu. Barevná emoji mají na tmavém
+   podkladu jemnou světlou obrysovou záři (tmavá emoji jako 🕸 🖨 🎱 ♠ jinak
+   splývají), na světlém tenký tmavý obrys (bledá ☁ 🌫 💨 ⚪ by zmizela).
+   ========================================================================== */
+html[data-ui-mode="standard"] :is(.hbx-cas-btn, .hbx-dok-btn, .hbx-okno__btn, .hbx-emo__z, .hbx-emo__z2, .hbx-pocasi__znak, .hbx-pocasi__mix, .hbx-emo-legenda__polozka i, .hbx-emo-panel__radek > i, .hbx-paleta__ikona) {
+  text-shadow: 0 0 1px rgb(0 0 0 / .28);
+}
+html[data-ui-mode="standard"]:is([data-theme="dark"], [data-theme$="-dark"]) :is(.hbx-cas-btn, .hbx-dok-btn, .hbx-okno__btn, .hbx-emo__z, .hbx-emo__z2, .hbx-pocasi__znak, .hbx-pocasi__mix, .hbx-emo-legenda__polozka i, .hbx-emo-panel__radek > i, .hbx-paleta__ikona) {
+  text-shadow: 0 0 1px rgb(255 255 255 / .75), 0 0 3px rgb(255 255 255 / .35);
+}
+html[data-ui-mode="standard"]:is([data-theme="dark"], [data-theme$="-dark"]) :is(.boards-section, .favorites-page, .topic-boards) a.row .name::before,
+html[data-ui-mode="standard"]:is([data-theme="dark"], [data-theme$="-dark"]) [data-hbx-nalada]::after {
+  text-shadow: 0 0 1px rgb(255 255 255 / .7), 0 0 3px rgb(255 255 255 / .3);
+}
+html[data-ui-mode="standard"] :is(.boards-section, .favorites-page, .topic-boards) a.row .name::before { text-shadow: 0 0 1px rgb(0 0 0 / .25); }
+html[data-ui-mode="standard"]:is([data-theme="dark"], [data-theme$="-dark"]) :is(.boards-section, .favorites-page, .topic-boards) a.row .name::before { text-shadow: 0 0 1px rgb(255 255 255 / .7), 0 0 3px rgb(255 255 255 / .3); }
+@media print { html[data-ui-mode="standard"] * { text-shadow: none !important; } }
 
