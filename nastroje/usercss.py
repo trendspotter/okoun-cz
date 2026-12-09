@@ -59,7 +59,7 @@ def zmensi(t):
         out.append(c)
         i += 1
     v = ''.join(out)
-    return v.replace('[data-ui-mode="standard"]', '[data-ui-mode=standard]')
+    return v.replace('[data-ui-mode="standard"]', '[data-ui-mode=standard]').replace('[data-ui-mode="legacy"]', '[data-ui-mode=legacy]')
 
 
 telo = zmensi(css)

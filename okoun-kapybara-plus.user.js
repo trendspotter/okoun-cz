@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.51
+// @version      0.52
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -114,7 +114,7 @@
   }
   try { localStorage.removeItem('hbx2-emo-denik'); } catch (e) { /* starý deník po lidech (0.47–0.50) */ }
 
-  var VERZE = '0.51';
+  var VERZE = '0.52';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
   if (DISKRETNI) html.setAttribute('data-hbx-diskretni', '');
@@ -1122,7 +1122,7 @@
         sec.insertBefore(b, sec.firstChild);
       }
       // sbalení do lišty (jednotlivě i všechna) + balíček karet se rozkládá klikem
-      if (NASTAVENI.sbalovani) pripravSbaleni(sec, id);
+      if (NASTAVENI.sbalovani && html.getAttribute("data-ui-mode") !== "legacy") pripravSbaleni(sec, id);
       // připnuté vlákno z dřívějška → zase vytáhnout
       var stav = okna[klicVlakna(id)];
       if (stav && sirka && !sec.classList.contains('hbx-okno')) {
@@ -1490,7 +1490,7 @@
         $$('.hbx-okno').forEach(function (s) { vratVlakno(klicVlakna(s.getAttribute('data-hbx-id'))); });
       } });
     }
-    if (NASTAVENI.panel && mqPanel.matches) {
+    if (NASTAVENI.panel && mqPanel.matches && html.getAttribute("data-ui-mode") !== "legacy") {
       seznam.push({ ikona: '‹', text: 'Levý panel: sbalit / rozbalit', popis: 'příkaz · B', vaha: 3, akce: prepniSbaleni });
       seznam.push({ ikona: '⧉', text: 'Levý panel: plovoucí / připnutý', popis: 'příkaz', vaha: 3, akce: prepniPlovouci });
     }
@@ -2299,7 +2299,8 @@
       karta.appendChild(s2);
     }
     NAPOVEDA_TADY.forEach(function (c) { try { if (c.kde()) sekce('Tady: ' + c.titul, c.body, 'hbx-help-card__sekce--tady'); } catch (e) { /* nic */ } });
-    sekce('Co je co', NAPOVEDA_CO, 'hbx-help-card__sekce--co');
+    var stary = html.getAttribute('data-ui-mode') === 'legacy';
+    sekce('Co je co', NAPOVEDA_CO.filter(function (r) { return !stary || r[0] !== 'levý panel'; }), 'hbx-help-card__sekce--co');
     sekce('Všechny klávesy (když nepíšeš do pole)', ZKRATKY, 'hbx-help-card__sekce--klavesy');
     sekce('Soukromí – co se kde počítá', NAPOVEDA_SOUKROMI.concat([['🕶', DISKRETNI ? 'diskrétní režim je ZAPNUTÝ: žádné tváře, emoce lidí ani výstřižky; v síti jen kluby, témata a weby (vypnout: Ctrl+K → „diskrétní“)' : 'diskrétní režim vypne vše, co pracuje s konkrétními lidmi, a smaže, co o nich skript má (Ctrl+K → „diskrétní“)']]), 'hbx-help-card__sekce--soukromi');
     karta.appendChild(el('p', 'hbx-help-card__pata', 'okoun-kapybara · skript ' + VERZE + ' · klik kamkoli = zavřít'));
@@ -4515,7 +4516,7 @@
     sitOkno.style.left = (geo.x != null ? geo.x : Math.round((window.innerWidth - w) / 2)) + 'px';
     sitOkno.style.top = (geo.y != null ? geo.y : Math.max(12, Math.round((window.innerHeight - h) / 2))) + 'px';
 
-    var stavDat = nacti('hbx2-sit-volby', { odkazy: true, temata: true, lide: true }) || {};
+    var stavDat = nacti('hbx2-sit-volby', { odkazy: true, temata: true }) || {};
     sitStav = { stred: slug, odkazy: stavDat.odkazy !== false, temata: stavDat.temata !== false, lide: !DISKRETNI && stavDat.lide === true, okouni: !DISKRETNI && stavDat.okouni === true, weby: stavDat.weby !== false, v: { k: 1, x: 0, y: 0 }, teplota: 1, hybal: false };
 
     var lista = el('div', 'hbx-okno__lista hbx-sit__lista');
@@ -6175,12 +6176,15 @@
   var umiHas = (function () { try { return CSS.supports('selector(:has(a))'); } catch (e) { return false; } })();
   if (!umiHas) html.classList.add('hbx-bez-has');
   function modulRadekTlacitek() {
-    if (umiHas) return;
+    // starý vzhled („Zapškle konzervativní“): tlačítka skriptu i doplňků v jedné řadě pod stránkováním
+    var stary = html.getAttribute('data-ui-mode') === 'legacy';
+    if (umiHas && !stary) return;
     $$('.board-toolbar').forEach(function (lista) {
-      var tl = $$(':scope > .hbx-cas-btn', lista);
+      var tl = $$(stary ? ':scope > .hbx-cas-btn, :scope > .hbx-dok-btn' : ':scope > .hbx-cas-btn', lista);
       if (!tl.length) return;
       var rada = $(':scope > .hbx-tlacitka-rada', lista);
       if (!rada) { rada = el('div', 'hbx-tlacitka-rada'); lista.appendChild(rada); }
+      tl.sort(function (a, b) { return (+a.style.order || 0) - (+b.style.order || 0); });
       tl.forEach(function (b) { rada.appendChild(b); });
     });
     var ma = !!$('.hbx-tlacitka-rada');
@@ -7047,25 +7051,28 @@
   function spustModuly() {
     if (bezi) return;
     bezi = true;
+    // starý vzhled („Zapškle konzervativní“): jen to, co nemění rozvržení Okouna –
+    // okna vláken, video, koncepty, paleta, stroj času, opu, síť, emoce, akvárium, klávesy
+    var stary = html.getAttribute('data-ui-mode') === 'legacy';
     try {
       if (NASTAVENI.okna) modulOkna();
       if (NASTAVENI.video) modulVideo();
       if (NASTAVENI.koncepty) modulKoncepty();
       if (NASTAVENI.paleta) zapamatujKluby();
-      if (NASTAVENI.poradi) modulPoradi();
+      if (NASTAVENI.poradi && !stary) modulPoradi();
       if (NASTAVENI.cas) modulCas();
-      if (NASTAVENI.panel) modulPanel();
+      if (NASTAVENI.panel && !stary) modulPanel();
       if (NASTAVENI.klavesy) modulKlavesy();
       if (NASTAVENI.rozbiteObrazky) modulRozbiteObrazky();
       if (NASTAVENI.datumyStran) modulDatumyStran();
-      if (NASTAVENI.hledani) modulHledani();
-      if (NASTAVENI.sbalovani) modulSbaleniPruh();
+      if (NASTAVENI.hledani && !stary) modulHledani();
+      if (NASTAVENI.sbalovani && !stary) modulSbaleniPruh();
       if (NASTAVENI.opu) modulOpu();
       if (NASTAVENI.opu && NASTAVENI.opuPruh) modulOpuPruh();
-      if (NASTAVENI.oknoPsani) modulPsani();
-      if (NASTAVENI.tvare) modulTvare();
+      if (NASTAVENI.oknoPsani && !stary) modulPsani();
+      if (NASTAVENI.tvare && !stary) modulTvare();
       if (NASTAVENI.sit) modulSit();
-      if (NASTAVENI.pritomni) modulPritomni();
+      if (NASTAVENI.pritomni && !stary) modulPritomni();
       if (NASTAVENI.emoce) { modulEmoce(); if (!html.classList.contains('hbx-emo-vyp')) emoOdznakyKlubu(); }
       if (NASTAVENI.akvarium) modulAkvarium();
       try { modulCilPrispevku(); } catch (e) { /* nic */ }
