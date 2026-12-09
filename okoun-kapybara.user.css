@@ -1,7 +1,7 @@
 /* ==UserStyle==
 @name         Okoun · Hlubina (kapybara)
 @namespace    github.com/trendspotter/okoun-cz
-@version      1.22.0
+@version      1.23.0
 @description  Výrazný vzhled pro kapybara.okoun.cz – svislý panel, dlaždice, plovoucí okna. Aktualizuje se sám.
 @author       trendspotter
 @homepageURL  https://github.com/trendspotter/okoun-cz
@@ -12,7 +12,7 @@
 @-moz-document domain("kapybara.okoun.cz") {
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.22
+   verze 1.23
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -7602,6 +7602,12 @@ html[data-ui-mode="standard"][data-hbx] .hbx-emo-legenda {
   color: var(--hb-ink-2);
 }
 html[data-ui-mode="standard"][data-hbx] .hbx-prit__emo-legenda { display: none; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__iframe { width: 100%; height: 100%; border: 0; display: block; background: #111; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv-karta__zaloha { flex-basis: 100%; margin-top: .25rem; padding: .15rem .5rem; border: 1px dashed var(--hb-line-strong); border-radius: 999px; background: none; color: var(--hb-ink-2); font-size: .78rem; cursor: pointer; text-align: center; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv-karta__zaloha:hover { color: var(--hb-primary); border-color: var(--hb-primary); }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv-panel__oba { display: block; margin-top: .4rem; font-size: .78rem; }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__emo-stav { margin: .5rem auto 0; max-width: 52rem; text-align: center; font-size: .78rem; line-height: 1.4; color: var(--hb-ink-3); }
+html[data-ui-mode="standard"][data-hbx].hbx-emo-vyp .hbx-prit__emo-stav { display: none; }
 html[data-ui-mode="standard"][data-hbx] .hbx-pritomni:has(.hbx-prit__tvar[data-hbx-emo-sila]) .hbx-prit__emo-legenda { display: flex; }
 html[data-ui-mode="standard"][data-hbx] .hbx-emo-legenda__titul { color: var(--hb-ink-3); }
 html[data-ui-mode="standard"][data-hbx] .hbx-emo-legenda__polozka { display: inline-flex; align-items: center; gap: 6px; }
@@ -7635,7 +7641,17 @@ html[data-ui-mode="standard"][data-hbx][data-hbx-emo-filtr="ironie"] article.pos
 html[data-ui-mode="standard"][data-hbx][data-hbx-emo-filtr="smutek"] article.post:not([data-hbx-emo="smutek"]),
 html[data-ui-mode="standard"][data-hbx][data-hbx-emo-filtr="strach"] article.post:not([data-hbx-emo="strach"]),
 html[data-ui-mode="standard"][data-hbx][data-hbx-emo-filtr="vztek"] article.post:not([data-hbx-emo="vztek"]),
-html[data-ui-mode="standard"][data-hbx][data-hbx-emo-filtr="odpor"] article.post:not([data-hbx-emo="odpor"]) { opacity: .22; }
+html[data-ui-mode="standard"][data-hbx][data-hbx-emo-filtr="odpor"] article.post:not([data-hbx-emo="odpor"]),
+html[data-ui-mode="standard"][data-hbx][data-hbx-emo-filtr="dobra"] article.post:not([data-hbx-emo="radost"]):not([data-hbx-emo="laska"]):not([data-hbx-emo="pratelstvi"]):not([data-hbx-emo="nadseni"]) { opacity: .22; }
+html[data-ui-mode="standard"][data-hbx] .hbx-emo[role="button"] { cursor: pointer; }
+html[data-ui-mode="standard"][data-hbx] .hbx-emo-legenda--filtr .hbx-emo-legenda__polozka { padding: 2px 8px 2px 3px; border: 1px solid transparent; border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; transition: background .15s, border-color .15s, opacity .15s; }
+html[data-ui-mode="standard"][data-hbx] .hbx-emo-legenda--filtr .hbx-emo-legenda__polozka:hover { border-color: hsl(var(--emo-h, 45) var(--emo-s, 80%) 55%); }
+html[data-ui-mode="standard"][data-hbx] .hbx-emo-legenda--filtr .hbx-emo-legenda__polozka--on { border-color: hsl(var(--emo-h, 45) var(--emo-s, 80%) 55%); background: hsl(var(--emo-h, 45) var(--emo-s, 80%) 55% / .18); font-weight: 600; }
+html[data-ui-mode="standard"][data-hbx] .hbx-emo-legenda--filtr .hbx-emo-legenda__polozka--nula { opacity: .45; }
+html[data-ui-mode="standard"][data-hbx] .hbx-emo-legenda__pocet { margin-left: 2px; font-size: .72em; font-weight: 700; color: var(--hb-ink-2); }
+html[data-ui-mode="standard"][data-hbx] .hbx-emo-legenda__pocet:empty { display: none; }
+html[data-ui-mode="standard"][data-hbx] .hbx-emo-legenda__polozka[data-hbx-emo="dobra"] { --emo-h: 45; --emo-s: 90%; }
+html[data-ui-mode="standard"][data-hbx] .hbx-pritomni.hbx-prit--emo-filtr .hbx-prit__emo-legenda { display: flex; }
 
 /* Panel „Nálada stránky“ (tlačítko v pruhu) */
 html[data-ui-mode="standard"][data-hbx] .hbx-emo-panel {
@@ -7801,8 +7817,23 @@ html[data-ui-mode="standard"][data-hbx] .hbx-akv__misa {
   overflow: auto;
 }
 html[data-ui-mode="standard"][data-hbx] .hbx-akv__svg { width: 100%; max-width: 330px; height: auto; }
-html[data-ui-mode="standard"][data-hbx] .hbx-akv__voda { fill: hsl(198 60% 55% / .1); stroke: hsl(198 50% 50% / .35); stroke-width: 1.5; }
-html[data-ui-mode="standard"][data-hbx] .hbx-akv__kruh { fill: hsl(198 60% 55% / .14); stroke: hsl(198 50% 50% / .45); stroke-dasharray: 3 4; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__kruh { fill: hsl(45 60% 70% / .12); stroke: hsl(198 40% 92% / .55); stroke-dasharray: 3 4; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__vzduch { fill: var(--hb-surface); opacity: .55; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__hladina { fill: none; stroke: hsl(195 70% 85%); stroke-width: 2; opacity: .8; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__pisek { fill: hsl(40 45% 72%); opacity: .7; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__rasa { fill: none; stroke: hsl(130 35% 40%); stroke-width: 3.5; stroke-linecap: round; opacity: .7; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__bublina { fill: none; stroke: hsl(195 80% 92%); stroke-width: 1; animation: hbx-akv-bublina 4.5s linear infinite; }
+@keyframes hbx-akv-bublina { from { transform: translateY(0); opacity: .9; } to { transform: translateY(-190px); opacity: 0; } }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__sklo { fill: none; stroke: hsl(195 40% 75% / .8); stroke-width: 3; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__hrdlo { fill: none; stroke: hsl(195 40% 75% / .8); stroke-width: 2.5; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__odlesk { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; opacity: .45; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__odlesk--maly { stroke-width: 4; opacity: .3; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__stin { fill: rgba(0, 0, 0, .18); }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__ocas, html[data-ui-mode="standard"][data-hbx] .hbx-akv__ploutev { fill: hsl(var(--hbx-tvar-h, 200) 40% 48%); stroke: hsl(var(--hbx-tvar-h, 200) 40% 32% / .6); stroke-width: 1; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__pruhy { stroke: rgba(20, 30, 20, .28); stroke-width: 2.2; fill: none; pointer-events: none; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__lesk { pointer-events: none; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__zidle--volna .hbx-akv__lesk { display: none; }
+@media (prefers-reduced-motion: reduce) { html[data-ui-mode="standard"][data-hbx] .hbx-akv__bublina { animation: none; opacity: .5; } }
 html[data-ui-mode="standard"][data-hbx] .hbx-akv__hlava { fill: hsl(var(--hbx-tvar-h, 200) 32% 56%); stroke: var(--hb-surface); stroke-width: 2; }
 html[data-ui-mode="standard"][data-hbx][data-theme="dark"] .hbx-akv__hlava { fill: hsl(var(--hbx-tvar-h, 200) 28% 40%); }
 html[data-ui-mode="standard"][data-hbx] .hbx-akv__zidle .hbx-akv__hlava { stroke: hsl(198 60% 48%); stroke-width: 3; }
@@ -7810,7 +7841,7 @@ html[data-ui-mode="standard"][data-hbx] .hbx-akv__zidle--volna .hbx-akv__hlava {
 html[data-ui-mode="standard"][data-hbx] .hbx-akv__zidle--volna .hbx-akv__pismeno { fill: var(--hb-ink-3); }
 html[data-ui-mode="standard"][data-hbx] .hbx-akv__zidle--volna:hover .hbx-akv__hlava { stroke: hsl(198 60% 48%); fill: hsl(198 60% 55% / .15); }
 html[data-ui-mode="standard"][data-hbx] .hbx-akv__pismeno { fill: #fff; font-weight: 700; font-family: var(--hb-font-display); pointer-events: none; }
-html[data-ui-mode="standard"][data-hbx] .hbx-akv__jmeno { fill: var(--hb-ink-2); font-size: 10px; pointer-events: none; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__jmeno { fill: var(--hb-ink); font-size: 10px; font-weight: 600; paint-order: stroke; stroke: var(--hb-surface); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
 html[data-ui-mode="standard"][data-hbx] .hbx-akv__ruka { font-size: 12px; }
 html[data-ui-mode="standard"][data-hbx] .hbx-akv--mluvi .hbx-akv__hlava { stroke: var(--hb-hot); stroke-width: 3.5; filter: drop-shadow(0 0 6px var(--hb-hot)); }
 html[data-ui-mode="standard"][data-hbx] .hbx-akv--ja .hbx-akv__hlava { stroke: var(--hb-primary); stroke-width: 3; }

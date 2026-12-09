@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.28
+// @version      0.29
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -100,7 +100,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.28';
+  var VERZE = '0.29';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -943,7 +943,7 @@
       if (vMinulosti()) seznam.push({ ikona: '⏭', text: 'Zpět do přítomnosti', popis: 'příkaz · Shift+T', vaha: 8, akce: function () { skokNa(''); } });
     }
     if (NASTAVENI.emoce && $('article.post')) seznam.push({ ikona: '😄', text: 'Nálada stránky (emoce)', popis: 'příkaz · E skrýt', vaha: 5, akce: function () { prepniEmoPanel(); } });
-    if (NASTAVENI.akvarium && jeKlub()) seznam.push({ ikona: '🐟', text: 'Akvárium – živá diskuse', popis: 'příkaz · A', vaha: 5, akce: function () { prepniAkvPanel(); } });
+    if (NASTAVENI.akvarium && jeKlub()) seznam.push({ ikona: '🐟', text: 'Akvárium – videokonference okounů', popis: 'příkaz · A', vaha: 5, akce: function () { prepniAkvPanel(); } });
     if (NASTAVENI.pritomni) seznam.push({ ikona: '👁', text: 'Magické oko Okouna', popis: 'stránka Přítomní', vaha: 4, akce: function () { jdiNa('/active-users'); } });
     if (NASTAVENI.sit && jeKlub()) seznam.push({ ikona: '🕸', text: 'Síť příbuzných klubů', popis: 'příkaz · S', vaha: 6, akce: function () { otevriSit(); } });
     if (NASTAVENI.poradi && seznamOblibenych()) seznam.push({ ikona: '⇅', text: 'Uspořádat oblíbené kluby', popis: 'příkaz', vaha: 6, akce: function () { prepniUsporadani(true); } });
@@ -1686,7 +1686,7 @@
     ['Ctrl+K', 'paleta: kluby, stránky, příkazy'], ['J / K', 'další / předchozí'], ['Enter', 'otevřít'],
     ['N', 'napsat příspěvek'], ['/', 'hledat'], ['P', 'vlákno do okna / zpět'], ['L', 'sbalit / rozbalit všechna vlákna'],
     ['V', 'video do okénka'], ['R', 'odpověď v okně'], ['M', 'sbalit všechna okna'],
-    ['Z', 'režim zen'], ['T', 'stroj času'], ['S', 'síť příbuzných klubů'], ['E', 'emoce v příspěvcích skrýt / ukázat'], ['A', '🐟 akvárium – živá diskuse (fishbowl)'], ['B', 'sbalit / rozbalit levý panel'], ['C', 'čistý režim (jen text)'], ['[ / ]', 'starší / novější stránka'],
+    ['Z', 'režim zen'], ['T', 'stroj času'], ['S', 'síť příbuzných klubů'], ['E', 'emoce v příspěvcích skrýt / ukázat'], ['A', '🐟 akvárium – videokonference okounů'], ['B', 'sbalit / rozbalit levý panel'], ['C', 'čistý režim (jen text)'], ['[ / ]', 'starší / novější stránka'],
     ['Shift+T', 'zpět do přítomnosti'], ['👁', 'Magické oko Okouna = stránka Přítomní (Ctrl+K → „oko“)'], ['Backspace', 'zpět, kde jsem byl'], ['?', 'tato nápověda'], ['Esc', 'zavřít']
   ];
   function modulKlavesy() {
@@ -2622,6 +2622,7 @@
           text = (telo.textContent || '').replace(/\s+/g, ' ').trim();
         }
         if (text || media) { o.x = text ? zkrat(text, 200) : ''; o.m = media; }
+        if (t && NASTAVENI.emoce) emoZapamatuj(jmeno, text ? emoAnalyza(text) : null, t);
       }
       if (t > o.t) o.t = t;
     });
@@ -3829,7 +3830,9 @@
       t.appendChild(pop);
     }
     t.addEventListener('click', function (e) { e.preventDefault(); pritKotva(o, t); });
+    t.setAttribute('data-hbx-n', o.n);
     if (poradi < 20) { t.setAttribute('data-hbx-jmeno', o.n); pritRub(t, o, poradi); }
+    else if (NASTAVENI.emoce) pritEmoTvar(t, o.n);
     return t;
   }
   /* Rub prvních sedmi tváří (patra 1 · 2 · 4): po najetí se čtverec otočí
@@ -3865,7 +3868,7 @@
     rub.setAttribute('data-hbx-klic', klic);
     rub.setAttribute('aria-hidden', 'true');
     var m = v && v.m && (v.m.typ === 'video' || !v.x) ? v.m : null;   // video vždy, fotka jen když chybí text
-    var emV = NASTAVENI.emoce && v && v.x ? emoAnalyza(v.x) : null;
+    var emV = NASTAVENI.emoce ? (emoZPameti(o.n) || (v && v.x ? emoAnalyza(v.x) : null)) : null;
     emoOznac(t, emV);
     if (emV) t.title = t.title.replace(/ · klik = profil$/, '') + ' · prožívá: ' + EMO_MAPA[emV.k].n + ' (' + SILA_SLOVY[emV.sila] + ') · klik = profil';
     if (m) {
@@ -3897,16 +3900,36 @@
     if (stary) stary.replaceWith(rub); else t.appendChild(rub);
     t.classList.add('hbx-prit__tvar--flip');
   }
+  function pritEmoTvar(t, n) {
+    var v = emoZPameti(n);
+    emoOznac(t, v);
+    if (v && t.title.indexOf(' · prožívá: ') < 0) t.title = t.title.replace(/ · klik = profil$/, '') + ' · prožívá: ' + EMO_MAPA[v.k].n + ' (' + SILA_SLOVY[v.sila] + ') · klik = profil';
+  }
+  function pritEmoStav(box) {
+    var s = box && $('.hbx-prit__emo-stav', box);
+    if (!s) return;
+    var vsech = $$('.hbx-prit__tvar', box).length;
+    var zari = $$('.hbx-prit__tvar[data-hbx-emo-sila]', box).length;
+    var znamo = $$('.hbx-prit__tvar[data-hbx-n]', box).filter(function (t) { return emoPamet()[t.getAttribute('data-hbx-n')]; }).length;
+    s.textContent = zari
+      ? '✦ Záře u ' + zari + ' z ' + vsech + ' okounů – emoce z jejich posledního příspěvku (za 6 h). Známe poslední příspěvek u ' + znamo + '.'
+      : '✦ Záře zatím u nikoho. Oko čte emoce z posledních příspěvků: z klubů, které otevřeš, a z klubů, které si samo načte (pár za 3 minuty). ' + (znamo ? 'U ' + znamo + ' okounů zatím poslední příspěvek bez emoce.' : 'Zatím nemá načtený žádný příspěvek.');
+  }
   function pritDoplnRuby(lide) {
     $$('.hbx-prit__tvar[data-hbx-jmeno]').forEach(function (t, i) {
       var o = lide.filter(function (x) { return x.n === t.getAttribute('data-hbx-jmeno'); })[0];
       if (o) pritRub(t, o, i);
     });
+    if (NASTAVENI.emoce) {
+      $$('.hbx-prit__tvar[data-hbx-n]:not([data-hbx-jmeno])').forEach(function (t) { pritEmoTvar(t, t.getAttribute('data-hbx-n')); });
+      var bx = $('.hbx-pritomni');
+      if (bx && bx.hbxLide) pritFiltruj(bx); else pritEmoStav(bx);
+    }
   }
   function pritNactiVystrizky(lide) {
     if (pritVysBezi || document.hidden) return;
     var c = pritVysCache(), slugy = [];
-    lide.slice(0, 20).forEach(function (o) {
+    lide.slice(0, 44).forEach(function (o) {
       if (o.kde.druh !== 'klub' || !o.kde.slug || slugy.indexOf(o.kde.slug) >= 0) return;
       var z = c[o.kde.slug];
       if (!z || Date.now() - z.t > PRIT_VYS_TTL || (z.lide && !z.lide[o.n] && Date.now() - z.t > 45000)) slugy.push(o.kde.slug);
@@ -3920,7 +3943,7 @@
         if (slugy.indexOf(sl) < 0 && (!z || Date.now() - z.t > PRIT_VYS_TTL)) slugy.push(sl);
       });
     }
-    slugy = slugy.slice(0, 4);                 // šetrně: nejvýš 4 stránky klubů za 3 minuty
+    slugy = slugy.slice(0, 6);                 // šetrně: nejvýš 6 stránek klubů za 3 minuty
     if (!slugy.length) return;
     pritVysBezi = true;
     (function dalsi(i) {
@@ -3945,10 +3968,10 @@
   var PRIT_OKNA = [[1, 'teď'], [5, '5 min'], [15, '15 min'], [60, '1 h'], [0, 'vše']];
   var pritStav = (function () {
     var z = nacti('hbx2-prit-stav', {}) || {};
-    return { vyber: Array.isArray(z.vyber) ? z.vyber : [], okno: z.okno || 0, seskupit: !!z.seskupit, hledat: '' };
+    return { vyber: Array.isArray(z.vyber) ? z.vyber : [], okno: z.okno || 0, seskupit: !!z.seskupit, hledat: '', emo: z.emo || '' };
   })();
-  function pritUlozStav() { uloz('hbx2-prit-stav', { vyber: pritStav.vyber, okno: pritStav.okno, seskupit: pritStav.seskupit }); }
-  function pritFiltrAktivni() { return !!(pritStav.vyber.length || pritStav.okno || pritStav.hledat); }
+  function pritUlozStav() { uloz('hbx2-prit-stav', { vyber: pritStav.vyber, okno: pritStav.okno, seskupit: pritStav.seskupit, emo: pritStav.emo }); }
+  function pritFiltrAktivni() { return !!(pritStav.vyber.length || pritStav.okno || pritStav.hledat || pritStav.emo); }
   function pritProjde(o) {
     if (pritStav.vyber.length && pritStav.vyber.indexOf(o.kde.klic) < 0) return false;
     if (pritStav.okno && o.min > pritStav.okno) return false;
@@ -3961,7 +3984,7 @@
     var tvary = $$('.hbx-prit__tvar', box);
     tvary.forEach(function (t, i) {
       var o = lide[i]; if (!o) return;
-      var ok = pritProjde(o);
+      var ok = pritProjde(o) && (!pritStav.emo || emoSedi(pritStav.emo, t.getAttribute('data-hbx-emo')));
       if (ok) videt++;
       t.classList.toggle('hbx-prit--mimo', !ok);
     });
@@ -3980,8 +4003,19 @@
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     var zr = $('.hbx-prit__zrusit', box); if (zr) zr.hidden = !akt;
+    $$('.hbx-prit__emo-legenda .hbx-emo-legenda__polozka', box).forEach(function (b) {
+      var k = b.getAttribute('data-hbx-emo');
+      var n = tvary.filter(function (t) { return emoSedi(k, t.getAttribute('data-hbx-emo')); }).length;
+      var on = pritStav.emo === k;
+      b.classList.toggle('hbx-emo-legenda__polozka--on', on);
+      b.classList.toggle('hbx-emo-legenda__polozka--nula', !n);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var c = $('.hbx-emo-legenda__pocet', b); if (c) c.textContent = n ? String(n) : '';
+    });
+    box.classList.toggle('hbx-prit--emo-filtr', !!pritStav.emo);
     var sk = $('.hbx-prit__rezim', box); if (sk) { sk.setAttribute('aria-pressed', pritStav.seskupit ? 'true' : 'false'); sk.textContent = pritStav.seskupit ? '◔ podle klubů' : '◎ podle času'; }
     pritKartaKlubu(box);
+    pritEmoStav(box);
   }
   function pritKartaKlubu(box) {
     var karta = $('.hbx-prit__karta', box);
@@ -4149,10 +4183,10 @@
     ovl.appendChild(el('span', 'hbx-prit__pocitadlo'));
     var zr = el('button', 'hbx-prit__zrusit', '✕ zrušit filtr');
     zr.type = 'button';
-    zr.addEventListener('click', function () { pritStav.vyber = []; pritStav.okno = 0; pritStav.hledat = ''; hl.value = ''; pritUlozStav(); pritFiltruj(box); });
+    zr.addEventListener('click', function () { pritStav.vyber = []; pritStav.okno = 0; pritStav.hledat = ''; pritStav.emo = ''; hl.value = ''; pritUlozStav(); pritFiltruj(box); });
     ovl.appendChild(zr);
     box.appendChild(ovl);
-    if (NASTAVENI.emoce) box.appendChild(emoLegenda('hbx-prit__emo-legenda'));
+    if (NASTAVENI.emoce) { box.appendChild(el('div', 'hbx-prit__emo-stav')); box.appendChild(emoLegenda('hbx-prit__emo-legenda', function (k) { pritStav.emo = pritStav.emo === k ? '' : k; pritUlozStav(); pritFiltruj(box); })); }
 
     // štítky míst: klik = přidat / ubrat z výběru, dvojklik = jen tento, najetí = náhled
     var leg = el('div', 'hbx-prit__legenda');
@@ -4285,18 +4319,56 @@
     return (kopie.textContent || '').replace(/\s+/g, ' ').trim();
   }
   var SILA_SLOVY = ['', 'lehce', 'zřetelně', 'silně'];
-  function emoLegenda(cls) {
-    var l = el('div', 'hbx-emo-legenda ' + (cls || ''));
-    l.appendChild(el('span', 'hbx-emo-legenda__titul', 'Záře kolem ikonky = emoce:'));
-    EMO.forEach(function (e) {
-      var x = el('span', 'hbx-emo-legenda__polozka');
-      x.setAttribute('data-hbx-emo', e.k);
+  var EMO_DOBRA = ['radost', 'laska', 'pratelstvi', 'nadseni'];   // „dobrá nálada“
+  function emoLegenda(cls, naKlik) {
+    var l = el('div', 'hbx-emo-legenda ' + (cls || '') + (naKlik ? ' hbx-emo-legenda--filtr' : ''));
+    l.appendChild(el('span', 'hbx-emo-legenda__titul', naKlik ? 'Záře = emoce · klikni a najdi, kdo ji prožívá:' : 'Záře kolem ikonky = emoce:'));
+    function polozka(k, z, n, titulek) {
+      var x = el(naKlik ? 'button' : 'span', 'hbx-emo-legenda__polozka');
+      x.setAttribute('data-hbx-emo', k);
       x.setAttribute('data-hbx-emo-sila', '2');
-      x.appendChild(el('i', null, e.z));
-      x.appendChild(document.createTextNode(e.n));
+      x.appendChild(el('i', null, z));
+      x.appendChild(document.createTextNode(n));
+      if (naKlik) {
+        x.type = 'button';
+        x.title = titulek;
+        x.setAttribute('aria-pressed', 'false');
+        x.appendChild(el('b', 'hbx-emo-legenda__pocet'));
+        x.addEventListener('click', function () { naKlik(k); });
+      }
       l.appendChild(x);
-    });
+    }
+    if (naKlik) polozka('dobra', '☀', 'dobrá nálada', 'Jen okouni v dobré náladě: radost, láska, přátelství, nadšení');
+    EMO.forEach(function (e) { polozka(e.k, e.z, e.n, 'Jen okouni, kteří teď prožívají: ' + e.n + ' (klik znovu = zrušit)'); });
     return l;
+  }
+  function emoSedi(filtr, k) { return !!k && (filtr === k || (filtr === 'dobra' && EMO_DOBRA.indexOf(k) >= 0)); }
+  /* Emoční paměť: poslední příspěvek každého okouna, který skript kdy viděl
+     (klub, který čteš, i stránky načtené pro tváře a Magické oko). Novější
+     příspěvek bez emoce starou emoci smaže – záře ukazuje jen to, co platí teď. */
+  var EMO_PAMET_TTL = 6 * 3600000;
+  var emoPametData = null, emoPametCasovac = 0;
+  function emoPamet() {
+    if (!emoPametData) { emoPametData = nacti('hbx2-emo-pamet', {}); if (!emoPametData || typeof emoPametData !== 'object') emoPametData = {}; }
+    return emoPametData;
+  }
+  function emoZapamatuj(n, v, t) {
+    if (!n) return;
+    t = t || Date.now();
+    var p = emoPamet(), z = p[n];
+    if (z && z.t > t) return;
+    p[n] = v ? { t: t, k: v.k, s: v.sila } : { t: t };
+    clearTimeout(emoPametCasovac);
+    emoPametCasovac = setTimeout(function () {
+      var hranice = Date.now() - EMO_PAMET_TTL;
+      Object.keys(p).forEach(function (k) { if (p[k].t < hranice) delete p[k]; });
+      Object.keys(p).sort(function (a, b) { return p[b].t - p[a].t; }).slice(600).forEach(function (k) { delete p[k]; });
+      uloz('hbx2-emo-pamet', p);
+    }, 800);
+  }
+  function emoZPameti(n) {
+    var z = emoPamet()[n];
+    return z && z.k && EMO_MAPA[z.k] && Date.now() - z.t < EMO_PAMET_TTL ? { k: z.k, sila: z.s || 1 } : null;
   }
   function emoOznac(prvek, v) {
     if (!prvek) return;
@@ -4321,6 +4393,8 @@
       a.setAttribute('data-hbx-emo-otisk', otisk);
       var st = $('.hbx-emo', a);
       var v = emoAnalyza(text);
+      var casP = $('time[datetime]', a);
+      emoZapamatuj(emoAutor(a), v, casP ? Date.parse(casP.getAttribute('datetime')) || 0 : 0);
       if (!v) { a.setAttribute('data-hbx-emo', 'nic'); a.removeAttribute('data-hbx-emo-sila'); if (st) st.remove(); return; }
       a.setAttribute('data-hbx-emo', v.k);
       a.setAttribute('data-hbx-emo-sila', v.sila);
@@ -4334,7 +4408,10 @@
       for (var i = 0; i < 3; i++) body.appendChild(el('b', i < v.sila ? 'hbx-emo__on' : null));
       stitek.appendChild(body);
       if (v.k2) stitek.appendChild(el('i', 'hbx-emo__z2', EMO_MAPA[v.k2].z));
-      stitek.setAttribute('role', 'img');
+      stitek.setAttribute('role', 'button');
+      stitek.setAttribute('tabindex', '0');
+      stitek.title = (stitek.title ? stitek.title + ' · ' : '') + 'klik = ukázat jen příspěvky s touto emocí';
+      stitek.addEventListener('click', function (ev) { ev.preventDefault(); ev.stopPropagation(); emoFiltr(v.k); });
       if (st) st.replaceWith(stitek);
       else {
         var kam = $('.post-header .identity', a) || $('.post-header', a);
@@ -4489,6 +4566,11 @@
     if (u.protocol !== 'https:') return null;
     var h = u.hostname.toLowerCase();
     if (/(^|\.)zoom\.us$/.test(h) && /^\/(j|my|w)\//.test(u.pathname)) return { typ: 'zoom', url: u.href, nazev: 'Zoom ' + u.pathname.split('/')[2] };
+    if (/(^|\.)vdo\.ninja$/.test(h)) {          // VDO.Ninja: místnost v parametru ?room=
+      var r = (u.searchParams.get('room') || u.searchParams.get('r') || '').replace(/[^A-Za-z0-9_-]/g, '');
+      if (r.length < 3) return null;
+      return { typ: 'vdo', server: h, mistnost: r, url: 'https://' + h + '/?room=' + encodeURIComponent(r) };
+    }
     var jitsi = AKV_SERVERY.indexOf(h) >= 0 || h === akvServer() || /jitsi|^meet\./.test(h);
     var m = /^\/([A-Za-z0-9_\-.%]{3,80})\/?$/.exec(u.pathname);
     if (!jitsi || !m) return null;
@@ -4496,13 +4578,15 @@
     if (/\.(html?|php|js|css|png|jpe?g)$/i.test(mistnost) || /^(static|libs|images|sounds|external_api)/.test(mistnost)) return null;
     return { typ: 'jitsi', server: h, mistnost: mistnost, url: 'https://' + h + '/' + encodeURIComponent(mistnost) };
   }
+  function akvSluzba(info) { return info.typ === 'vdo' ? 'VDO.Ninja' : info.server; }
   function akvHezkyNazev(m) { return m.replace(/^okoun-/, '').replace(/-[a-z0-9]{4,6}$/, '').replace(/[-_]+/g, ' '); }
   function akvKarta(info, post) {
     var k = el('div', 'hbx-akv-karta hbx-akv-karta--' + info.typ);
     var t = el('div', 'hbx-akv-karta__text');
-    if (info.typ === 'jitsi') {
-      t.appendChild(el('b', null, 'Akvárium · živá diskuse'));
-      t.appendChild(el('span', null, akvHezkyNazev(info.mistnost) + ' · ' + info.server));
+    if (info.typ !== 'zoom') {
+      k.setAttribute('data-hbx-mistnost', info.mistnost);
+      t.appendChild(el('b', null, 'Akvárium · videokonference okounů'));
+      t.appendChild(el('span', null, akvHezkyNazev(info.mistnost) + ' · ' + akvSluzba(info)));
       k.appendChild(el('span', 'hbx-akv-karta__ryba', '🐟'));
       k.appendChild(t);
       var b = tlacitko('hbx-akv-karta__pripojit', 'Připojit se', 'Otevřít akvárium v plovoucím okně (A)', function () { otevriAkvarium(info, post); });
@@ -4546,6 +4630,12 @@
         a.setAttribute('data-hbx-akv', i.typ);
         var telo = a.closest('.html-body') || a.closest('.body');
         if (!telo || $('.hbx-akv-karta[data-hbx-url="' + CSS.escape(i.url) + '"]', post)) return;
+        var dvojce = i.typ !== 'zoom' && $('.hbx-akv-karta[data-hbx-mistnost="' + CSS.escape(i.mistnost) + '"]', post);
+        if (dvojce) {                              // stejné akvárium přes jinou službu → druhé tlačítko na téže kartě
+          dvojce.setAttribute('data-hbx-url2', i.url);
+          dvojce.appendChild(tlacitko('hbx-akv-karta__zaloha', 'nebo přes ' + akvSluzba(i), 'Stejné akvárium přes ' + akvSluzba(i) + ' – když první služba nejde', function () { otevriAkvarium(i, post); }));
+          return;
+        }
         var k = akvKarta(i, post);
         k.setAttribute('data-hbx-url', i.url);
         telo.appendChild(k);
@@ -4553,7 +4643,7 @@
     });
     var lista = $('.chrome-desktop .board-toolbar') || $('.board-toolbar');
     if (jeKlub() && lista && !$('.hbx-akv-btn', lista)) {
-      var b = tlacitko('hbx-cas-btn hbx-akv-btn', '🐟', 'Akvárium – živé diskuse v tomto klubu (A)', prepniAkvPanel);
+      var b = tlacitko('hbx-cas-btn hbx-akv-btn', '🐟', 'Akvárium – videokonference okounů v tomto klubu (A)', prepniAkvPanel);
       b.setAttribute('aria-expanded', 'false');
       lista.appendChild(b);
     }
@@ -4572,17 +4662,17 @@
     var p = akvPanel = el('div', 'hbx-akv-panel hbx-emo-panel');
     p.setAttribute('role', 'dialog');
     p.appendChild(el('div', 'hbx-emo-panel__titul', '🐟 Akvárium'));
-    p.appendChild(el('div', 'hbx-emo-panel__pod', 'Živá diskuse ve stylu fishbowl: 5 židlí pro mluvčí, jedna zůstává volná, ostatní poslouchají kolem.'));
+    p.appendChild(el('div', 'hbx-emo-panel__pod', 'Videokonference okounů v kulatém akvárku: uvnitř 5 židlí pro mluvčí (jedna zůstává volná), ostatní okouni poslouchají kolem.'));
     var mistnosti = akvMistnostiNaStrance();
     if (mistnosti.length) {
       mistnosti.slice(0, 6).forEach(function (i) {
         var r = el('button', 'hbx-akv-panel__mistnost');
         r.type = 'button';
-        r.appendChild(el('b', null, (i.typ === 'jitsi' ? '🐟 ' : '🎥 ') + (i.typ === 'jitsi' ? akvHezkyNazev(i.mistnost) : i.nazev)));
+        r.appendChild(el('b', null, (i.typ !== 'zoom' ? '🐟 ' + akvHezkyNazev(i.mistnost) + ' · ' + akvSluzba(i) : '🎥 ' + i.nazev)));
         r.appendChild(el('span', null, (i.kdo || '') + (i.t ? ' · ' + tvarePred(i.t) : '')));
         r.addEventListener('click', function () {
           zavriAkvPanel();
-          if (i.typ === 'jitsi') otevriAkvarium(i, i.post); else window.open(i.url, '_blank', 'noopener');
+          if (i.typ !== 'zoom') otevriAkvarium(i, i.post); else window.open(i.url, '_blank', 'noopener');
         });
         p.appendChild(r);
       });
@@ -4590,9 +4680,18 @@
     var srv = document.createElement('input');
     srv.className = 'hbx-prit__hledat hbx-akv-panel__server';
     srv.value = akvServer();
-    srv.setAttribute('aria-label', 'Server Jitsi');
-    srv.title = 'Server Jitsi pro nová akvária (např. meet.jit.si, meet.ffmuc.net). Na meet.jit.si se zakladatel musí přihlásit.';
+    srv.setAttribute('aria-label', 'Služba pro nová akvária');
+    srv.setAttribute('list', 'hbx-akv-sluzby');
+    srv.title = 'Kde akvárium poběží: server Jitsi (meet.jit.si, meet.ffmuc.net…) nebo vdo.ninja (bez účtu, přímé spojení mezi okouny – hodí se do 6–8 lidí). Na meet.jit.si se zakladatel musí přihlásit.';
+    var dl = document.createElement('datalist');
+    dl.id = 'hbx-akv-sluzby';
+    AKV_SERVERY.concat(['vdo.ninja']).forEach(function (s) { var op = document.createElement('option'); op.value = s; dl.appendChild(op); });
+    var oba = el('label', 'hbx-akv__volba hbx-akv-panel__oba');
+    var obaCb = document.createElement('input'); obaCb.type = 'checkbox'; obaCb.checked = nacti('hbx2-akv-oba', true) !== false;
+    oba.appendChild(obaCb); oba.appendChild(document.createTextNode(' přidat záložní cestu (Jitsi + VDO.Ninja)'));
+    oba.title = 'Pozvánka dostane dva odkazy na stejné akvárium. Kdo se nedostane přes první službu, klikne na „nebo přes…“. Mísa se židlemi se kreslí v obou; okouni v různých službách se ale navzájem neslyší.';
     var radek = el('div', 'hbx-emo-panel__dole');
+    radek.appendChild(dl);
     radek.appendChild(srv);
     radek.appendChild(tlacitko('hbx-emo-panel__akce hbx-akv-panel__zalozit', '＋ Založit akvárium', 'Vytvoří místnost a vloží pozvánku do nového příspěvku', function () {
       var s = srv.value.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '') || 'meet.jit.si';
@@ -4600,12 +4699,16 @@
       var slug = sitSlug() || 'klub';
       var nahoda = Math.random().toString(36).slice(2, 7);
       var mistnost = ('okoun-' + slug).replace(/[^A-Za-z0-9_-]/g, '-').slice(0, 50) + '-' + nahoda;
-      var url = 'https://' + s + '/' + mistnost;
-      var text = '🐟 Akvárium – živá diskuse (fishbowl), přidejte se: ' + url + '\n5 židlí pro mluvčí, jedna zůstává volná; ostatní poslouchají. Kdo chce mluvit, sedne si na volnou židli.';
+      var vdo = /(^|\.)vdo\.ninja$/.test(s);
+      var url = vdo ? 'https://vdo.ninja/?room=' + mistnost : 'https://' + s + '/' + mistnost;
+      var url2 = obaCb.checked ? (vdo ? 'https://' + (AKV_SERVERY[1]) + '/' + mistnost : 'https://vdo.ninja/?room=' + mistnost) : '';
+      uloz('hbx2-akv-oba', obaCb.checked);
+      var text = '🐟 Akvárium – videokonference okounů, přidejte se: ' + url + (url2 ? '\nZáložní cesta do stejného akvária: ' + url2 : '') + '\nV akvárku je 5 židlí pro mluvčí, jedna zůstává volná; ostatní okouni poslouchají kolem. Kdo chce mluvit, sedne si na volnou židli.';
       zavriAkvPanel();
       akvVlozDoPrispevku(text, url);
     }));
     p.appendChild(radek);
+    p.appendChild(oba);
     document.body.appendChild(p);
     var b = $('.hbx-akv-btn');
     if (b) {
@@ -4665,7 +4768,7 @@
     o.style.top = (geo.y != null ? geo.y : Math.max(12, Math.round((window.innerHeight - h) / 2))) + 'px';
     var lista = el('div', 'hbx-okno__lista hbx-akv__lista');
     lista.appendChild(el('span', 'hbx-okno__titul', '🐟 Akvárium · ' + akvHezkyNazev(info.mistnost)));
-    lista.appendChild(el('span', 'hbx-akv__server', info.server));
+    lista.appendChild(el('span', 'hbx-akv__server', akvSluzba(info)));
     var venku = el('a', 'hbx-okno__btn hbx-akv__venku', '↗');
     venku.href = info.url; venku.target = '_blank'; venku.rel = 'noopener noreferrer'; venku.title = 'Otevřít hovor v novém okně prohlížeče';
     lista.appendChild(venku);
@@ -4687,7 +4790,7 @@
   function akvPredsin(scena, misa) {
     var f = el('form', 'hbx-akv__predsin');
     f.appendChild(el('b', null, 'Vstup do akvária'));
-    f.appendChild(el('p', null, 'Uvnitř mísy je 5 židlí pro mluvčí – jedna zůstává volná. Kdo chce něco říct, sedne si na volnou židli; když je plno, zvedne ruku ✋ a někdo ze židle uvolní místo. Ostatní poslouchají s vypnutým mikrofonem.'));
+    f.appendChild(el('p', null, 'Akvárium je videokonference okounů. Uprostřed akvárka je 5 židlí pro mluvčí – jedna zůstává volná. Kdo chce něco říct, sedne si na volnou židli; když je plno, zvedne ruku ✋ a někdo ze židle uvolní místo. Ostatní okouni plavou kolem a poslouchají s vypnutým mikrofonem.'));
     var jm = document.createElement('input');
     jm.className = 'hbx-prit__hledat';
     jm.placeholder = 'tvoje přezdívka';
@@ -4700,6 +4803,7 @@
     var go = el('button', 'hbx-akv-karta__pripojit', 'Vstoupit jako posluchač');
     go.type = 'submit';
     f.appendChild(jm); f.appendChild(kam); f.appendChild(go);
+    if (akvStav.info.typ === 'vdo') f.appendChild(el('p', 'hbx-akv__pozor', 'VDO.Ninja: bez účtu a bez serveru uprostřed – obraz jde přímo mezi okouny. Dobré pro malé akvárium (do 6–8 lidí); při víc lidech roste zátěž počítače.'));
     if (akvStav.info.server === 'meet.jit.si') f.appendChild(el('p', 'hbx-akv__pozor', 'meet.jit.si: kdo místnost otevře první, se musí přihlásit (Google, GitHub…). Veřejný server může vložené hovory omezit – pro dlouhé diskuse zvol při zakládání jiný server.'));
     f.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -4708,8 +4812,8 @@
       uloz('hbx2-akv-jmeno', j); uloz('hbx2-akv-kamera', cb.checked);
       akvStav.jmeno = j;
       scena.textContent = '';
-      scena.appendChild(el('div', 'hbx-akv__nacitam', 'Připojuji k ' + akvStav.info.server + '…'));
-      akvSpust(scena, misa, cb.checked);
+      scena.appendChild(el('div', 'hbx-akv__nacitam', 'Připojuji k ' + akvSluzba(akvStav.info) + '…'));
+      if (akvStav.info.typ === 'vdo') akvSpustVdo(scena, misa, cb.checked); else akvSpust(scena, misa, cb.checked);
     });
     scena.appendChild(f);
     jm.focus();
@@ -4784,6 +4888,80 @@
       scena.appendChild(x);
     });
   }
+  /* VDO.Ninja přes IFRAME API (postMessage). Přezdívka jde do &label,
+     mikrofon startuje vypnutý (&mute). Stav mísy (kdo sedí, kdo zvedl ruku)
+     si skripty posílají datovým kanálem VDO.Ninja (sendData → dataReceived),
+     takže mísa vypadá u všech stejně jako u Jitsi. Pro zbytek skriptu se
+     tváří jako Jitsi API (executeCommand, dispose). */
+  function akvSpustVdo(scena, misa, kamera) {
+    var st = akvStav, info = st.info;
+    var puvod = 'https://' + info.server;
+    var src = puvod + '/?room=' + encodeURIComponent(info.mistnost) + '&label=' + encodeURIComponent(st.jmeno) +
+      '&mute&webcam&autostart&cleanoutput' + (kamera ? '' : '&videomute');
+    scena.textContent = '';
+    var fr = document.createElement('iframe');
+    fr.className = 'hbx-akv__iframe';
+    fr.allow = 'camera; microphone; fullscreen; display-capture; autoplay';
+    fr.src = src;
+    fr.title = 'Akvárium přes VDO.Ninja';
+    scena.appendChild(fr);
+    st.ja = 'ja';
+    st.lide.ja = { id: 'ja', n: st.jmeno, zidle: false, zivy: Date.now() };
+    function posli(o) { try { fr.contentWindow.postMessage(o, puvod); } catch (e) { /* nic */ } }
+    function vysli() {
+      posli({ sendData: { hbxAkv: { n: st.jmeno, zidle: st.naZidli, ruka: st.ruce.ja || 0 } } });
+    }
+    function prijem(e) {
+      if (e.source !== fr.contentWindow || e.origin !== puvod || !e.data || typeof e.data !== 'object') return;
+      var d = e.data, id = d.UUID ? 'v-' + d.UUID : '';
+      if (d.dataReceived && d.dataReceived.hbxAkv && id) {
+        var x = d.dataReceived.hbxAkv;
+        var o = st.lide[id] || (st.lide[id] = { id: id });
+        o.n = String(x.n || o.n || 'okoun').slice(0, 40);
+        o.zivy = Date.now();
+        if (x.zidle && !o.zidle) st.zidleOd[id] = Date.now();
+        if (!x.zidle) delete st.zidleOd[id];
+        o.zidle = !!x.zidle;
+        if (x.ruka) st.ruce[id] = st.ruce[id] || x.ruka; else delete st.ruce[id];
+        akvHlidejPlno();
+        akvKresliMisu(misa);
+      } else if (d.action && id) {
+        var pryc = (d.action === 'view-connection' || d.action === 'push-connection') && d.value === false;
+        if (pryc) { delete st.lide[id]; delete st.ruce[id]; delete st.zidleOd[id]; akvKresliMisu(misa); }
+        else if (/connect/.test(d.action)) {
+          if (!st.lide[id]) st.lide[id] = { id: id, n: 'okoun', zidle: false, zivy: Date.now() };
+          vysli();                                  // nováček se hned dozví, kdo kde sedí
+          akvKresliMisu(misa);
+        }
+      }
+    }
+    window.addEventListener('message', prijem);
+    var tep = setInterval(function () {
+      if (akvStav !== st) { clearInterval(tep); return; }
+      vysli();
+      var ted = Date.now(), zmena = false;
+      Object.keys(st.lide).forEach(function (k) {
+        if (k !== 'ja' && ted - (st.lide[k].zivy || 0) > 70000) { delete st.lide[k]; delete st.ruce[k]; delete st.zidleOd[k]; zmena = true; }
+      });
+      if (zmena) akvKresliMisu(misa);
+    }, 20000);
+    st.api = {
+      executeCommand: function (cmd, arg) {
+        if (cmd === 'toggleAudio') { st.ztlumeny = !st.ztlumeny; posli({ mic: !st.ztlumeny }); }
+        else if (cmd === 'displayName') {
+          var na = String(arg || '').indexOf(AKV_MIC) === 0;
+          st.lide.ja.zidle = na;
+          if (na) st.zidleOd.ja = st.zidleOd.ja || Date.now(); else delete st.zidleOd.ja;
+        } else if (cmd === 'toggleRaiseHand') { if (st.ruce.ja) delete st.ruce.ja; else st.ruce.ja = Date.now(); }
+        vysli();
+        akvHlidejPlno();
+        akvKresliMisu(misa);
+      },
+      dispose: function () { clearInterval(tep); window.removeEventListener('message', prijem); fr.remove(); }
+    };
+    fr.addEventListener('load', function () { setTimeout(vysli, 1500); });
+    akvKresliMisu(misa);
+  }
   function akvSeznam() {
     var st = akvStav, vse = Object.keys(st.lide).map(function (k) { return st.lide[k]; });
     var zidle = vse.filter(function (o) { return o.zidle; }).sort(function (a, b) { return (st.zidleOd[a.id] || 0) - (st.zidleOd[b.id] || 0); });
@@ -4819,7 +4997,7 @@
     // plná mísa: nejdéle sedící dostane jemné upozornění (jen jednou za obsazení)
     if (s.zidle.length >= AKV_ZIDLE && s.zidle[0] && s.zidle[0].id === st.ja && st.upozornen !== s.zidle.length + ':' + s.zidle[s.zidle.length - 1].id) {
       st.upozornen = s.zidle.length + ':' + s.zidle[s.zidle.length - 1].id;
-      oznam('Mísa je plná a sedíš nejdéle – podle pravidel akvária uvolni židli (tlačítko „Vstát“).');
+      oznam('Židle v akvárku jsou plné a sedíš nejdéle – uvolni prosím židli (tlačítko „Vstát“).');
     }
   }
   function akvKresliMisu(misa) {
@@ -4827,44 +5005,97 @@
     if (!st) return;
     misa.textContent = '';
     var s = st.api ? akvSeznam() : { zidle: [], kolem: [] };
-    var W = 300, H = 300, cx = 150, cy = 150;
-    var svg = svgEl('svg', { 'class': 'hbx-akv__svg', viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Mísa akvária: ' + s.zidle.length + ' na židlích, ' + s.kolem.length + ' poslouchá' }, misa);
-    svgEl('circle', { cx: cx, cy: cy, r: 142, 'class': 'hbx-akv__voda' }, svg);
-    svgEl('circle', { cx: cx, cy: cy, r: 78, 'class': 'hbx-akv__kruh' }, svg);
-    function osoba(o, x, y, r, trida) {
-      var g = svgEl('g', { 'class': 'hbx-akv__osoba ' + trida + (o && st.mluvi === o.id ? ' hbx-akv--mluvi' : '') + (o && o.id === st.ja ? ' hbx-akv--ja' : '') }, svg);
+    // Kulaté akvárko: sklo vydouvá obraz – uprostřed jsou okouni větší,
+    // u stěny menší a smáčknutí do stran (rybí oko). Každý okoun je tvář
+    // s ocáskem, plave dokola; na židlích uvnitř mluví, kolem poslouchají.
+    var W = 300, H = 300, cx = 150, cy = 156, R = 138;
+    var svg = svgEl('svg', { 'class': 'hbx-akv__svg', viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Akvárium: ' + s.zidle.length + ' okounů na židlích, ' + s.kolem.length + ' okounů poslouchá' }, misa);
+    var defs = svgEl('defs', null, svg);
+    var gv = svgEl('radialGradient', { id: 'hbx-akv-voda', cx: '50%', cy: '42%', r: '62%' }, defs);
+    svgEl('stop', { offset: '0', 'stop-color': 'hsl(195 70% 72%)', 'stop-opacity': '.30' }, gv);
+    svgEl('stop', { offset: '.75', 'stop-color': 'hsl(200 65% 45%)', 'stop-opacity': '.30' }, gv);
+    svgEl('stop', { offset: '1', 'stop-color': 'hsl(205 70% 30%)', 'stop-opacity': '.55' }, gv);
+    var gk = svgEl('radialGradient', { id: 'hbx-akv-koule', cx: '35%', cy: '30%', r: '75%' }, defs);
+    svgEl('stop', { offset: '0', 'stop-color': '#fff', 'stop-opacity': '.55' }, gk);
+    svgEl('stop', { offset: '.45', 'stop-color': '#fff', 'stop-opacity': '0' }, gk);
+    svgEl('stop', { offset: '1', 'stop-color': '#000', 'stop-opacity': '.35' }, gk);
+    var clip = svgEl('clipPath', { id: 'hbx-akv-sklo' }, defs);
+    svgEl('circle', { cx: cx, cy: cy, r: R }, clip);
+    // hrdlo a stín pod akvárkem
+    svgEl('ellipse', { cx: cx, cy: cy + R + 2, rx: R * .55, ry: 6, 'class': 'hbx-akv__stin' }, svg);
+    var uvnitr = svgEl('g', { 'clip-path': 'url(#hbx-akv-sklo)' }, svg);
+    svgEl('circle', { cx: cx, cy: cy, r: R, fill: 'url(#hbx-akv-voda)' }, uvnitr);
+    // hladina s vlnkou nahoře (nad ní vzduch)
+    var hy = cy - R * .80;
+    svgEl('path', { d: 'M0,0 H' + W + ' V' + hy + ' Q' + (W * .75) + ',' + (hy - 7) + ' ' + (W / 2) + ',' + hy + ' T0,' + hy + ' Z', 'class': 'hbx-akv__vzduch' }, uvnitr);
+    svgEl('path', { d: 'M0,' + hy + ' Q' + (W * .25) + ',' + (hy + 7) + ' ' + (W / 2) + ',' + hy + ' T' + W + ',' + hy, 'class': 'hbx-akv__hladina' }, uvnitr);
+    // písek a rostlinka
+    svgEl('ellipse', { cx: cx, cy: cy + R * .98, rx: R * .95, ry: R * .22, 'class': 'hbx-akv__pisek' }, uvnitr);
+    svgEl('path', { d: 'M' + (cx - 92) + ',' + (cy + 118) + ' q-10,-30 4,-52 q-14,22 -4,-46', 'class': 'hbx-akv__rasa' }, uvnitr);
+    svgEl('path', { d: 'M' + (cx + 96) + ',' + (cy + 116) + ' q12,-26 -2,-44 q12,18 4,-38', 'class': 'hbx-akv__rasa' }, uvnitr);
+    // bublinky
+    [[cx - 60, 0], [cx + 40, 1.3], [cx + 75, 2.4], [cx - 20, 3.1]].forEach(function (bb, i) {
+      var c = svgEl('circle', { cx: bb[0], cy: cy + R * .7, r: 2.2 + (i % 2), 'class': 'hbx-akv__bublina' }, uvnitr);
+      c.style.animationDelay = bb[1] + 's';
+    });
+    svgEl('circle', { cx: cx, cy: cy, r: 74, 'class': 'hbx-akv__kruh' }, uvnitr);
+
+    function oko(x, y) {                       // rybí oko: střed zvětšit, okraj smáčknout
+      var dx = x - cx, dy = y - cy, d = Math.sqrt(dx * dx + dy * dy), k = Math.min(.98, d / R);
+      var d2 = R * Math.sin(k * Math.PI / 2) * .96;
+      var u = Math.atan2(dy, dx);
+      return { x: cx + Math.cos(u) * d2, y: cy + Math.sin(u) * d2, s: 1.28 - .5 * k * k, q: 1 - .42 * k * k, u: u };
+    }
+    function okoun(o, x, y, r, trida, smer) {
+      var f = oko(x, y), deg = f.u * 180 / Math.PI;
+      var g = svgEl('g', { 'class': 'hbx-akv__osoba ' + trida + (o && st.mluvi === o.id ? ' hbx-akv--mluvi' : '') + (o && o.id === st.ja ? ' hbx-akv--ja' : ''),
+        transform: 'translate(' + f.x.toFixed(1) + ',' + f.y.toFixed(1) + ') rotate(' + deg.toFixed(1) + ') scale(' + f.q.toFixed(3) + ',1) rotate(' + (-deg).toFixed(1) + ') scale(' + f.s.toFixed(3) + ')' }, uvnitr);
       if (o) g.style.setProperty('--hbx-tvar-h', tvareOdstin(o.n));
-      svgEl('circle', { cx: x, cy: y, r: r, 'class': 'hbx-akv__hlava' }, g);
-      var t = svgEl('text', { x: x, y: y + r * .38, 'text-anchor': 'middle', 'class': 'hbx-akv__pismeno', 'font-size': r * 1.05 }, g);
-      t.textContent = o ? (o.n.replace(/[^0-9A-Za-zÀ-ž]/g, '').charAt(0) || '?').toUpperCase() : '+';
-      if (o && r >= 14) { var j = svgEl('text', { x: x, y: y + r + 12, 'text-anchor': 'middle', 'class': 'hbx-akv__jmeno' }, g); j.textContent = o.n.length > 12 ? o.n.slice(0, 11) + '…' : o.n; }
-      if (o && st.ruce[o.id]) { var h = svgEl('text', { x: x + r * .75, y: y - r * .55, 'class': 'hbx-akv__ruka' }, g); h.textContent = '✋'; }
+      if (o) {                                    // ocásek a ploutvička – okoun plave dokola
+        var t = svgEl('g', { transform: 'rotate(' + ((f.u + (smer || 1) * Math.PI / 2) * 180 / Math.PI + 180).toFixed(1) + ')' }, g);
+        svgEl('path', { d: 'M' + (r * .7) + ',0 L' + (r * 1.75) + ',' + (-r * .72) + ' Q' + (r * 1.5) + ',0 ' + (r * 1.75) + ',' + (r * .72) + ' Z', 'class': 'hbx-akv__ocas' }, t);
+        svgEl('path', { d: 'M' + (-r * .3) + ',' + (-r * .9) + ' L' + (r * .1) + ',' + (-r * 1.45) + ' L' + (r * .5) + ',' + (-r * .82) + ' Z', 'class': 'hbx-akv__ploutev' }, t);
+      }
+      svgEl('circle', { cx: 0, cy: 0, r: r, 'class': 'hbx-akv__hlava' }, g);
+      if (o) {                                    // pruhy okouna
+        svgEl('path', { d: 'M' + (-r * .35) + ',' + (-r * .93) + ' v' + (r * 1.86) + ' M' + (r * .2) + ',' + (-r * .98) + ' v' + (r * 1.96), 'class': 'hbx-akv__pruhy' }, g);
+      }
+      var pis = svgEl('text', { x: 0, y: r * .38, 'text-anchor': 'middle', 'class': 'hbx-akv__pismeno', 'font-size': r * 1.05 }, g);
+      pis.textContent = o ? (o.n.replace(/[^0-9A-Za-zÀ-ž]/g, '').charAt(0) || '?').toUpperCase() : '+';
+      svgEl('circle', { cx: 0, cy: 0, r: r, fill: 'url(#hbx-akv-koule)', 'class': 'hbx-akv__lesk' }, g);
+      if (o && r >= 14) { var j = svgEl('text', { x: 0, y: r + 11, 'text-anchor': 'middle', 'class': 'hbx-akv__jmeno' }, g); j.textContent = o.n.length > 12 ? o.n.slice(0, 11) + '…' : o.n; }
+      if (o && st.ruce[o.id]) { var h = svgEl('text', { x: r * .7, y: -r * .6, 'class': 'hbx-akv__ruka' }, g); h.textContent = '✋'; }
       var tit = svgEl('title', null, g);
-      tit.textContent = o ? o.n + (trida.indexOf('zidle') >= 0 ? ' · na židli' : st.ruce[o.id] ? ' · chce mluvit' : ' · poslouchá') : 'Volná židle – klikni a sedni si';
+      tit.textContent = o ? 'okoun ' + o.n + (trida.indexOf('zidle') >= 0 ? ' · na židli, mluví' : st.ruce[o.id] ? ' · chce mluvit' : ' · poslouchá') : 'Volná židle – klikni a sedni si';
       return g;
     }
     for (var i = 0; i < AKV_ZIDLE; i++) {
       var a = -Math.PI / 2 + i * 2 * Math.PI / AKV_ZIDLE;
-      var x = cx + Math.cos(a) * 52, y = cy + Math.sin(a) * 52;
+      var x = cx + Math.cos(a) * 46, y = cy + Math.sin(a) * 46;
       var o = s.zidle[i];
-      var g = osoba(o, x, y, 19, o ? 'hbx-akv__zidle' : 'hbx-akv__zidle hbx-akv__zidle--volna');
+      var g = okoun(o, x, y, 16, o ? 'hbx-akv__zidle' : 'hbx-akv__zidle hbx-akv__zidle--volna', 1);
       if (!o && st.api && !st.naZidli) { g.style.cursor = 'pointer'; g.addEventListener('click', akvSednout); }
     }
     var n = s.kolem.length;
-    var r2 = n > 40 ? 6 : n > 20 ? 9 : 12;
+    var r2 = n > 40 ? 6 : n > 20 ? 8 : 11;
     s.kolem.forEach(function (p, j) {
       var a2 = -Math.PI / 2 + (j + .5) * 2 * Math.PI / Math.max(n, 1);
-      var rr = n > 28 && j % 2 ? 128 : 112;
-      osoba(p, cx + Math.cos(a2) * rr, cy + Math.sin(a2) * rr, r2, 'hbx-akv__posluchac');
+      var rr = n > 28 && j % 2 ? 122 : 104;
+      okoun(p, cx + Math.cos(a2) * rr, cy + Math.sin(a2) * rr, r2, 'hbx-akv__posluchac', -1);
     });
+    // sklo: odlesk a okraj (navrchu, přes okouny)
+    svgEl('path', { d: 'M' + (cx - R * .78) + ',' + (cy - R * .25) + ' A' + R * .82 + ',' + R * .82 + ' 0 0 1 ' + (cx - R * .1) + ',' + (cy - R * .8), 'class': 'hbx-akv__odlesk' }, svg);
+    svgEl('path', { d: 'M' + (cx + R * .62) + ',' + (cy + R * .5) + ' A' + R * .8 + ',' + R * .8 + ' 0 0 1 ' + (cx + R * .3) + ',' + (cy + R * .72), 'class': 'hbx-akv__odlesk hbx-akv__odlesk--maly' }, svg);
+    svgEl('circle', { cx: cx, cy: cy, r: R, 'class': 'hbx-akv__sklo' }, svg);
+    svgEl('ellipse', { cx: cx, cy: cy - R * .9, rx: R * .42, ry: 7, 'class': 'hbx-akv__hrdlo' }, svg);
     var ovl = el('div', 'hbx-akv__ovladani');
-    if (!st.api) ovl.appendChild(el('span', 'hbx-akv__info', 'Mísa se naplní po vstupu.'));
+    if (!st.api) ovl.appendChild(el('span', 'hbx-akv__info', 'Okouni se objeví po vstupu do akvária.'));
     else if (st.naZidli) ovl.appendChild(tlacitko('hbx-akv-karta__pripojit hbx-akv__vstat', 'Vstát ze židle', 'Uvolnit židli a dál poslouchat', akvVstat));
     else {
       var plno = s.zidle.length >= AKV_ZIDLE;
       ovl.appendChild(tlacitko('hbx-akv-karta__pripojit', plno ? '✋ Chci mluvit' : 'Sednout na volnou židli', plno ? 'Všechny židle jsou obsazené – zvedni ruku' : 'Zapne mikrofon a posadí tě do mísy', akvSednout));
     }
-    ovl.appendChild(el('span', 'hbx-akv__info', s.zidle.length + ' / ' + AKV_ZIDLE + ' židlí · ' + n + ' poslouchá' + (Object.keys(st.ruce).length ? ' · ✋ ' + Object.keys(st.ruce).length : '')));
+    ovl.appendChild(el('span', 'hbx-akv__info', s.zidle.length + ' / ' + AKV_ZIDLE + ' židlí · ' + n + (n === 1 ? ' okoun poslouchá' : n > 1 && n < 5 ? ' okouni poslouchají' : ' okounů poslouchá') + (Object.keys(st.ruce).length ? ' · ✋ ' + Object.keys(st.ruce).length : '')));
     misa.appendChild(ovl);
   }
 
