@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.40
+// @version      0.41
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -100,7 +100,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.40';
+  var VERZE = '0.41';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -5562,8 +5562,37 @@
     });
     return out.sort(function (a, b) { return b.t - a.t; });
   }
+  // Odkazy na akvárium napsané jako prostý text (Okoun je sám neprolinkuje) → klikací
+  function akvProlinkuj(post) {
+    $$('.html-body, .body', post).forEach(function (telo) {
+      if (telo.hbxAkvText === telo.textContent.length) return;
+      telo.hbxAkvText = telo.textContent.length;
+      if (!/(meet\.|jitsi|vdo\.ninja|ffmuc|zoom\.us)/i.test(telo.textContent)) return;
+      var w = document.createTreeWalker(telo, NodeFilter.SHOW_TEXT, null), uzly = [], n;
+      while ((n = w.nextNode())) if (!n.parentElement.closest('a, .hbx-akv-karta, code, pre')) uzly.push(n);
+      uzly.forEach(function (uzel) {
+        var t = uzel.nodeValue, re = /https?:\/\/[^\s<>"']+/g, m, posl = 0, frag = null;
+        while ((m = re.exec(t))) {
+          var u = m[0].replace(/[),.;:!?]+$/, '');
+          var inf = akvRozpoznej(u);
+          if (!inf) continue;
+          frag = frag || document.createDocumentFragment();
+          frag.appendChild(document.createTextNode(t.slice(posl, m.index)));
+          var a = document.createElement('a');
+          a.href = u; a.textContent = '🔗 ' + akvSluzba(inf) + (inf.nazev ? ' „' + inf.nazev + '“' : ''); a.title = u; a.rel = 'nofollow noopener'; a.className = 'hbx-akv-odkaz';
+          frag.appendChild(a);
+          posl = m.index + u.length;
+        }
+        if (!frag) return;
+        frag.appendChild(document.createTextNode(t.slice(posl)));
+        uzel.parentNode.replaceChild(frag, uzel);
+      });
+      telo.hbxAkvText = telo.textContent.length;
+    });
+  }
   function modulAkvarium() {
     $$('article.post').forEach(function (post) {
+      try { akvProlinkuj(post); } catch (e) { /* nic */ }
       $$('.html-body a[href]:not([data-hbx-akv]), .body a[href]:not([data-hbx-akv])', post).forEach(function (a) {
         a.setAttribute('data-hbx-akv', '1');
         var i = akvRozpoznej(a.getAttribute('href'));
@@ -5665,9 +5694,8 @@
       var url = vdo ? 'https://vdo.ninja/?room=' + mistnost + hashV : 'https://' + s + '/' + mistnost + hashJ;
       var url2 = obaCb.checked ? (vdo ? 'https://' + (AKV_SERVERY[1]) + '/' + mistnost + hashJ : 'https://vdo.ninja/?room=' + mistnost + hashV) : '';
       uloz('hbx2-akv-oba', obaCb.checked);
-      var text = '🐟 Akvárium „' + nazev + '“ – videokonference okounů. Připoj se kliknutím na odkaz:\n' + url + (url2 ? '\nZáložní cesta do stejného akvária: ' + url2 : '') + '\nV akvárku jsou 4 židle pro mluvčí (4 okna hovoru), jedna zůstává volná; ostatní okouni poslouchají kolem. Kdo chce mluvit, sedne si na volnou židli.';
       zavriAkvPanel();
-      akvVlozDoPrispevku(text, url);
+      akvVlozDoPrispevku(akvPozvanka(nazev, url, url2), url);
     }));
     p.appendChild(radek);
     p.appendChild(oba);
@@ -5681,14 +5709,46 @@
     }
     document.addEventListener('pointerdown', akvMimo, true);
   }
-  function akvVlozDoPrispevku(text, url) {
-    try { navigator.clipboard.writeText(text); } catch (e) { /* nic */ }
+  /* Pozvánka ve třech podobách – pro editor HTML (Okoun „Zdroj HTML“),
+     pro Markdown a jako prostý text (každý odkaz na vlastním řádku). */
+  function akvPozvanka(nazev, url, url2) {
+    function h(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    var sl2 = url2 ? akvSluzba(akvRozpoznej(url2) || { typ: 'vdo' }) : '';
+    return {
+      html: '<p>🐟 <b>Akvárium „' + h(nazev) + '“</b> – videohovor okounů</p>\n' +
+        '<p><a href="' + h(url) + '">▶ Připojit se do akvária</a>' + (url2 ? ' · záložně <a href="' + h(url2) + '">přes ' + h(sl2) + '</a>' : '') + '</p>\n' +
+        '<p><i>4 židle pro mluvčí, jedna volná · ostatní poslouchají</i></p>',
+      md: '🐟 **Akvárium „' + nazev + '“** – videohovor okounů\n\n[▶ Připojit se do akvária](' + url + ')' + (url2 ? ' · záložně [přes ' + sl2 + '](' + url2 + ')' : '') + '\n\n*4 židle pro mluvčí, jedna volná · ostatní poslouchají*',
+      text: '🐟 Akvárium „' + nazev + '“ – videohovor okounů\n\n▶ Připojit se: ' + url + '\n' + (url2 ? 'záložně přes ' + sl2 + ': ' + url2 + '\n' : '') + '\n4 židle pro mluvčí, jedna volná · ostatní poslouchají'
+    };
+  }
+  function akvRezimEditoru(ed) {
+    if (!ed.matches('textarea')) return 'bohaty';
+    var blok = ed.closest('.hbx-ed-blok') || ed.parentElement && ed.parentElement.parentElement || ed;
+    var popis = ((blok && blok.textContent) || '') + ' ' + (ed.getAttribute('aria-label') || '') + ' ' + (ed.getAttribute('placeholder') || '');
+    if (/html/i.test(popis)) return 'html';
+    if (/markdown|\bmd\b/i.test(popis)) return 'md';
+    return 'text';
+  }
+  function akvVlozPozvanku(ed, poz) {
+    var rez = akvRezimEditoru(ed);
+    if (rez === 'bohaty') {
+      ed.focus();
+      if (!document.execCommand('insertHTML', false, poz.html)) document.execCommand('insertText', false, poz.text);
+      return;
+    }
+    vlozText(ed, rez === 'html' ? poz.html : rez === 'md' ? poz.md : poz.text);
+  }
+  function akvVlozDoPrispevku(poz, url) {
+    if (typeof poz === 'string') poz = { html: poz, md: poz, text: poz };
+    var text = poz.text;
+    try { navigator.clipboard.writeText(text).catch(function () { /* nic */ }); } catch (e) { /* nic */ }
     var ed = editorOkouna();
     if (!ed) { var sp = $('.entry-prispet, .entry-placeholder'); if (sp) sp.click(); }
     var pokus = 0;
     (function cekej() {
       var e2 = editorOkouna();
-      if (e2) { vlozText(e2, text); oznam('Pozvánka do akvária je v příspěvku – odešli ho a připoj se.'); return; }
+      if (e2) { akvVlozPozvanku(e2, poz); oznam('Pozvánka do akvária je v příspěvku – odešli ho a připoj se.'); return; }
       if (++pokus < 30) setTimeout(cekej, 150);
       else oznam('Pozvánka je ve schránce (Ctrl+V do příspěvku): ' + url);
     })();
