@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.11.1
+// @version      0.12.0
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -73,6 +73,7 @@
     poradi: true,           // vlastní rozložení dlaždic v Oblíbených
     zen: true,
     opu: true,              // plovoucí okno pro nahrávání obrázků na opu.peklo.biz (🖼, U)
+    oknoPsani: true,        // okno psaní příspěvku: přesun za lištu, změna velikosti, 📌
     opuPruh: true,          // pruh opu pod polem pro psaní příspěvku (nahrát, nedávné, moje galerie)
     hledani: true,          // hledání: připnuté nahoře / plovoucí (úchyt ⠿, 📌)
     datumyStran: true,      // stránkování bez čísel (hluboká historie) dostane krátká data
@@ -82,7 +83,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.11.1';
+  var VERZE = '0.12';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -2004,8 +2005,16 @@
     if (ed.getClientRects().length === 0) return false;
     return !!ed.closest('.board-toolbar, [class*="composer"], [class*="Composer"], article.post, .reply-form, .post-form');
   }
+  // Pruh patří pod celý blok editoru (s nástroji, zdrojem i náhledem), ne do
+  // úzkého sloupce „Zdroj HTML“: stoupáme od pole, dokud blok nemá skoro
+  // plnou šířku okna psaní.
   function obalEditoru(ed) {
-    return ed.closest('[class*="editor"]:not(.board-toolbar):not([class*="composer"])') || ed;
+    var kont = ed.closest('.composer-slot') || ed.closest('.board-toolbar') || ed.closest('article.post') || ed.parentElement;
+    if (!kont) return ed;
+    var sirka = kont.getBoundingClientRect().width;
+    var x = ed;
+    while (x.parentElement && x.parentElement !== kont && x.getBoundingClientRect().width < sirka * 0.85) x = x.parentElement;
+    return x;
   }
   function dlazdicePruhu(url, nahled, ed) {
     var b = el('button', 'hbx-opu-pruh__dlazdice');
@@ -2276,6 +2285,63 @@
   function prepniOpu() {
     if (opuOkno && !opuOkno.hidden) opuOkno.hidden = true; else otevriOpu();
   }
+  /* ======================================================================
+     OKNO PSANÍ: přesun za lištu, změna velikosti (roh), 📌 zpět na místo.
+     Poloha a velikost se pamatují; po zavření psaní se pruh vrátí.
+     ====================================================================== */
+  function piseSe(tb) {
+    return $$('textarea, [contenteditable="true"]', tb).some(function (x) { return x.getClientRects().length > 0; });
+  }
+  function modulPsani() {
+    var tb = $('.chrome-desktop .board-toolbar') || $('.board-toolbar');
+    if (!tb) return;
+    var lista = $('.hbx-psani-lista', tb);
+    if (!piseSe(tb)) {
+      if (lista) {
+        lista.remove();
+        if (tb.hbxRO) { tb.hbxRO.disconnect(); tb.hbxRO = null; }
+        ['left', 'top', 'width', 'height'].forEach(function (k) { tb.style.removeProperty(k); });
+        tb.classList.remove('hbx-psani--volne');
+      }
+      return;
+    }
+    if (lista) return;
+    lista = el('div', 'hbx-psani-lista');
+    lista.appendChild(el('span', 'hbx-psani-lista__nadpis', '✎ Nový příspěvek'));
+    lista.appendChild(el('span', 'hbx-psani-lista__tip', 'přetáhni za lištu · roh vpravo dole = velikost'));
+    lista.appendChild(tlacitko('hbx-okno__btn hbx-psani-lista__pin', '📌', 'Vrátit okno na výchozí místo a velikost', function () {
+      uloz('hbx2-psani', null);
+      ['left', 'top', 'width', 'height'].forEach(function (k) { tb.style.removeProperty(k); });
+      tb.classList.remove('hbx-psani--volne');
+      oznam('Okno psaní je zase na svém místě.');
+    }));
+    tb.insertBefore(lista, tb.firstChild);
+    var st = nacti('hbx2-psani', null);
+    if (st) {
+      if (typeof st.x === 'number') { tb.style.left = st.x + 'px'; tb.style.top = st.y + 'px'; tb.classList.add('hbx-psani--volne'); }
+      if (st.w) { tb.style.width = st.w + 'px'; tb.style.height = st.h + 'px'; tb.classList.add('hbx-psani--volne'); }
+      omez(tb);
+    }
+    function ulozPsani() {
+      if (!piseSe(tb)) return;
+      var r = tb.getBoundingClientRect();
+      var z = nacti('hbx2-psani', null) || {};
+      if (tb.style.left) { z.x = parseInt(tb.style.left, 10) || Math.round(r.left); z.y = parseInt(tb.style.top, 10) || Math.round(r.top); }
+      if (tb.style.width) { z.w = Math.round(r.width); z.h = Math.round(r.height); }
+      uloz('hbx2-psani', z);
+      tb.classList.add('hbx-psani--volne');
+    }
+    udelejTahatelne(tb, lista, ulozPsani);
+    if (window.ResizeObserver) {
+      var prvni = true;
+      tb.hbxRO = new ResizeObserver(function () {
+        if (prvni) { prvni = false; return; }
+        if (tb.style.width) ulozPozdeji('psani', ulozPsani);   // jen když táhl za roh
+      });
+      tb.hbxRO.observe(tb);
+    }
+  }
+
   function modulOpu() {
     var lista = $('.chrome-desktop .board-toolbar') || $('.board-toolbar');
     if (lista && !$('.hbx-opu-btn', lista)) {
@@ -2305,7 +2371,7 @@
       modulHledani.hotovo = true;
       nastavHledani(nacti('hbx2-hledani', null));
     }
-    var slot = $('.🐟-header .search-slot');
+    var slot = $('.🐟-header .search-slot:not(.board-sticky-name *)');
     if (!slot || $('.hbx-hledani-ovl', slot)) return;
     var ovl = el('div', 'hbx-hledani-ovl');
     var uchyt = tlacitko('hbx-hledani-uchyt', '⠿', 'Přetáhnout hledání kamkoli', function () {});
@@ -2409,6 +2475,7 @@
       if (NASTAVENI.hledani) modulHledani();
       if (NASTAVENI.opu) modulOpu();
       if (NASTAVENI.opu && NASTAVENI.opuPruh) modulOpuPruh();
+      if (NASTAVENI.oknoPsani) modulPsani();
       vykresliDok();
     } catch (err) { console.warn('[okoun-kapybara+]', err); }
     bezi = false;
@@ -2421,7 +2488,7 @@
     // naše vlastní prvky stránku „nemění“ – nereagovat na ně
     var cizi = zmeny.some(function (z) {
       var t = z.target;
-      return !(t.closest && t.closest('.hbx-dok, .hbx-koncept, .hbx-paleta, .hbx-panel-ovl, .hbx-hledani-ovl, .hbx-opu, .hbx-opu-pruh, .hbx-toast, .hbx-okno__lista, .hbx-cas, .hbx-cas-pruh'));
+      return !(t.closest && t.closest('.hbx-dok, .hbx-koncept, .hbx-paleta, .hbx-panel-ovl, .hbx-hledani-ovl, .hbx-opu, .hbx-opu-pruh, .hbx-psani-lista, .hbx-toast, .hbx-okno__lista, .hbx-cas, .hbx-cas-pruh'));
     });
     if (!cizi || cekani) return;
     cekani = setTimeout(function () { cekani = null; spustModuly(); }, 250);

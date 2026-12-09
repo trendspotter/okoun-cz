@@ -1,7 +1,7 @@
 /* ==UserStyle==
 @name         Okoun · Hlubina (kapybara)
 @namespace    github.com/trendspotter/okoun-cz
-@version      1.8.2
+@version      1.9.0
 @description  Výrazný vzhled pro kapybara.okoun.cz – svislý panel, dlaždice, plovoucí okna. Aktualizuje se sám.
 @author       trendspotter
 @homepageURL  https://github.com/trendspotter/okoun-cz
@@ -12,7 +12,7 @@
 @-moz-document domain("kapybara.okoun.cz") {
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.8.2
+   verze 1.9
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -1301,7 +1301,7 @@ html[data-ui-mode="standard"] .my-images .month-header {
   html[data-ui-mode="standard"] {
     --hb-hledani-w: min(400px, 30vw);
   }
-  html[data-ui-mode="standard"] .🐟-header .search-slot {
+  html[data-ui-mode="standard"] .🐟-header .search-slot:not(.board-sticky-name *) {
     position: fixed;
     top: 10px;
     right: 22px;
@@ -1346,7 +1346,7 @@ html[data-ui-mode="standard"] .my-images .month-header {
   /* Pojistka (Tor/Firefox, úvodní stránka): aplikace při psaní přepíná
      hledání do „rozbaleného“ stavu, kdy pole vyskočí ze své pilulky.
      Celý řetězec slot → kořen → pole → input zde drží pohromadě. */
-  html[data-ui-mode="standard"]:not(#hbx-nic) .🐟-header .search-slot {
+  html[data-ui-mode="standard"]:not(#hbx-nic) .🐟-header .search-slot:not(.board-sticky-name *) {
     top: 10px; right: 22px; left: auto; bottom: auto;
     height: 42px; margin: 0; translate: none; transform: none;
     display: flex; align-items: center;
@@ -4143,6 +4143,44 @@ html[data-ui-mode="standard"] .avatar > img {
     border-radius: var(--hb-r-l);
     box-shadow: 0 24px 70px rgb(0 0 0 / .45);
   }
+  /* Okno psaní: nad vším (i nad hledáním), roztahovatelné za pravý dolní roh.
+     Přesun za lištu „✎ Nový příspěvek“ a zapamatování dělá skript. */
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar:has(textarea, [contenteditable="true"]) {
+    z-index: 2600 !important; /* !important: přesun okna (skript) mu dává inline z-index plovoucích oken; psaní má být nad vším */
+    resize: both;
+    min-width: 520px;
+    min-height: 360px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 24px);
+    padding-top: 0;
+  }
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar:has(textarea, [contenteditable="true"]) .narrow-row1 { display: block; width: 100%; }
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar:has(textarea, [contenteditable="true"]) :is(.narrow-search, .pager-view-row, .view-slot, .hbx-cas-btn) { display: none; }
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar:has(textarea, [contenteditable="true"]) .composer-slot { min-width: 0; width: 100%; }
+  html[data-ui-mode="standard"] .hbx-psani-lista {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 -18px 12px;
+    padding: 8px 10px 8px 18px;
+    border-bottom: 1px solid var(--hb-line);
+    background: var(--hb-surface);
+    font: 700 .95rem/1.2 var(--hb-font-display);
+    color: var(--hb-ink);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+  html[data-ui-mode="standard"].hbx-tahani .hbx-psani-lista { cursor: grabbing; }
+  html[data-ui-mode="standard"] .hbx-psani-lista__nadpis { flex: 1; }
+  html[data-ui-mode="standard"] .hbx-psani-lista__tip { font: 500 .75rem/1.2 var(--hb-font-ui); color: var(--hb-ink-3); }
+  html[data-ui-mode="standard"] .hbx-psani-lista .hbx-okno__btn { width: 32px; height: 32px; }
+  html[data-ui-mode="standard"] .hbx-psani-lista__pin { opacity: .45; }
+  html[data-ui-mode="standard"] .board-toolbar.hbx-psani--volne .hbx-psani-lista__pin { opacity: 1; }
+  html[data-ui-mode="standard"] .board-toolbar:not(:has(textarea, [contenteditable="true"])) .hbx-psani-lista { display: none; }
   html[data-ui-mode="standard"] .board-toolbar:has(textarea, [contenteditable="true"]) :is(.wide-row1, .composer-slot, .composer-entry) {
     display: block;
     width: 100%;
@@ -5614,7 +5652,7 @@ html[data-ui-mode="standard"][data-hbx] .pager .button[data-hbx-datum]::after {
 /* --- 44.8d Hledání: úchyt ⠿ (přetáhnout = plovoucí) a 📌 (zpět nahoru) --- */
 html[data-ui-mode="standard"] .hbx-hledani-ovl { display: none; }
 @media (width >= 1200px) and (hover: hover) and (pointer: fine) {
-  html[data-ui-mode="standard"][data-hbx] .🐟-header .search-slot { padding-left: 30px; }
+  html[data-ui-mode="standard"][data-hbx] .🐟-header .search-slot:not(.board-sticky-name *) { padding-left: 30px; }
   html[data-ui-mode="standard"][data-hbx] .hbx-hledani-ovl {
     position: absolute;
     top: 0;
@@ -5643,7 +5681,7 @@ html[data-ui-mode="standard"] .hbx-hledani-ovl { display: none; }
   html[data-ui-mode="standard"][data-hbx] .hbx-hledani-ovl > .hbx-hledani-uchyt { cursor: grab; font-size: .85rem; }
   html[data-ui-mode="standard"][data-hbx] .hbx-hledani-ovl > button:hover { color: var(--hb-ink); }
   html[data-ui-mode="standard"][data-hbx-hledani="nahore"] .hbx-hledani-pin { color: var(--hb-primary); }
-  html[data-ui-mode="standard"][data-hbx-hledani="plovouci"]:not(#hbx-nic) .🐟-header .search-slot {
+  html[data-ui-mode="standard"][data-hbx-hledani="plovouci"]:not(#hbx-nic) .🐟-header .search-slot:not(.board-sticky-name *) {
     top: var(--hbx-hy, 10px);
     left: var(--hbx-hx, 50vw);
     right: auto;
@@ -5943,7 +5981,7 @@ html[data-ui-mode="standard"] :is(.hbx-panel-ovl, .hbx-panel-vyska, .hbx-panel-j
     visibility: visible;
   }
   /* plovoucí hledání bydlí uvnitř hlavičky – musí zůstat vidět */
-  html[data-ui-mode="standard"][data-hbx-panel-rezim="sbaleny"] .🐟-header .search-slot { visibility: visible; }
+  html[data-ui-mode="standard"][data-hbx-panel-rezim="sbaleny"] .🐟-header .search-slot:not(.board-sticky-name *) { visibility: visible; }
   html[data-ui-mode="standard"][data-hbx-panel-rezim="sbaleny"]:not(.hbx-panel-nahled) .posts > article.post::after { display: none; }
   html[data-ui-mode="standard"][data-hbx-panel-rezim="sbaleny"]:not(.hbx-panel-nahled) .hbx-panel-ovl { left: 20px; top: 6px; opacity: 1; }
   html[data-ui-mode="standard"][data-hbx-panel-rezim="sbaleny"] :is(.🐟-header, .board-toolbar, .board-toolbar .pager.desktop-only) {
@@ -6266,6 +6304,9 @@ html[data-ui-mode="standard"] .hbx-opu__dlazdice:is(:hover, :focus-visible) { bo
    přetáhnout soubory na panel), karty Nedávné / Moje galerie s řadou
    velkých náhledů – klik vloží obrázek na místo kurzoru. */
 html[data-ui-mode="standard"] .hbx-opu-pruh {
+  box-sizing: border-box;
+  width: 100%;
+  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -6310,9 +6351,9 @@ html[data-ui-mode="standard"] :is(.hbx-opu-pruh__btn, .hbx-opu-pruh__karta) {
 html[data-ui-mode="standard"] :is(.hbx-opu-pruh__btn, .hbx-opu-pruh__karta):hover { border-color: var(--hb-primary); }
 html[data-ui-mode="standard"] .hbx-opu-pruh__btn--hlavni { border-color: var(--hb-primary); background: var(--hb-primary); color: var(--hb-primary-ink, #fff); font-size: 1rem; }
 html[data-ui-mode="standard"] .hbx-opu-pruh__btn--hlavni:hover { color: var(--hb-primary-ink, #fff); filter: brightness(1.08); }
-html[data-ui-mode="standard"] .hbx-opu-pruh__karta { border-color: transparent; background: none; color: var(--hb-ink-2); }
-html[data-ui-mode="standard"] .hbx-opu-pruh__karta[aria-selected="true"] { border-color: var(--hb-primary); background: var(--hb-surface); color: var(--hb-ink); }
-html[data-ui-mode="standard"] .hbx-opu-pruh--zavreny .hbx-opu-pruh__karta[aria-selected="true"] { border-color: transparent; background: none; color: var(--hb-ink-2); }
+html[data-ui-mode="standard"] .hbx-opu-pruh__karta { color: var(--hb-ink-2); }
+html[data-ui-mode="standard"] .hbx-opu-pruh__karta[aria-selected="true"] { border-color: var(--hb-primary); background: var(--hb-surface-2); color: var(--hb-ink); box-shadow: inset 0 0 0 1px var(--hb-primary); }
+html[data-ui-mode="standard"] .hbx-opu-pruh--zavreny .hbx-opu-pruh__karta[aria-selected="true"] { border-color: var(--hb-line-strong); background: var(--hb-surface); box-shadow: none; color: var(--hb-ink-2); }
 html[data-ui-mode="standard"] .hbx-opu-pruh__stav { flex: 1; min-width: 0; color: var(--hb-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html[data-ui-mode="standard"] .hbx-opu-pruh--nahrava .hbx-opu-pruh__stav { color: var(--hb-primary); font-weight: 700; }
 html[data-ui-mode="standard"] .hbx-opu-pruh__jako-obal { display: inline-flex; align-items: center; gap: 6px; color: var(--hb-ink-3); font-size: .85rem; }
