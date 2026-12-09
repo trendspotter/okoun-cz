@@ -170,6 +170,7 @@ Styl umí jen měnit vzhled. Skript `okoun-kapybara-plus.user.js` přidává to,
 | **Jsi v minulosti** | Když neprohlížíš nejnovější příspěvky, visí nahoře uprostřed jantarová pilulka s datem a tlačítky *zpět* a *teď*. Okraje obrazovky dostanou jemnou teplou patinu – čím hlouběji v historii, tím o kousek výraznější. |
 | **Levý panel** | Na horní hraně panelu je malé ovládání: **‹** panel sbalí k okraji (zůstane tenký jazýček; najetím panel vyjede přes obsah, kliknutím se vrátí) a **⧉** ho uvolní jako plovoucí – celý sloupec (panel, pruh klubu, stránkování) chytíš za úchyt ⋮ ⋮ a přesuneš, spodním úchytem měníš výšku. **📌** ho zase připne k okraji. Klávesa **B** sbalí / rozbalí. Rozepsaný příspěvek zůstane vidět i při sbaleném panelu. |
 | **Tisk a čistý režim** | 🖨 v pruhu klubu vytiskne nebo uloží PDF. **C** zapne čistý režim: tiskový černobílý vzhled na obrazovce, ke čtení a kopírování. |
+| **Rozbité obrázky** | Obrázek, který se nenačte (smazaný, mrtvý odkaz), úplně zmizí – žádná ikonka porušeného obrázku, žádné prázdné místo. Samotné CSS to poznat neumí, dělá to skript. |
 | **Režim zen** | **Z**: vše kromě vlákna pod myší ustoupí, pruhy a hlavička se ztlumí, dokud na ně nenajedeš. |
 | **Klávesy** | **J/K** další/předchozí, **Enter** otevřít, **N** napsat, **/** hledat, **P** okno, **V** video, **R** odpověď v okně, **M** sbalit všechna okna, **Z** zen, **T** stroj času, **[ / ]** starší / novější stránka, **Shift+T** do přítomnosti, **Backspace** zpět kam jsem skočil, **B** levý panel, **C** čistý režim, **?** nápověda, **Esc** zavřít. |
 
@@ -226,6 +227,7 @@ Skrývání a tlumení jednotlivých příspěvků i uživatelů má Okoun vlast
 Styl je rozdělený do 45 číslovaných částí, jejich seznam je na začátku `okoun-kapybara.css`. Části 1–10 jsou základ (barvy, typografie, hlavní prvky), 11–43 jednotlivé stránky a funkce, 36 a 44 vzhled prvků skriptu. Každou funkční část jde smazat samostatně, zbytek bude fungovat dál.
 
 ## Historie
+- **1.3.1** – čistý režim a tisk hutnější (bez avatarů, tenké linky, šipka směru čtení, datum nahoře i dole, bez štítku „čeká na schválení“), 52 záložních ikon klubů; skript 0.5.1 schová rozbité obrázky i s místem.
 - **1.3** – tisk a uložení do PDF (část 45: čistý text, celé datum, adresy odkazů, obrázky v rozumné velikosti, videa jako odkaz), čistý režim na obrazovce (skript 0.5, klávesa C), automatické piktogramy klubů podle slov v adrese a 52 záložních ikon pro ostatní, připnuté Oblíbené jako dlaždice, oprava mizejícího panelu.
 - **1.2** – skript 0.4: stroj času (posuvník do historie klubu s logaritmickou osou, rychlé skoky, datum, návrat zpět i do přítomnosti, pilulka „jsi v minulosti“ a patina), levý panel připnutý / sbalený / plovoucí.
 - **1.1** – skript 0.2: plovoucí okna vláken se špendlíkem a lištou, okno vpředu/vzadu, plovoucí video (i automaticky při odrolování), rozepsané odpovědi v oknech, paleta příkazů Ctrl+K, vlastní rozložení Oblíbených, režim zen. Styl: výška okna vlákna tažením za roh, okamžité výsledky hledání jako široká mozaika dlaždic, oprava lišty s názvem klubu přetékající přes levý panel, přehledový návod na vlastní barvy a obrázky.

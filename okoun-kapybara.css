@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.3
+   verze 1.3.1
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -5429,6 +5429,10 @@ html[data-ui-mode="standard"].hbx-zen :is(.🐟-header, .board-toolbar, .board-h
   html[data-ui-mode="standard"] :is(.hbx-plovouci, .hbx-toast, .hbx-pin, .hbx-video-btn, .hbx-dok__text) { transition: none; }
 }
 
+/* --- 44.8b Rozbité obrázky: skript označí, co se nenačetlo (.hbx-chybi) –
+   zmizí bez ikonky a bez místa. Bez skriptu to CSS poznat neumí. --- */
+html[data-ui-mode="standard"][data-hbx] .hbx-chybi:not(#hbx-nic) { display: none !important; }
+
 /* --- 44.9 Oblíbené: vlastní rozložení dlaždic („⇅ Uspořádat“) --- */
 html[data-ui-mode="standard"] :is(.hbx-usporadat-btn, .hbx-usporadat-zrus) {
   padding: 5px 12px;
@@ -6070,6 +6074,10 @@ html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-lis
   html[data-ui-mode="standard"] article.post .reply-ref a[href*="/t/"],
   html[data-ui-mode="standard"] article.post .reply-ref a::after,
   html[data-ui-mode="standard"] article.post .reply-ref time { display: none !important; }
+
+  /* štítek „čeká na schválení“ (a tečka před ním) do tisku nepatří */
+  html[data-ui-mode="standard"] .pending-approval,
+  html[data-ui-mode="standard"] .topic-path .sep:has(+ .pending-approval) { display: none !important; }
 
   /* 45.10 Směr čtení: šipka nahoře a dole na stránce.
      Okoun řadí vlákna od nejnovějšího (nahoře) ke staršímu; uvnitř vlákna

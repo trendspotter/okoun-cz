@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.5.0
+// @version      0.5.1
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -67,12 +67,13 @@
     panel: true,            // levý panel: připnutý / sbalený / plovoucí
     poradi: true,           // vlastní rozložení dlaždic v Oblíbených
     zen: true,
+    rozbiteObrazky: true,   // obrázek, který se nenačte, úplně zmizí (žádná ikonka, žádné místo)
     klavesy: true,
     nastaveni: true,
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.5';
+  var VERZE = '0.5.1';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -1542,6 +1543,30 @@
   }
 
   /* ======================================================================
+     ROZBITÉ OBRÁZKY: co se nenačte, zmizí i s místem
+     ====================================================================== */
+  function oznacRozbity(img) {
+    if (!img || img.tagName !== 'IMG' || img.classList.contains('hbx-chybi')) return;
+    if (img.closest('.hbx-dok, .hbx-paleta, .hbx-koncept')) return;
+    img.classList.add('hbx-chybi');
+    var obal = img.closest('.okimg-sized');
+    if (obal) obal.classList.add('hbx-chybi');
+    var odkaz = img.closest('a');
+    if (odkaz && !odkaz.textContent.trim() && odkaz.querySelectorAll('img:not(.hbx-chybi)').length === 0) odkaz.classList.add('hbx-chybi');
+  }
+  function modulRozbiteObrazky() {
+    if (!modulRozbiteObrazky.hotovo) {
+      modulRozbiteObrazky.hotovo = true;
+      // chyba načtení „neprobublává“, proto zachytávání (true)
+      document.addEventListener('error', function (e) { oznacRozbity(e.target); }, true);
+    }
+    // obrázky, které selhaly ještě před spuštěním skriptu
+    document.querySelectorAll('img:not(.hbx-chybi)').forEach(function (img) {
+      if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) oznacRozbity(img);
+    });
+  }
+
+  /* ======================================================================
      SPOUŠTĚNÍ A HLÍDÁNÍ ZMĚN STRÁNKY
      ====================================================================== */
   var bezi = false;
@@ -1557,6 +1582,7 @@
       if (NASTAVENI.cas) modulCas();
       if (NASTAVENI.panel) modulPanel();
       if (NASTAVENI.klavesy) modulKlavesy();
+      if (NASTAVENI.rozbiteObrazky) modulRozbiteObrazky();
       vykresliDok();
     } catch (err) { console.warn('[okoun-kapybara+]', err); }
     bezi = false;
