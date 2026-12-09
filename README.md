@@ -240,6 +240,7 @@ Skrývání a tlumení jednotlivých příspěvků i uživatelů má Okoun vlast
 Styl je rozdělený do 45 číslovaných částí, jejich seznam je na začátku `okoun-kapybara.css`. Části 1–10 jsou základ (barvy, typografie, hlavní prvky), 11–43 jednotlivé stránky a funkce, 36 a 44 vzhled prvků skriptu. Každou funkční část jde smazat samostatně, zbytek bude fungovat dál.
 
 ## Historie
+- **1.10.1** – skript 0.13.1: okno psaní má v liště vpravo × (zavře jako „Zrušit“).
 - **1.10** – skript 0.13: okna vláken se po najetí myší nehýbou (reflektor vypnutý, balíček karet se rozloží kliknutím, ikonka autora se nezvětšuje); vlákna jdou sbalit do lišt jednotlivě (▁) i všechna (▤, L). Okno psaní: pole pro text a galerie opu (mřížka) vyplní celé okno. Levý pruh: v klubu ✎ Přispět místo Založit klub (nic se nepřekrývá se „strana“), „Hledat“ jen jako ikonka lupy, + lícuje. Oprava: klávesové zkratky ve skriptu 0.12 nefungovaly.
 - **1.9.1** – oprava: přes aktivní volbu přepínače Chronologicky/Vlákna se kreslila čára a nápověda se překrývala s ikonou (nová značka aktivní volby v Okounu).
 - **1.9** – oprava: hlavní hledání „Hledat kluby…“ zase jde použít (překrývalo ho pole „Hledat v klubu“ z nového lepkavého názvu klubu, odtud i dvojitá lupa). Skript 0.12: okno psaní příspěvku jde přetáhnout za lištu „✎ Nový příspěvek“ a zvětšit za pravý dolní roh, poloha i velikost se pamatují, 📌 vrátí výchozí; okno je nad vším. Panel *Obrázky z opu* je vždy celou šířkou pod editorem (ne ve sloupci Zdroj HTML), tlačítka jednotná.

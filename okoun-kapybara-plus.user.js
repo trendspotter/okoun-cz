@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.13.0
+// @version      0.13.1
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -84,7 +84,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.13';
+  var VERZE = '0.13.1';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -2389,6 +2389,14 @@
       ['left', 'top', 'width', 'height'].forEach(function (k) { tb.style.removeProperty(k); });
       tb.classList.remove('hbx-psani--volne');
       oznam('Okno psaní je zase na svém místě.');
+    }));
+    // × = Okounovo „Zrušit“ (případné potvrzení rozepsaného textu řeší Okoun sám)
+    lista.appendChild(tlacitko('hbx-okno__btn hbx-psani-lista__x', '×', 'Zavřít (jako Zrušit)', function () {
+      var zrusit = $$('button', tb).filter(function (b) {
+        return !b.closest('.hbx-psani-lista, .hbx-opu-pruh') && /zrušit|zavřít|cancel/i.test((b.textContent || '') + ' ' + (b.getAttribute('aria-label') || '') + ' ' + (b.title || ''));
+      })[0];
+      if (zrusit) zrusit.click();
+      else oznam('Tlačítko Zrušit jsem nenašel – zavři psaní tlačítkem Okouna.');
     }));
     tb.insertBefore(lista, tb.firstChild);
     var st = nacti('hbx2-psani', null);
