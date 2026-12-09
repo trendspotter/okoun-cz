@@ -138,7 +138,8 @@ Katalog obarví klub všude: jeho stránku, dlaždici na úvodní straně, v té
 - Na počítači se po najetí myší ukáže krátká nápověda. Texty zůstávají pro čtečky obrazovky.
 
 ## Tisk a čistý režim
-- **Tisk (Ctrl+P, nebo 🖨 v pruhu klubu se skriptem):** na papír nebo do PDF jde jen obsah – název klubu, drobečky a příspěvky jako čistý černobílý text. Bez panelů, tlačítek a pozadí. U každého příspěvku autor a celé datum, za odkazem jeho adresa.
+- **Tisk (Ctrl+P, nebo 🖨 v pruhu klubu se skriptem):** na papír nebo do PDF jde jen obsah – název klubu, drobečky a příspěvky jako čistý černobílý text. Bez panelů, tlačítek a pozadí. Hutně: bez avatarů, „Reakce na X“ na řádku se jménem, jemné tenké linky. Datum jen nahoře a dole (rozsah stránky), za odkazem jeho adresa.
+- **Směr čtení:** nahoře šipka „▲ novější nahoře · ↓ uvnitř vlákna se čte shora dolů“ (v chronologickém pohledu „čti odspodu nahoru“), dole „▼ starší pokračují na další straně“.
 - **Obrázky** v tisku dostanou rozumnou velikost (nejvýš asi polovina stránky, víc obrázků v jednom příspěvku jako menší náhledy vedle sebe) a nerozdělí se mezi dvě stránky.
 - **Videa** se netisknou. Místo přehrávače je řádek „▶ video (v tisku není)“ s názvem a adresou.
 - **Čistý režim (C, se skriptem):** stejná úprava přímo na obrazovce – hodí se ke klidnému čtení a ke kopírování textu bez „bordelu“ kolem. Vypne se znovu klávesou C, Esc nebo tlačítkem vpravo nahoře.
