@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.4.1
+   verze 1.5
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -103,6 +103,7 @@ html[data-ui-mode="standard"][data-theme="dark"] {
   --hb-link: #7cc8ff;
   --hb-visited: #c7a4ff;
   --hb-glass: rgb(8 13 19 / .72);
+  --hb-glass-lehke: rgb(8 13 19 / .45);
   --hb-shadow: 0 18px 50px -20px rgb(0 0 0 / .7);
   --hb-glow: 0 0 0 1px rgb(79 240 201 / .25), 0 0 28px -6px rgb(79 240 201 / .45);
   --hb-bg-art:
@@ -132,6 +133,7 @@ html[data-ui-mode="standard"]:not([data-theme]) {
   --hb-link: #1f5f9e;
   --hb-visited: #6a4a8c;
   --hb-glass: rgb(255 255 255 / .86);
+  --hb-glass-lehke: rgb(255 255 255 / .42);
   --hb-shadow: 0 1px 2px rgb(0 0 0 / .05), 0 8px 24px -18px rgb(0 0 0 / .25);
   --hb-glow: 0 0 0 1px rgb(47 111 104 / .35);
   --hb-bg-art: none;
@@ -466,9 +468,11 @@ html[data-ui-mode="standard"] .boards-section .list > li:nth-child(-n+3) a.row .
    ========================================================================== */
 
 html[data-ui-mode="standard"] .board-header .title-row {
-  background: var(--hb-glass);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  /* průsvitná lišta: tapeta a obsah pod ní prosvítají, text zůstává čitelný */
+  background: var(--hb-glass-lehke, var(--hb-glass));
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  backdrop-filter: blur(14px) saturate(1.4);
+  border-radius: var(--hb-r-m, 12px);
 }
 html[data-ui-mode="standard"] .board-header h1 {
   font-family: var(--hb-font-display);
@@ -1227,50 +1231,65 @@ html[data-ui-mode="standard"] .my-images .month-header {
 
 
 /* ==========================================================================
-   13. VYHLEDÁVÁNÍ → PLOVOUCÍ PILULKA DOLE UPROSTŘED (jen počítač)
-   Jako příkazová řádka: pořád po ruce, nic nezabírá nahoře.
-   Výsledky se otevírají nad ní.
+   13. VYHLEDÁVÁNÍ → PLOVOUCÍ PILULKA, VÝCHOZÍ MÍSTO NAHOŘE VPRAVO (jen počítač)
+   Pevné místo v horním pásu vpravo (lišta s názvem klubu mu nechává
+   volno), výsledky se otevírají pod ní. Se skriptem jde pilulku chytit
+   za úchyt ⠿ a odnést kamkoli (plovoucí), 📌 ji vrátí nahoru.
    ========================================================================== */
 
 @media (width >= 1200px) and (hover: hover) and (pointer: fine) {
+  html[data-ui-mode="standard"] {
+    --hb-hledani-w: min(400px, 30vw);
+  }
   html[data-ui-mode="standard"] .🐟-header .search-slot {
     position: fixed;
-    left: calc(50% + 48px);
-    bottom: 22px;
+    top: 10px;
+    right: 22px;
+    left: auto;
+    bottom: auto;
     z-index: 1250;
     flex: none;
-    width: min(560px, 60vw);
-    transform: translateX(-50%);
+    width: var(--hb-hledani-w);
+    transform: none;
   }
   html[data-ui-mode="standard"] .🐟-header .search-root,
   html[data-ui-mode="standard"] .🐟-header .field-slot { width: 100%; }
   html[data-ui-mode="standard"] .🐟-header .header-search-field.🐟-search-field {
     width: 100%;
     max-width: none;
-    height: 52px;
+    height: 42px;
     margin: 0;
-    padding-inline: 20px;
-    font-size: 1rem;
+    padding-inline: 16px;
+    font-size: .95rem;
     border: 1px solid var(--hb-line-strong);
     background: var(--hb-glass);
     -webkit-backdrop-filter: blur(18px) saturate(1.6);
     backdrop-filter: blur(18px) saturate(1.6);
     box-shadow: var(--hb-shadow), 0 10px 40px -12px rgb(0 0 0 / .35);
   }
-  /* Výsledky hledání otevřít nad pilulkou místo pod hlavičkou */
+  /* Výsledky hledání pod pilulkou, zarovnané k jejímu pravému okraji */
   html[data-ui-mode="standard"] .🐟-header .search-root .results {
-    top: auto;
-    bottom: 84px;
-    left: calc(50% + 48px);
-    right: auto;
+    top: calc(100% + 8px);
+    bottom: auto;
+    left: auto;
+    right: 0;
     width: min(560px, 60vw);
     max-height: 60vh;
-    transform: translateX(-50%);
+    transform: none;
     border-radius: var(--hb-r-l);
   }
-  /* Místo nahoře pro obsah, dole pro pilulku */
-  html[data-ui-mode="standard"] .🐟-main { padding-bottom: 110px; }
+  /* Horní pás: obsah začíná pod pilulkou, lišta s názvem klubu jí nechá místo */
+  html[data-ui-mode="standard"] .🐟-main { padding-top: 58px; padding-bottom: 40px; }
+  html[data-ui-mode="standard"] .board-header .title-row { padding-right: calc(var(--hb-hledani-w) + 30px); }
 }
+
+/* --- 13a. Jen jedno hledací pole v celém Okounu ---------------------------
+   Šuplík „Moje a oblíbené kluby“ má vlastní filtr „Hledat klub“. Hlavní
+   hledání najde i oblíbené kluby, filtr se proto skryje. (Odhad značek –
+   šuplík v uložených stránkách nebyl; obal se skryje, jen když v něm
+   nejsou odkazy, aby nezmizel seznam.) */
+html[data-ui-mode="standard"] :is(input[placeholder="Hledat klub"], input[placeholder="Hledat klub…"], input[placeholder="Hledat klub..."], input[aria-label="Hledat klub"]) { display: none; }
+html[data-ui-mode="standard"] :is(form, label, div):has(> :is(input[placeholder="Hledat klub"], input[placeholder="Hledat klub…"], input[placeholder="Hledat klub..."], input[aria-label="Hledat klub"])):not(:has(a)) { display: none; }
 
 /* --- 13b. Okamžité výsledky hledání jako mozaika dlaždic ----------------
    Široký panel nad pilulkou, výsledky ve sloupcích jako dlaždice klubů
@@ -1376,6 +1395,10 @@ html[data-ui-mode="standard"] .search-root .result time:has(.ts-rel) .ts-abs { d
    hlavička (levý panel), proto jen .title-row. */
 @media (width >= 1200px) and (hover: hover) and (pointer: fine) {
   html[data-ui-mode="standard"] .title-row[data-drawer-bar]:not(.board-header *) { display: none; }
+  html[data-ui-mode="standard"]:not(#hbx-nic) .🐟-header .title-row { display: none; }
+  html[data-ui-mode="standard"]:not(#hbx-nic) .🐟-header [data-drawer-bar="sticky"]:not(:has(.search-slot)) { display: none; }
+  /* :not(#hbx-nic) = přebije starší pravidlo části 33 (display: flex), které
+     kopii stylovalo jako lištu – ta pak při plovoucím panelu vyjížděla doprostřed */
 }
 
 
@@ -5443,6 +5466,50 @@ html[data-ui-mode="standard"][data-hbx] .pager .button[data-hbx-datum]::after {
   white-space: nowrap;
 }
 
+/* --- 44.8d Hledání: úchyt ⠿ (přetáhnout = plovoucí) a 📌 (zpět nahoru) --- */
+html[data-ui-mode="standard"] .hbx-hledani-ovl { display: none; }
+@media (width >= 1200px) and (hover: hover) and (pointer: fine) {
+  html[data-ui-mode="standard"][data-hbx] .🐟-header .search-slot { padding-left: 30px; }
+  html[data-ui-mode="standard"][data-hbx] .hbx-hledani-ovl {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    width: 26px;
+  }
+  html[data-ui-mode="standard"][data-hbx] .hbx-hledani-ovl > button {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 19px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: var(--hb-glass);
+    color: var(--hb-ink-3);
+    font-size: .72rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  html[data-ui-mode="standard"][data-hbx] .hbx-hledani-ovl > .hbx-hledani-uchyt { cursor: grab; font-size: .85rem; }
+  html[data-ui-mode="standard"][data-hbx] .hbx-hledani-ovl > button:hover { color: var(--hb-ink); }
+  html[data-ui-mode="standard"][data-hbx-hledani="nahore"] .hbx-hledani-pin { color: var(--hb-primary); }
+  html[data-ui-mode="standard"][data-hbx-hledani="plovouci"]:not(#hbx-nic) .🐟-header .search-slot {
+    top: var(--hbx-hy, 10px);
+    left: var(--hbx-hx, 50vw);
+    right: auto;
+    box-shadow: 0 18px 50px -14px rgb(0 0 0 / .45);
+    border-radius: 999px;
+  }
+  html[data-ui-mode="standard"][data-hbx-hledani="plovouci"]:not(#hbx-nic) .🐟-header .search-root .results { left: 0; right: auto; }
+  html[data-ui-mode="standard"][data-hbx-hledani="plovouci"]:not(#hbx-nic) .board-header .title-row { padding-right: 12px; }
+  html[data-ui-mode="standard"].hbx-hledani-tah, html[data-ui-mode="standard"].hbx-hledani-tah * { cursor: grabbing !important; user-select: none !important; } /* !important: během tažení všude */
+}
+
 /* --- 44.9 Oblíbené: vlastní rozložení dlaždic („⇅ Uspořádat“) --- */
 html[data-ui-mode="standard"] :is(.hbx-usporadat-btn, .hbx-usporadat-zrus) {
   padding: 5px 12px;
@@ -5772,7 +5839,7 @@ html[data-ui-mode="standard"] :is(.hbx-panel-ovl, .hbx-panel-vyska, .hbx-panel-j
     box-shadow: 0 0 0 1px var(--hb-line-strong), 0 28px 64px -20px rgb(0 0 0 / .6);
   }
   html[data-ui-mode="standard"][data-hbx-panel-rezim="plovouci"]:not(#hbx-nic) .board-toolbar {
-    left: calc(var(--hbx-px) + 76px);
+    left: calc(var(--hbx-px) + 80px);
     top: var(--hbx-py);
     box-shadow: 0 0 0 1px var(--hb-line-strong), 0 28px 64px -20px rgb(0 0 0 / .6);
   }

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.6.1
+// @version      0.7.0
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -67,6 +67,7 @@
     panel: true,            // levý panel: připnutý / sbalený / plovoucí
     poradi: true,           // vlastní rozložení dlaždic v Oblíbených
     zen: true,
+    hledani: true,          // hledání: připnuté nahoře / plovoucí (úchyt ⠿, 📌)
     datumyStran: true,      // stránkování bez čísel (hluboká historie) dostane krátká data
     rozbiteObrazky: true,   // obrázek, který se nenačte, úplně zmizí (žádná ikonka, žádné místo)
     klavesy: true,
@@ -74,7 +75,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.6.1';
+  var VERZE = '0.7';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -1627,6 +1628,66 @@
   }
 
   /* ======================================================================
+     HLEDÁNÍ: připnuté nahoře (výchozí) nebo plovoucí kdekoli
+     Úchyt ⠿ = přetáhnout (pilulka se tím uvolní), 📌 = zpět nahoru.
+     ====================================================================== */
+  function nastavHledani(stav) {
+    var h = stav && stav.rezim === 'plovouci' ? stav : { rezim: 'nahore' };
+    html.setAttribute('data-hbx-hledani', h.rezim);
+    if (h.rezim === 'plovouci') {
+      var x = Math.max(8, Math.min(window.innerWidth - 120, h.x || 0));
+      var y = Math.max(8, Math.min(window.innerHeight - 50, h.y || 0));
+      html.style.setProperty('--hbx-hx', x + 'px');
+      html.style.setProperty('--hbx-hy', y + 'px');
+    } else {
+      html.style.removeProperty('--hbx-hx');
+      html.style.removeProperty('--hbx-hy');
+    }
+  }
+  function modulHledani() {
+    if (!modulHledani.hotovo) {
+      modulHledani.hotovo = true;
+      nastavHledani(nacti('hbx2-hledani', null));
+    }
+    var slot = $('.🐟-header .search-slot');
+    if (!slot || $('.hbx-hledani-ovl', slot)) return;
+    var ovl = el('div', 'hbx-hledani-ovl');
+    var uchyt = tlacitko('hbx-hledani-uchyt', '⠿', 'Přetáhnout hledání kamkoli', function () {});
+    var pin = tlacitko('hbx-hledani-pin', '📌', 'Připnout hledání nahoru', function () {
+      uloz('hbx2-hledani', null);
+      nastavHledani(null);
+      oznam('Hledání je připnuté nahoře.');
+    });
+    uchyt.style.touchAction = 'none';
+    uchyt.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      var r = slot.getBoundingClientRect();
+      var dx = e.clientX - r.left, dy = e.clientY - r.top;
+      try { uchyt.setPointerCapture(e.pointerId); } catch (err) { /* nic */ }
+      html.classList.add('hbx-hledani-tah');
+      var posledni = null;
+      function pohyb(ev) {
+        posledni = { rezim: 'plovouci', x: Math.round(ev.clientX - dx), y: Math.round(ev.clientY - dy) };
+        nastavHledani(posledni);
+      }
+      function konec() {
+        uchyt.removeEventListener('pointermove', pohyb);
+        uchyt.removeEventListener('pointerup', konec);
+        uchyt.removeEventListener('pointercancel', konec);
+        html.classList.remove('hbx-hledani-tah');
+        if (posledni) uloz('hbx2-hledani', posledni);
+      }
+      uchyt.addEventListener('pointermove', pohyb);
+      uchyt.addEventListener('pointerup', konec);
+      uchyt.addEventListener('pointercancel', konec);
+    });
+    ovl.appendChild(uchyt);
+    ovl.appendChild(pin);
+    slot.appendChild(ovl);
+  }
+
+  /* ======================================================================
      STRÁNKOVÁNÍ BEZ ČÍSEL: hluboko v historii (?f=…) Okoun nezná čísla
      stran a ukazuje kolečka. Doplníme krátké datum z popisku odkazu.
      ====================================================================== */
@@ -1684,6 +1745,7 @@
       if (NASTAVENI.klavesy) modulKlavesy();
       if (NASTAVENI.rozbiteObrazky) modulRozbiteObrazky();
       if (NASTAVENI.datumyStran) modulDatumyStran();
+      if (NASTAVENI.hledani) modulHledani();
       vykresliDok();
     } catch (err) { console.warn('[okoun-kapybara+]', err); }
     bezi = false;
@@ -1696,7 +1758,7 @@
     // naše vlastní prvky stránku „nemění“ – nereagovat na ně
     var cizi = zmeny.some(function (z) {
       var t = z.target;
-      return !(t.closest && t.closest('.hbx-dok, .hbx-koncept, .hbx-paleta, .hbx-panel-ovl, .hbx-toast, .hbx-okno__lista, .hbx-cas, .hbx-cas-pruh'));
+      return !(t.closest && t.closest('.hbx-dok, .hbx-koncept, .hbx-paleta, .hbx-panel-ovl, .hbx-hledani-ovl, .hbx-toast, .hbx-okno__lista, .hbx-cas, .hbx-cas-pruh'));
     });
     if (!cizi || cekani) return;
     cekani = setTimeout(function () { cekani = null; spustModuly(); }, 250);
