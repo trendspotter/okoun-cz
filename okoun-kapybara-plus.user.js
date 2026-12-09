@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.22
+// @version      0.23
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -98,7 +98,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.22';
+  var VERZE = '0.23';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -3725,8 +3725,8 @@
      zarovnané na svou velikost co nejblíž středu (gravitace); směr se
      otáčí po zlatém úhlu, takže blok roste rovnoměrně na všechny strany
      a čtverce do sebe zapadnou bez děr. */
-  /* patra: 1 · 4 · 8 · 16 · 32 … (druhé a třetí patro dvojnásobné) */
-  function pritPatro(n) { return n ? Math.floor(Math.log2(n + 3)) - 1 : 0; }
+  /* patra: 2 největší vedle sebe · 6 · 12 · všichni ostatní (velikosti 8 · 4 · 2 · 1) */
+  function pritPatro(n) { return n < 2 ? 0 : n < 8 ? 1 : n < 20 ? 2 : 3; }
   function pritRozloz(pocet, pomer, smery) {
     pomer = Math.max(.6, Math.min(3, pomer || 1.4));
     var sx = Math.sqrt(pomer), sy = 1 / sx;     // gravitace do obdélníku podle tvaru okna
@@ -3744,8 +3744,9 @@
     var zlaty = Math.PI * (3 - Math.sqrt(5));
     for (var n = 0; n < pocet; n++) {
       var patro = pritPatro(n);
-      var s = Math.max(1, 16 >> patro);
-      if (n === 0) { obsad(-8, -8, 16); continue; }
+      var s = 8 >> patro;
+      if (n === 0) { obsad(-8, -4, 8); continue; }
+      if (n === 1) { obsad(0, -4, 8); continue; }
       var smer = smery && smery[n] != null ? smery[n] : n * zlaty, nej = null, nejSkore = Infinity;
       var tah = smery ? .7 : .15;            // v režimu „podle klubů“ silnější tah do výseče
       var krok = Math.max(1, s / 2);          // půlkrok: větší čtverce můžou sedět uprostřed hrany
@@ -3796,7 +3797,7 @@
       t.appendChild(pop);
     }
     t.addEventListener('click', function (e) { e.preventDefault(); pritKotva(o, t); });
-    if (poradi < 13) { t.setAttribute('data-hbx-jmeno', o.n); pritRub(t, o, poradi); }
+    if (poradi < 20) { t.setAttribute('data-hbx-jmeno', o.n); pritRub(t, o, poradi); }
     return t;
   }
   /* Rub prvních sedmi tváří (patra 1 · 2 · 4): po najetí se čtverec otočí
@@ -3870,13 +3871,13 @@
   function pritNactiVystrizky(lide) {
     if (pritVysBezi || document.hidden) return;
     var c = pritVysCache(), slugy = [];
-    lide.slice(0, 13).forEach(function (o) {
+    lide.slice(0, 20).forEach(function (o) {
       if (o.kde.druh !== 'klub' || !o.kde.slug || slugy.indexOf(o.kde.slug) >= 0) return;
       var z = c[o.kde.slug];
       if (!z || Date.now() - z.t > PRIT_VYS_TTL || (z.lide && !z.lide[o.n] && Date.now() - z.t > 45000)) slugy.push(o.kde.slug);
     });
     // kdo z prvních sedmi není v žádném klubu: zkus nejživější kluby ze seznamu – často tam před chvílí psal
-    if (slugy.length < 4 && lide.slice(0, 13).some(function (o) { return o.kde.druh !== 'klub'; })) {
+    if (slugy.length < 4 && lide.slice(0, 20).some(function (o) { return o.kde.druh !== 'klub'; })) {
       var pocty = {};
       lide.forEach(function (o) { if (o.kde.druh === 'klub' && o.kde.slug) pocty[o.kde.slug] = (pocty[o.kde.slug] || 0) + 1; });
       Object.keys(pocty).sort(function (a, b) { return pocty[b] - pocty[a]; }).forEach(function (sl) {
@@ -4054,7 +4055,7 @@
     }
     var sirka = (sekce.getBoundingClientRect().width || 900) - 8;
     var roz = pritRozloz(lide.length, sirka / (window.innerHeight * .78), smery);
-    var u = Math.max(7, Math.min(28, Math.floor(Math.min(sirka / roz.w, window.innerHeight * .78 / roz.h))));
+    var u = Math.max(9, Math.min(26, Math.floor(Math.min(sirka / roz.w, window.innerHeight * .78 / roz.h))));
     var blok = el('div', 'hbx-prit__blok');
     blok.style.width = roz.w * u + 'px';
     blok.style.height = roz.h * u + 'px';

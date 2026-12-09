@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.17.1
+   verze 1.18
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -7167,9 +7167,9 @@ html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar:is(:hover, :focus-visibl
 html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar:is(:hover, :focus-visible)::before,
 html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar:is(:hover, :focus-visible) img { box-shadow: 0 0 0 max(2px, var(--ram)) var(--hb-primary), 0 6px 18px -6px rgba(0, 0, 0, .5); }
 /* Uprostřed: naposledy aktivní – prstenec „živě“ a jméno */
-html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar:first-child { --rm: 6px; }
-html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar:first-child::before,
-html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar:first-child img { box-shadow: 0 0 0 3px var(--hb-bg), 0 0 0 6px var(--hb-hot), 0 18px 40px -18px rgba(0, 0, 0, .55); }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar:nth-child(-n+2) { --rm: 6px; }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar:nth-child(-n+2)::before,
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar:nth-child(-n+2) img { box-shadow: 0 0 0 3px var(--hb-bg), 0 0 0 6px var(--hb-hot), 0 18px 40px -18px rgba(0, 0, 0, .55); }
 html[data-ui-mode="standard"][data-hbx] .hbx-prit__popis {
   position: absolute;
   inset: auto var(--rm) var(--rm) var(--rm);
@@ -7188,7 +7188,7 @@ html[data-ui-mode="standard"][data-hbx] .hbx-prit__popis {
 html[data-ui-mode="standard"][data-hbx] .hbx-prit__popis b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 700 clamp(.66rem, calc(var(--s) * .085), 1.1rem)/1.15 var(--hb-font-display); }
 html[data-ui-mode="standard"][data-hbx] .hbx-prit__popis span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: clamp(.6rem, calc(var(--s) * .055), .8rem); opacity: .85; }
 /* Právě teď: tečka v rohu (jen u větších čtverců) */
-html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar--ted:is(:first-child, :nth-child(-n+13)):not(.hbx-prit__tvar--bez)::after {
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar--ted:is(:first-child, :nth-child(-n+20)):not(.hbx-prit__tvar--bez)::after {
   content: "";
   position: absolute;
   top: calc(var(--rm) - 3px);
