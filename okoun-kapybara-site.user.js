@@ -412,6 +412,8 @@
     '.hbs-btn b{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--hb-primary,#3b6fd8);color:#fff;font:700 .7rem/18px var(--hb-font-ui,system-ui,sans-serif);text-align:center}',
     '.hbs-btn b:empty{display:none}',
     '.hbs-btn[hidden]{display:none}',
+    // vedle plovoucího ✦ AI agenta (okoun-kapybara-ai), ať se nepřekrývají
+    'html:has(.hbx-ai-spoustec:not([hidden])) .hbs-btn{right:76px;bottom:21px}',
     '.hbs{position:fixed;z-index:1400;display:flex;flex-direction:column;min-width:320px;min-height:220px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow:hidden;resize:both;border:1px solid var(--hb-line-strong,rgba(0,0,0,.18));border-radius:16px;background:var(--hb-surface,#fff);color:var(--hb-ink,#1b1d22);font-family:var(--hb-font-ui,system-ui,sans-serif);box-shadow:0 30px 80px -30px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.04)}',
     '@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) and (background:color-mix(in srgb,red,blue)){.hbs{background:color-mix(in srgb,var(--hb-surface,#fff) 84%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5)}}',
     '.hbs[hidden],.hbs [hidden]{display:none!important}',
@@ -465,7 +467,7 @@
     '.hbs__napoveda{margin:6px 0 0;color:var(--hb-ink-3,#666);line-height:1.45}',
     '.hbs__napoveda code{font-size:.74rem}',
     '.hbs__vysledek{margin-top:6px;min-height:1.2em;color:var(--hb-ink-2,#444)}',
-    '@media (max-width:600px){.hbs{left:6px!important;right:6px!important;top:auto!important;bottom:6px!important;width:auto!important;height:72vh!important;resize:none}.hbs-btn{right:10px;bottom:10px}}',
+    '@media (max-width:600px){.hbs{left:6px!important;right:6px!important;top:auto!important;bottom:6px!important;width:auto!important;height:72vh!important;resize:none}.hbs-btn{right:10px;bottom:10px}html:has(.hbx-ai-spoustec:not([hidden])) .hbs-btn{right:70px}}',
     '@media print{.hbs,.hbs-btn{display:none!important}}',
     '@media (prefers-reduced-motion:reduce){.hbs__b.hbs--toci{animation:none}}'
   ].join('\n');

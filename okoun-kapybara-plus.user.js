@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.38
+// @version      0.39
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -100,7 +100,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.38';
+  var VERZE = '0.39';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -2375,6 +2375,18 @@
   // úzkého sloupce „Zdroj HTML“: stoupáme od pole, dokud blok nemá skoro
   // plnou šířku okna psaní.
   function obalEditoru(ed) {
+    // 1) podle stavby: první předek, který obsahuje i lištu formátování
+    //    (B, I, citace…) – to je celý blok editoru se zdrojem i náhledem.
+    //    Platí pro okno psaní i pro odpověď přímo ve vlákně.
+    var hranice = ed.closest('.composer-slot, .board-toolbar, form, section.thread, article.post, .reply-form, .post-form, .hbx-okno, main, body');
+    var y = ed;
+    while (y.parentElement && y.parentElement !== hranice && y.parentElement !== document.body) {
+      var rodic = y.parentElement;
+      var tlacitek = $$('button, [role="button"]', rodic).filter(function (b) { return !b.closest('.hbx-opu-pruh') && !b.contains(ed); }).length;
+      y = rodic;
+      if (tlacitek >= 3) return y;
+    }
+    // 2) záloha: stoupat, dokud blok nemá skoro plnou šířku okna psaní
     var kont = ed.closest('.composer-slot') || ed.closest('.board-toolbar') || ed.closest('article.post') || ed.parentElement;
     if (!kont) return ed;
     var sirka = kont.getBoundingClientRect().width;
@@ -2516,18 +2528,42 @@
     naplnPruh(pruh, ed);
     return pruh;
   }
+  /* Zdroj a náhled vedle sebe: kontejner označit, aby je CSS v úzkém
+     editoru (odpověď ve vlákně) mohlo dát pod sebe. */
+  function oznacRozdeleni(ed, blok) {
+    blok.classList.add('hbx-ed-blok');
+    var y = ed;
+    while (y.parentElement && y !== blok && y.parentElement !== blok.parentElement) {
+      var p = y.parentElement;
+      var cs = getComputedStyle(p);
+      var radou = (/grid/.test(cs.display) && cs.gridTemplateColumns.split(' ').filter(Boolean).length > 1) || (/flex/.test(cs.display) && /^row/.test(cs.flexDirection) && cs.flexWrap === 'nowrap');
+      if (radou && p.children.length >= 2 && [].some.call(p.children, function (c) { return !c.contains(ed) && c.getBoundingClientRect().width > 40; })) { p.classList.add('hbx-ed-split'); return; }
+      if (p === blok) return;
+      y = p;
+    }
+  }
+  function umistiPruh(ed, pruh) {
+    var blok = obalEditoru(ed);
+    if (blok.nextElementSibling !== pruh) blok.insertAdjacentElement('afterend', pruh);
+    try { oznacRozdeleni(ed, blok); } catch (e) { /* nic */ }
+  }
   function modulOpuPruh() {
     // úklid: pruhy, jejichž editor Okoun zavřel
     $$('.hbx-opu-pruh').forEach(function (p) {
       if (!p.hbxEditor || !p.hbxEditor.isConnected || p.hbxEditor.getClientRects().length === 0) { if (p.hbxEditor) delete p.hbxEditor.hbxPruh; p.remove(); }
     });
     $$('textarea, [contenteditable="true"]').forEach(function (ed) {
-      if (ed.hbxPruh && ed.hbxPruh.isConnected) return;
+      if (ed.hbxPruh && ed.hbxPruh.isConnected) {
+        // pruh nesmí zůstat uvnitř sloupce „Zdroj HTML“ (aplikace mohla editor dostavět později)
+        if (ed.hbxPruh.parentElement && ed.hbxPruh.parentElement.contains(ed) && ed.hbxPruh.parentElement.getBoundingClientRect().width < 360) umistiPruh(ed, ed.hbxPruh);
+        else if (!ed.hbxPruh.previousElementSibling || !ed.hbxPruh.previousElementSibling.contains(ed)) umistiPruh(ed, ed.hbxPruh);
+        return;
+      }
       if (!jeEditorPrispevku(ed)) return;
       if (ed.matches('[contenteditable="true"]') && ed.parentElement && ed.parentElement.closest('[contenteditable="true"]')) return;
       var pruh = vytvorPruh(ed);
       ed.hbxPruh = pruh;
-      obalEditoru(ed).insertAdjacentElement('afterend', pruh);
+      umistiPruh(ed, pruh);
     });
   }
 
