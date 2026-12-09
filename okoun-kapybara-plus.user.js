@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.46.1
+// @version      0.47
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -97,10 +97,12 @@
     emoce: true,            // emoce v příspěvcích (emotikony, srdíčka, !!!, slova) u jména autora, klávesa E
     klavesy: true,
     nastaveni: true,
+    ladeni: false,          // technické výpisy (cesta stahování, chyby) v síti, Magickém oku a tvářích; jinak jen 🩺 v paletě Ctrl+K
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
+  try { if (localStorage.getItem('hbx2-ladeni')) NASTAVENI.ladeni = true; } catch (e) { /* nic */ }
 
-  var VERZE = '0.46.1';
+  var VERZE = '0.47';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -3368,7 +3370,8 @@
     if (jeOmezeny(slug)) { tvareStav(obsah, '🔒 Klub s omezeným vstupem – tváře ani výstřižky se z něj neukazují.'); return; }
     var data = tvareCache()[slug];
     if (data && data.lide && data.lide.length) tvareVykresli(obsah, slug, data.lide);
-    else tvareStav(obsah, tvareBezi ? 'načítám tváře…' : data && data.chyba ? 'Tváře se nenačetly (' + (data.zprava || 'chyba') + '). Zkusím to znovu za chvíli.' : data ? 'Na první stránce klubu nejsou příspěvky s autory.' : 'načítám tváře…', !!(data && (data.chyba || !tvareBezi)));
+    else if (NASTAVENI.ladeni) tvareStav(obsah, tvareBezi ? 'načítám tváře…' : data && data.chyba ? 'Tváře se nenačetly (' + (data.zprava || 'chyba') + ').' : data ? 'Na první stránce klubu nejsou příspěvky s autory.' : 'načítám tváře…', !!(data && (data.chyba || !tvareBezi)));
+    else { var st0 = $('.hbx-tvare--stav', obsah); if (st0) st0.remove(); }
     if (document.hidden || tvareBezi) return;
     var ted = Date.now();
     if (ted - tvarePosledni < TVARE_MIN * 1000) return;
@@ -4315,7 +4318,7 @@
      a kolik ne (s poslední chybou), kolik klubů má data, kolik je 🔒. */
   function sitDiag(st) {
     var e = st && st.diagEl;
-    if (!e) return;
+    if (!e || !NASTAVENI.ladeni) return;
     var c = sitCache(), s = c['k:' + st.stred], hl = sitHl()[st.stred];
     var znam = 0, chyb = 0, zamc = 0;
     Object.keys(c).forEach(function (k) { if (k.indexOf('k:') !== 0) return; if (c[k].chyba) chyb++; else if (c[k].omezeny) zamc++; else znam++; });
@@ -4331,7 +4334,7 @@
     var fronta = sitCoChybi(stred), hotovo = 0, celkem = fronta.length, stazeno = 0;
     function stav() {
       st.nacita = fronta.length > 0 && stazeno < SIT_MAX_STAZENI;
-      st.stav.textContent = st.nacita ? 'Čtu záhlaví klubů… ' + hotovo + ' / ' + celkem : st.souhrn + (st.chyby ? ' · ' + st.chyby + '× se nepodařilo načíst' : '') ;
+      st.stav.textContent = st.nacita ? 'Čtu kluby…' : st.souhrn;
       sitDiag(st);
     }
     function dalsi() {
@@ -4449,8 +4452,8 @@
     plocha.appendChild(stavEl);
     var hlEl = el('div', 'hbx-sit__hlubina');
     plocha.appendChild(hlEl);
-    var diagEl = el('div', 'hbx-sit__diag');
-    plocha.appendChild(diagEl);
+    var diagEl = NASTAVENI.ladeni ? el('div', 'hbx-sit__diag') : null;
+    if (diagEl) plocha.appendChild(diagEl);
     sitStav.diagEl = diagEl;
     sitOkno.appendChild(plocha);
     sitStav.hlEl = hlEl;
@@ -4839,10 +4842,9 @@
     var zari = $$('.hbx-prit__tvar[data-hbx-emo-sila]', box).length;
     var znamo = $$('.hbx-prit__tvar[data-hbx-n]', box).filter(function (t) { return emoPamet()[t.getAttribute('data-hbx-n')]; }).length;
     s.textContent = zari
-      ? '✦ Záře u ' + zari + ' z ' + vsech + ' okounů – emoce z jejich posledního příspěvku (za 6 h). Známe poslední příspěvek u ' + znamo + '.'
-      : '✦ Záře zatím u nikoho. Oko čte emoce z posledních příspěvků: z klubů, které otevřeš, a z klubů, které si samo načte (pár za 3 minuty). ' + (znamo ? 'U ' + znamo + ' okounů zatím poslední příspěvek bez emoce.' : 'Zatím nemá načtený žádný příspěvek.');
-    s.textContent += ' · skript ' + VERZE + ' · stahuji ' + strankaCesta() + ' · načteno klubů: ' + pritDiag.ok + ' · v paměti ' + Object.keys(emoPamet()).length + ' okounů';
-    if (pritDiag.chyba && Date.now() - pritDiag.kdy < 10 * 60000) s.appendChild(el('b', 'hbx-prit__diag', ' ⚠ ' + pritDiag.chyba));
+      ? '✦ Záře u ' + zari + ' z ' + vsech + ' okounů – emoce z jejich posledního příspěvku (za 6 h).'
+      : '✦ Záře se objeví, jakmile Oko přečte nové příspěvky okounů.';
+    if (NASTAVENI.ladeni) s.textContent += ' · skript ' + VERZE + ' · stahuji ' + strankaCesta() + ' · klubů ' + pritDiag.ok + ' · v paměti ' + Object.keys(emoPamet()).length + (pritDiag.chyba ? ' · ⚠ ' + pritDiag.chyba : '');
   }
   function pritDoplnRuby(lide) {
     $$('.hbx-prit__tvar[data-hbx-jmeno]').forEach(function (t, i) {
