@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.45
+// @version      0.46
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -100,7 +100,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.45';
+  var VERZE = '0.46';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -5659,7 +5659,14 @@
   function akvSlugNazvu(n) {
     return String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32);
   }
-  function akvServer() { return (nacti('hbx2-akv-server', '') || NASTAVENI.akvariumServer || 'meet.jit.si').replace(/^https?:\/\//, '').replace(/\/.*$/, ''); }
+  /* meet.jit.si dovolí hovor vložený do jiné stránky jen na 5 minut,
+     proto je výchozí VDO.Ninja (vložit jde bez omezení) a Jitsi na
+     meet.jit.si se otevírá v samostatném okně prohlížeče. */
+  if (localStorage.getItem('hbx2-akv-server-v2') !== '1') {
+    try { if (nacti('hbx2-akv-server', '') === 'meet.jit.si') uloz('hbx2-akv-server', 'vdo.ninja'); localStorage.setItem('hbx2-akv-server-v2', '1'); } catch (e) { /* nic */ }
+  }
+  function akvJenOkno(info) { return info && info.typ === 'jitsi' && /(^|\.)meet\.jit\.si$/i.test(info.server || ''); }
+  function akvServer() { return (nacti('hbx2-akv-server', '') || NASTAVENI.akvariumServer || 'vdo.ninja').replace(/^https?:\/\//, '').replace(/\/.*$/, ''); }
   function akvRozpoznej(href) {
     var u;
     try { u = new URL(href, location.origin); } catch (e) { return null; }
@@ -5766,6 +5773,8 @@
       if (!rada) { rada = el('div', 'hbx-tlacitka-rada'); lista.appendChild(rada); }
       tl.forEach(function (b) { rada.appendChild(b); });
     });
+    var ma = !!$('.hbx-tlacitka-rada');
+    if (html.classList.contains('hbx-ma-radu') !== ma) html.classList.toggle('hbx-ma-radu', ma);
   }
   /* Bez :has(): seznamy klubů v Oblíbených (i připnuté) označit třídou,
      aby z nich CSS udělalo dlaždice; u dlaždic poznamenat, jestli mají novinky. */
@@ -6162,10 +6171,68 @@
       akvStav.chciMluvit = chciMluvit;
       scena.textContent = '';
       scena.appendChild(el('div', 'hbx-akv__nacitam', 'Připojuji k ' + akvSluzba(info) + '…'));
-      if (info.typ === 'vdo') akvSpustVdo(scena, misa, kamZap); else akvSpust(scena, misa, kamZap);
+      if (info.typ === 'vdo') akvSpustVdo(scena, misa, kamZap); else if (akvJenOkno(info)) akvSpustOkno(scena, misa, kamZap); else akvSpust(scena, misa, kamZap);
     });
     scena.appendChild(f);
     go.focus();
+    akvKresliMisu(misa);
+  }
+  /* Hovor v samostatném okně prohlížeče (meet.jit.si): v Okounu zůstane
+     menší plovoucí okno s mísou – kulaté akvárko, 4 židle, ty sám, časomíra
+     a tlačítka. Kdo další je v hovoru, skript z cizího okna nevidí (mísa to
+     poctivě říká); židli si bereš a pouštíš sám, mikrofon v okně hovoru. */
+  function akvSpustOkno(scena, misa, kamera) {
+    var st = akvStav, info = st.info;
+    var hash = '#config.startWithAudioMuted=true&config.startWithVideoMuted=' + (!kamera) +
+      '&config.prejoinConfig.enabled=false&config.disableDeepLinking=true' +
+      '&userInfo.displayName=%22' + encodeURIComponent((st.chciMluvit ? AKV_MIC : '') + st.jmeno) + '%22' +
+      (info.nazev ? '&config.subject=%22' + encodeURIComponent(info.nazev) + '%22' : '');
+    var adresa = info.url.replace(/#.*$/, '') + hash;
+    var w = Math.min(1180, screen.availWidth - 480), h = Math.min(820, screen.availHeight - 80);
+    var okno = null;
+    function otevri() {
+      okno = window.open(adresa, 'okoun-akv-' + info.mistnost, 'popup=yes,width=' + w + ',height=' + h + ',left=' + Math.max(0, screen.availWidth - w - 20) + ',top=40');
+      if (!okno) oznam('Prohlížeč zablokoval nové okno – povol vyskakovací okna pro kapybara.okoun.cz, nebo klikni na „↗ Otevřít hovor“.');
+      return okno;
+    }
+    otevri();
+    st.venku = true;
+    st.oknoHovoru = function () { return okno; };
+    akvOkno.classList.add('hbx-akv--venku');
+    st.lide = {}; st.ja = 'ja';
+    st.lide.ja = { id: 'ja', n: st.jmeno, zidle: !!st.chciMluvit };
+    st.naZidli = !!st.chciMluvit;
+    if (st.naZidli) st.zidleOd.ja = Date.now();
+    st.api = {                                   // místní náhrada API: židle a ruka jen v míse
+      executeCommand: function (c, v) {
+        if (c === 'displayName') { st.lide.ja.zidle = String(v || '').indexOf(AKV_MIC) === 0; if (st.lide.ja.zidle) st.zidleOd.ja = Date.now(); else delete st.zidleOd.ja; }
+        if (c === 'toggleRaiseHand') { if (st.ruce.ja) delete st.ruce.ja; else st.ruce.ja = Date.now(); }
+        if (c === 'toggleAudio') { st.ztlumeny = !st.ztlumeny; if (!st.ztlumeny) oznam('Mikrofon zapni v okně hovoru (tlačítko 🎤 dole).'); }
+        akvKresliMisu(misa);
+      },
+      dispose: function () { try { if (okno && !okno.closed) okno.close(); } catch (e) { /* nic */ } }
+    };
+    scena.textContent = '';
+    var k = el('div', 'hbx-akv__venku-karta');
+    k.appendChild(el('div', 'hbx-akv__venku-ikona', '🪟'));
+    k.appendChild(el('b', null, 'Hovor běží v samostatném okně'));
+    k.appendChild(el('p', null, 'meet.jit.si nedovolí vložit hovor do jiné stránky na déle než 5 minut, proto má vlastní okno. Tady zůstává mísa: kdo sedí na židli, mluví. Ostatní okouny z cizího okna skript nevidí – v míse jsi jen ty.'));
+    var cas = el('div', 'hbx-akv__venku-cas', '0:00');
+    k.appendChild(cas);
+    var dole = el('div', 'hbx-akv__venku-dole');
+    dole.appendChild(tlacitko('hbx-akv-karta__pripojit', '↗ Přepnout do hovoru', 'Ukázat okno s hovorem', function () {
+      if (!okno || okno.closed) otevri(); else try { okno.focus(); } catch (e) { otevri(); }
+    }));
+    dole.appendChild(tlacitko('hbx-akv__venku-konec', 'Odejít', 'Zavřít okno hovoru i mísu', zavriAkvarium));
+    k.appendChild(dole);
+    scena.appendChild(k);
+    var start = Date.now();
+    var tik = setInterval(function () {
+      if (akvStav !== st) { clearInterval(tik); return; }
+      var sec = Math.floor((Date.now() - start) / 1000);
+      cas.textContent = Math.floor(sec / 60) + ':' + ('0' + (sec % 60)).slice(-2);
+      if (okno && okno.closed && !st.zavrenoHlaseno) { st.zavrenoHlaseno = true; cas.textContent += ' · okno hovoru je zavřené'; }
+    }, 1000);
     akvKresliMisu(misa);
   }
   function akvSpust(scena, misa, kamera) {

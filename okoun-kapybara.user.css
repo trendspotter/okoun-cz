@@ -1,7 +1,7 @@
 /* ==UserStyle==
 @name         Okoun · Hlubina (kapybara)
 @namespace    github.com/trendspotter/okoun-cz
-@version      1.37.0
+@version      1.38.0
 @description  Výrazný vzhled pro kapybara.okoun.cz – svislý panel, dlaždice, plovoucí okna. Aktualizuje se sám.
 @author       trendspotter
 @homepageURL  https://github.com/trendspotter/okoun-cz
@@ -12,7 +12,7 @@
 @-moz-document domain("kapybara.okoun.cz") {
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.37
+   verze 1.38
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -6470,6 +6470,29 @@ html[data-ui-mode="standard"] .hbx-opu-pruh {
   font-size: .92rem;
   color: var(--hb-ink-2);
 }
+/* Akvárium s hovorem v samostatném okně (meet.jit.si): menší okno, mísa hlavní */
+html[data-ui-mode="standard"][data-hbx] .hbx-akv.hbx-akv--venku { width: min(720px, calc(100vw - 24px)) !important; height: min(460px, calc(100vh - 24px)) !important; } /* !important: přebíjí uloženou velikost velkého okna */
+html[data-ui-mode="standard"][data-hbx] .hbx-akv--venku .hbx-akv__scena { display: grid; place-items: center; background: var(--hb-surface-2); }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__venku-karta { max-width: 280px; padding: 16px; text-align: center; color: var(--hb-ink); }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__venku-karta p { margin: 6px 0 10px; font-size: .8rem; line-height: 1.45; color: var(--hb-ink-3); }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__venku-ikona { font-size: 2.2rem; line-height: 1; margin-bottom: 6px; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__venku-cas { margin-bottom: 12px; font: 700 1.4rem/1 var(--hb-font-display, inherit); font-variant-numeric: tabular-nums; color: var(--hb-primary); }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__venku-dole { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+html[data-ui-mode="standard"][data-hbx] .hbx-akv__venku-konec { padding: 6px 14px; border: 1px solid var(--hb-line-strong); border-radius: 999px; background: none; color: inherit; font: inherit; cursor: pointer; }
+
+/* Firefox 115 (bez :has): řada tlačítek skriptu jako svislý pruh vlevo, jako v nových prohlížečích */
+@media (width >= 1200px) and (height >= 560px) and (hover: hover) and (pointer: fine) {
+  html[data-ui-mode="standard"].hbx-bez-has.hbx-ma-radu body { padding-left: 156px; }
+  html[data-ui-mode="standard"].hbx-bez-has:not(#hbx-nic) .hbx-tlacitka-rada {
+    position: fixed; left: 90px; top: 14px; z-index: 1255;
+    flex-flow: column nowrap; align-items: center; gap: 8px;
+    width: 52px !important; min-width: 0 !important; margin: 0; padding: 10px 0; /* !important: přebíjí řadu přes celou šíři */
+    max-height: calc(100vh - 28px); overflow-y: auto; scrollbar-width: none;
+    border: 1px solid var(--hb-line); border-radius: 20px; background: var(--hb-surface); box-shadow: var(--hb-shadow);
+  }
+  html[data-ui-mode="standard"].hbx-bez-has:not(#hbx-nic) .hbx-tlacitka-rada > .hbx-cas-btn { width: 40px; height: 40px; border-radius: 14px; flex: none; }
+}
+
 /* Cílový příspěvek z odkazu (tváře, Magické oko, síť): krátké rozsvícení */
 html[data-ui-mode="standard"][data-hbx] article.post.hbx-cil-prispevek { animation: hbx-cil 5.5s ease-out 1; outline: 3px solid var(--hb-primary); outline-offset: 3px; border-radius: 12px; }
 @keyframes hbx-cil { 0%, 30% { outline-color: var(--hb-primary); box-shadow: 0 0 0 8px rgb(255 179 71 / .35); } 100% { outline-color: transparent; box-shadow: none; } }
