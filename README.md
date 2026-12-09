@@ -233,6 +233,7 @@ Skrývání a tlumení jednotlivých příspěvků i uživatelů má Okoun vlast
 Styl je rozdělený do 45 číslovaných částí, jejich seznam je na začátku `okoun-kapybara.css`. Části 1–10 jsou základ (barvy, typografie, hlavní prvky), 11–43 jednotlivé stránky a funkce, 36 a 44 vzhled prvků skriptu. Každou funkční část jde smazat samostatně, zbytek bude fungovat dál.
 
 ## Historie
+- **1.7.1** – oprava: okamžitá nabídka výsledků hledání se opět ukazuje pod hledacím polem.
 - **1.7** – skript 0.9: okno opu umí velikost a formát, nahrání z adresy, vkládání jako náhled/odkaz, hromadné vložení a kartu *Moje galerie*. Oprava: hledací pole na úvodní stránce se v Toru/Firefoxu rozpadalo na pilulku a samostatné pole.
 - **1.6** – skript 0.8: plovoucí okno pro nahrávání obrázků na opu.peklo.biz (🖼 v pruhu klubu, klávesa U, paleta Ctrl+K) s vložením do příspěvku; styl okna část 44.13.
 - **1.5** – nová stránka přihlášení (část 46: skleněná karta, plovoucí rybka, Seznam/Google jako dlaždice); Přihlásit/Registrovat v panelu jako čitelné dlaždičky s ikonou; hledání nahoře vpravo (jediné pole v celém Okounu – filtr „Hledat klub“ v šuplíku skrytý), průsvitná lišta s názvem klubu, oprava lišty klubu vyjíždějící doprostřed při plovoucím panelu; skript 0.7: hledání jde úchytem ⠿ přetáhnout kamkoli (plovoucí), 📌 ho vrátí nahoru.

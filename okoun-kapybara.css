@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.7
+   verze 1.7.1
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -1296,6 +1296,8 @@ html[data-ui-mode="standard"] .my-images .month-header {
   }
   /* Výsledky hledání pod pilulkou, zarovnané k jejímu pravému okraji */
   html[data-ui-mode="standard"] .🐟-header .search-root .results {
+    position: absolute;
+    z-index: 5;
     top: calc(100% + 8px);
     bottom: auto;
     left: auto;
@@ -1317,18 +1319,22 @@ html[data-ui-mode="standard"] .my-images .month-header {
     display: flex; align-items: center;
   }
   html[data-ui-mode="standard"]:not(#hbx-nic) .🐟-header .search-root {
-    position: relative; inset: auto; display: flex; flex: 1 1 auto;
+    position: static; inset: auto; display: flex; flex: 1 1 auto;
     width: 100%; height: 42px; margin: 0; transform: none; translate: none;
+    overflow: visible;
   }
   html[data-ui-mode="standard"]:not(#hbx-nic) .🐟-header .mobile-search-toggle-slot { display: none; }
   html[data-ui-mode="standard"]:not(#hbx-nic) .🐟-header .field-slot {
     position: static; inset: auto; display: flex; flex: 1 1 auto;
     width: 100%; height: 42px; margin: 0; padding: 0;
     transform: none; translate: none; border: 0; background: none; box-shadow: none;
+    overflow: visible;
   }
   html[data-ui-mode="standard"]:not(#hbx-nic) .🐟-header .header-search-field.🐟-search-field {
-    position: relative; inset: auto; display: flex; align-items: center; gap: 8px;
-    border-radius: 999px; transform: none; translate: none;
+    /* static: okamžitá nabídka výsledků se vztahuje k celé pilulce,
+       pole ji nesmí ořezat ani posunout */
+    position: static; inset: auto; display: flex; align-items: center; gap: 8px;
+    border-radius: 999px; transform: none; translate: none; overflow: visible;
   }
   html[data-ui-mode="standard"]:not(#hbx-nic) .🐟-header .header-search-field.🐟-search-field input {
     position: static; inset: auto; flex: 1 1 auto; min-width: 0; width: auto;
