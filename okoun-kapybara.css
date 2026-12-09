@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.7.1
+   verze 1.7.2
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -1232,6 +1232,11 @@ html[data-ui-mode="standard"] .my-images .month-header {
   html[data-ui-mode="standard"] .🐟-header .desktop-right .action-button[href*="login"]::before { content: "➜"; }
   html[data-ui-mode="standard"] .🐟-header .desktop-right .action-button[href*="register"]::before { content: "✚"; }
   html[data-ui-mode="standard"] .🐟-header .avatar-button .chevron { display: none; }
+  /* Okoun 12/2026 přidal do hlavičky lepkavý název klubu (zpět, název,
+     Přispět, Hledat v klubu, oblíbené, menu). Tady ho nahrazuje lišta
+     s názvem klubu a svislý pruh ovládání → v panelu se nezobrazuje
+     (jinak jeho lupa překrývala hlavní hledání). */
+  html[data-ui-mode="standard"] .🐟-header .board-sticky-name { display: none; }
 
   /* Lepkavé lišty uvnitř stránky už nemusí uhýbat horní hlavičce */
   html[data-ui-mode="standard"] .board-header .title-row { top: 0; }
@@ -3964,7 +3969,7 @@ html[data-ui-mode="standard"] .avatar > img {
     background: var(--hb-surface);
     box-shadow: var(--hb-shadow);
   }
-  html[data-ui-mode="standard"] .board-toolbar :is(.wide-row1, .search-group, .board-search-field, .search-pills, .pager-view-row, .view-slot, .composer-slot, .composer-entry) {
+  html[data-ui-mode="standard"] .board-toolbar :is(.wide-row1, .narrow-row1, .narrow-search, .search-group, .board-search-field, .search-pills, .pager-view-row, .view-slot, .composer-slot, .composer-entry) {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -4009,7 +4014,38 @@ html[data-ui-mode="standard"] .avatar > img {
     cursor: pointer;
     transition: width .2s var(--hb-ease), box-shadow .2s var(--hb-ease);
   }
-  html[data-ui-mode="standard"] .board-toolbar .bsf-pill input { min-width: 0; width: 100%; }
+  /* Okoun 12/2026: pilulka má flex-wrap → pole padalo pod lupu (Tor/Firefox).
+     Lupa, pole a přepínač obrázků drží v jednom řádku. */
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar .bsf-pill {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    min-height: 0;
+    inset: 0 auto auto 0;
+    margin: 0;
+    transform: none;
+    translate: none;
+  }
+  html[data-ui-mode="standard"] .board-toolbar .bsf-pill > svg { flex: none; }
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar .bsf-pill input {
+    position: static;
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    outline: 0;
+    box-shadow: none;
+    background: transparent;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  html[data-ui-mode="standard"] .board-toolbar .bsf-pill .images-toggle { flex: none; }
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar :is(.narrow-search, .board-search-field, .search-pills) { position: static; inset: auto; transform: none; translate: none; }
   html[data-ui-mode="standard"] .board-toolbar .bsf-pill:not(:focus-within) :is(input, .images-toggle) { opacity: 0; }
   html[data-ui-mode="standard"] .board-toolbar .bsf-pill:not(:focus-within) input { cursor: pointer; }
   html[data-ui-mode="standard"] .board-toolbar .bsf-pill:focus-within,
