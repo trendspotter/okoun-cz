@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.2.0
-// @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
+// @version      0.4.0
+// @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
 // @grant        none
@@ -37,6 +37,10 @@
               odpověď a text do ní vloží; odesíláš ty sám.
   - paleta:   Ctrl+K (nebo G) – rychlý skok do klubu, na stránku nebo příkaz.
   - zen:      Z – ztlumí vše kromě vlákna, se kterým pracuješ.
+  - cas:      ⏳ v pruhu klubu (nebo T) – stroj času: posuvník do historie
+              klubu, rychlé skoky, datum; ↩ zpět, kde jsi byl, ⏭ do přítomnosti.
+  - panel:    ‹ a ⧉ na horní hraně levého panelu (nebo B) – panel sbalit
+              k okraji, nebo uvolnit jako plovoucí (přesun, výška).
   - poradi:   „⇅ Uspořádat“ v Oblíbených – dlaždice klubů si poskládáš
               přetažením (nebo Alt+šipkami), pořadí se pamatuje.
   - klavesy:  J/K další/předchozí, Enter otevřít, N napsat, / hledat,
@@ -55,6 +59,8 @@
     autoVideo: true,        // rozehrané video se při odrolování samo zmenší do rohu
     koncepty: true,
     paleta: true,
+    cas: true,              // stroj času: posuvník do historie klubu, návrat zpět
+    panel: true,            // levý panel: připnutý / sbalený / plovoucí
     poradi: true,           // vlastní rozložení dlaždic v Oblíbených
     zen: true,
     klavesy: true,
@@ -62,7 +68,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.2';
+  var VERZE = '0.4';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -820,6 +826,17 @@
         $$('.hbx-okno').forEach(function (s) { vratVlakno(klicVlakna(s.getAttribute('data-hbx-id'))); });
       } });
     }
+    if (NASTAVENI.panel && mqPanel.matches) {
+      seznam.push({ ikona: '‹', text: 'Levý panel: sbalit / rozbalit', popis: 'příkaz · B', vaha: 3, akce: prepniSbaleni });
+      seznam.push({ ikona: '⧉', text: 'Levý panel: plovoucí / připnutý', popis: 'příkaz', vaha: 3, akce: prepniPlovouci });
+    }
+    if (NASTAVENI.cas && jeKlub()) {
+      seznam.push({ ikona: '⏳', text: 'Stroj času', popis: 'příkaz · T', vaha: 6, akce: otevriCas });
+      [['Před týdnem', 7], ['Před měsícem', 30], ['Před rokem', 365], ['Před 5 lety', 1826]].forEach(function (x) {
+        seznam.push({ ikona: '⏳', text: 'Klub ' + x[0].toLowerCase(), popis: 'skok v čase', vaha: 3, akce: function () { skokPredDny(x[1]); } });
+      });
+      if (vMinulosti()) seznam.push({ ikona: '⏭', text: 'Zpět do přítomnosti', popis: 'příkaz · Shift+T', vaha: 8, akce: function () { skokNa(''); } });
+    }
     if (NASTAVENI.poradi && seznamOblibenych()) seznam.push({ ikona: '⇅', text: 'Uspořádat oblíbené kluby', popis: 'příkaz', vaha: 6, akce: function () { prepniUsporadani(true); } });
     seznam.push({ ikona: '?', text: 'Klávesové zkratky', popis: 'příkaz · ?', vaha: 2, akce: function () { napoveda(true); } });
     return seznam;
@@ -1018,6 +1035,319 @@
     });
   }
 
+
+  /* ======================================================================
+     MODUL: STROJ ČASU – rychlé cestování v historii klubu
+     Okoun umí otevřít klub od libovolného okamžiku: adresa ?f=RRRRMMDD-HHMMSS
+     (český čas) ukáže příspěvky starší než ten okamžik. Skript nad tím
+     staví ovladač:
+     - posuvník s logaritmickou osou (teď · den · týden · měsíc · rok ·
+       5 let · 20 let) – blízká minulost jemně, dávná hrubě
+     - rychlé skoky a výběr data
+     - „↩ Zpět“ vrátí tam, kde jsi byl před skokem (i na stejné místo
+       na stránce), „⏭ Teď“ do přítomnosti
+     - když nejsi v přítomnosti, nahoře visí pruh „jsi v minulosti“
+       a okraje obrazovky dostanou jemnou patinu podle stáří
+     ====================================================================== */
+  var DEN = 86400000;
+  var MAX_DNI = 25 * 365;                  // osa sahá 25 let do minulosti
+  function jeKlub() { return /^\/boards\/[^/]+\/?$/.test(location.pathname); }
+  function razitko(datum) {               // Date → RRRRMMDD-HHMMSS v českém čase
+    var c = {};
+    new Intl.DateTimeFormat('cs-CZ', { timeZone: 'Europe/Prague', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+      .formatToParts(datum).forEach(function (x) { c[x.type] = x.value; });
+    return c.year + c.month + c.day + '-' + c.hour + c.minute + c.second;
+  }
+  function zRazitka(r) {                  // přibližně, na popisky stačí
+    var m = /^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)/.exec(r || '');
+    return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : null;
+  }
+  function datumText(d) { return d.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' }); }
+  function stariText(dni) {
+    if (dni < 1) return 'dnes';
+    if (dni < 2) return 'včera';
+    if (dni < 14) return 'před ' + Math.round(dni) + ' dny';
+    if (dni < 60) return 'před ' + Math.round(dni / 7) + ' týdny';
+    if (dni < 730) return 'před ' + Math.round(dni / 30.4) + ' měsíci';
+    return 'před ' + Math.round(dni / 365) + ' lety';
+  }
+  function poziceZDni(dni) { return Math.log(1 + Math.max(0, dni)) / Math.log(1 + MAX_DNI); }   // 0–1
+  function dniZPozice(t) { return Math.exp(t * Math.log(1 + MAX_DNI)) - 1; }
+  function casyStranky() {
+    return $$('article.post .post-header time[datetime], article.post time[datetime]')
+      .map(function (t) { return new Date(t.getAttribute('datetime')); })
+      .filter(function (d) { return !isNaN(d); });
+  }
+  function rozsahStranky() {
+    var c = casyStranky();
+    if (!c.length) return null;
+    var min = c[0], max = c[0];
+    c.forEach(function (d) { if (d < min) min = d; if (d > max) max = d; });
+    return { od: min, do: max };
+  }
+  function vMinulosti() { return /[?&]f=/.test(location.search); }
+
+  function skokNa(dotaz) {                 // dotaz: '' = teď, '0' = začátek, jinak razítko
+    var zpet = nacti('hbx2-cas-zpet', []);
+    zpet.push({ href: location.pathname + location.search, y: Math.round(window.scrollY) });
+    uloz('hbx2-cas-zpet', zpet.slice(-20));
+    zavriCas();
+    jdiNa(location.pathname + (dotaz === '' ? '' : '?f=' + dotaz));
+    window.scrollTo(0, 0);
+  }
+  function skokPredDny(dni) { skokNa(dni <= 0.01 ? '' : razitko(new Date(Date.now() - dni * DEN))); }
+  function navrat() {
+    var zpet = nacti('hbx2-cas-zpet', []);
+    var kam = zpet.pop();
+    uloz('hbx2-cas-zpet', zpet);
+    zavriCas();
+    if (!kam) { skokNa(''); return; }
+    sessionStorage.setItem('hbx2-cas-scroll', JSON.stringify(kam));
+    jdiNa(kam.href);
+  }
+  function obnovScroll() {
+    var s = sessionStorage.getItem('hbx2-cas-scroll');
+    if (!s) return;
+    var kam = JSON.parse(s);
+    if (kam.href !== location.pathname + location.search || !casyStranky().length) return;
+    sessionStorage.removeItem('hbx2-cas-scroll');
+    window.scrollTo(0, kam.y);
+  }
+
+  var casPanel = null;
+  function zavriCas() {
+    if (casPanel) { casPanel.remove(); casPanel = null; }
+    var b = $('.hbx-cas-btn'); if (b) b.setAttribute('aria-expanded', 'false');
+  }
+  function otevriCas() {
+    if (!jeKlub()) { oznam('Stroj času funguje na stránce klubu.'); return; }
+    if (casPanel) { zavriCas(); return; }
+    var b = $('.hbx-cas-btn'); if (b) b.setAttribute('aria-expanded', 'true');
+    casPanel = el('section', 'hbx-cas');
+    casPanel.setAttribute('role', 'dialog');
+    casPanel.setAttribute('aria-label', 'Stroj času');
+
+    var hlava = el('div', 'hbx-cas__hlava');
+    hlava.appendChild(el('strong', 'hbx-cas__nadpis', '⏳ Stroj času'));
+    var r = rozsahStranky();
+    var kde = el('span', 'hbx-cas__kde', r ? 'Tahle stránka: ' + datumText(r.od) + (datumText(r.od) !== datumText(r.do) ? ' – ' + datumText(r.do) : '') + ' · ' + stariText((Date.now() - r.do) / DEN) : '');
+    hlava.appendChild(kde);
+    hlava.appendChild(tlacitko('hbx-okno__btn', '×', 'Zavřít (Esc)', zavriCas));
+    casPanel.appendChild(hlava);
+
+    // posuvník s osou
+    var osa = el('div', 'hbx-cas__osa');
+    var popis = el('output', 'hbx-cas__popis', 'teď');
+    var range = el('input', 'hbx-cas__posuvnik');
+    range.type = 'range'; range.min = '0'; range.max = '1000'; range.step = '1';
+    range.setAttribute('aria-label', 'Jak daleko do minulosti');
+    var vychozi = r ? poziceZDni((Date.now() - r.do) / DEN) : 0;
+    range.value = String(Math.round(vychozi * 1000));
+    osa.style.setProperty('--hbx-tady', vychozi);
+    function popisuj() {
+      var dni = dniZPozice(range.value / 1000);
+      popis.textContent = dni < 0.02 ? 'teď' : stariText(dni) + ' · ' + datumText(new Date(Date.now() - dni * DEN));
+      osa.style.setProperty('--hbx-p', range.value / 1000);
+    }
+    range.addEventListener('input', popisuj);
+    range.addEventListener('change', function () { skokPredDny(dniZPozice(range.value / 1000)); });
+    range.addEventListener('keydown', function (e) { if (e.key === 'Enter') skokPredDny(dniZPozice(range.value / 1000)); });
+    osa.appendChild(popis);
+    osa.appendChild(range);
+    var ryska = el('div', 'hbx-cas__rysky');
+    [['teď', 0], ['den', 1], ['týden', 7], ['měsíc', 30], ['rok', 365], ['5 let', 1826], ['20 let', 7300]].forEach(function (x) {
+      var t = el('button', 'hbx-cas__ryska', x[0]);
+      t.type = 'button';
+      t.style.setProperty('--hbx-x', poziceZDni(x[1]));
+      t.title = x[1] ? 'Skočit ' + stariText(x[1]) : 'Do přítomnosti';
+      t.addEventListener('click', function () { skokPredDny(x[1]); });
+      ryska.appendChild(t);
+    });
+    osa.appendChild(ryska);
+    casPanel.appendChild(osa);
+    popisuj();
+
+    // rychlé skoky
+    var skoky = el('div', 'hbx-cas__skoky');
+    var zpet = nacti('hbx2-cas-zpet', []);
+    if (zpet.length) skoky.appendChild(tlacitko('hbx-cas__skok hbx-cas__skok--hlavni', '↩ Zpět, kde jsem byl', 'Vrátit se na místo před posledním skokem (Backspace)', navrat));
+    if (vMinulosti()) skoky.appendChild(tlacitko('hbx-cas__skok hbx-cas__skok--hlavni', '⏭ Teď', 'Do přítomnosti (Shift+T)', function () { skokNa(''); }));
+    var nejstarsi = $('.pager a[aria-label="Nejstarší příspěvky"]');
+    skoky.appendChild(tlacitko('hbx-cas__skok', '⏮ Úplný začátek', 'Nejstarší příspěvky klubu', function () {
+      var h = nejstarsi && nejstarsi.getAttribute('href');
+      var m = h && /[?&]f=([^&#]+)/.exec(h);
+      skokNa(m ? m[1] : '0');
+    }));
+    var den = el('input', 'hbx-cas__datum');
+    den.type = 'date';
+    den.max = new Date().toISOString().slice(0, 10);
+    den.setAttribute('aria-label', 'Skočit na datum');
+    den.title = 'Skočit na konkrétní den';
+    den.addEventListener('change', function () {
+      if (!den.value) return;
+      var d = new Date(den.value + 'T23:59:59');
+      skokNa(razitko(d));
+    });
+    skoky.appendChild(den);
+    casPanel.appendChild(skoky);
+    casPanel.appendChild(el('p', 'hbx-cas__tip', 'Tip: T otevře stroj času, [ a ] listují starší / novější, Shift+T vrátí do přítomnosti, Backspace zpět na místo před skokem.'));
+
+    document.body.appendChild(casPanel);
+    range.focus();
+  }
+
+  function modulCas() {
+    var klub = jeKlub();
+    html.classList.toggle('hbx-klub', klub);
+    // tlačítko ⏳ do pruhu ovládání klubu
+    var lista = $('.chrome-desktop .board-toolbar') || $('.board-toolbar');
+    if (klub && lista && !$('.hbx-cas-btn', lista)) {
+      var b = tlacitko('hbx-cas-btn', '⏳', 'Stroj času (T)', otevriCas);
+      b.setAttribute('aria-expanded', 'false');
+      lista.appendChild(b);
+    }
+    // jsme v minulosti? → pruh nahoře a patina
+    var pruh = $('.hbx-cas-pruh');
+    var r = klub && vMinulosti() ? rozsahStranky() : null;
+    if (!r) {
+      if (pruh) pruh.remove();
+      html.removeAttribute('data-hbx-minulost');
+      html.style.removeProperty('--hbx-stari');
+    } else {
+      var dni = (Date.now() - r.do) / DEN;
+      html.setAttribute('data-hbx-minulost', '');
+      html.style.setProperty('--hbx-stari', poziceZDni(dni).toFixed(3));
+      var text = '⏳ ' + datumText(r.do) + ' · ' + stariText(dni);
+      if (!pruh) {
+        pruh = el('div', 'hbx-cas-pruh');
+        pruh.setAttribute('role', 'status');
+        var t = el('button', 'hbx-cas-pruh__text', text);
+        t.type = 'button';
+        t.title = 'Otevřít stroj času (T)';
+        t.addEventListener('click', otevriCas);
+        pruh.appendChild(t);
+        if (nacti('hbx2-cas-zpet', []).length) pruh.appendChild(tlacitko('hbx-cas-pruh__btn', '↩ zpět', 'Zpět, kde jsem byl (Backspace)', navrat));
+        pruh.appendChild(tlacitko('hbx-cas-pruh__btn', '⏭ teď', 'Do přítomnosti (Shift+T)', function () { skokNa(''); }));
+        document.body.appendChild(pruh);
+      } else if ($('.hbx-cas-pruh__text', pruh).textContent !== text) {
+        $('.hbx-cas-pruh__text', pruh).textContent = text;
+      }
+    }
+    if (casPanel && !klub) zavriCas();
+    obnovScroll();
+  }
+  function listuj(smer) {                  // smer 1 = starší, -1 = novější
+    var a = $('.pager a[aria-label^="' + (smer > 0 ? 'Starší' : 'Novější') + ' příspěvky"]');
+    if (!a) { oznam(smer > 0 ? 'Starší stránka není.' : 'Novější stránka není – jsi v přítomnosti.'); return; }
+    a.click();
+  }
+
+
+  /* ======================================================================
+     MODUL: LEVÝ PANEL – připnutý, sbalený, nebo plovoucí
+     (jen počítač od 1200 px s myší, kde je panel svislý)
+     - 📌 připnutý: jako dosud, pevně u levého okraje
+     - ‹ sbalený: panel zajede za okraj, zůstane tenký jazýček. Najetím
+       na jazýček panel vyjede přes obsah, kliknutím se zase připne.
+     - ⧉ plovoucí: celý sloupec (panel, pruh klubu, stránkování) jde chytit
+       za úchyt nahoře a přesunout; úchytem dole se mění výška.
+     Ovládání je na horní hraně panelu, vždy na stejném místě vůči panelu.
+     ====================================================================== */
+  var mqPanel = window.matchMedia('(min-width: 1200px) and (hover: hover) and (pointer: fine)');
+  function stavPanelu() { return nacti('hbx2-panel', { rezim: 'pripnuty', x: 40, y: 40, h: 720 }); }
+  function pouzijPanel() {
+    var st = stavPanelu();
+    if (!mqPanel.matches) { html.removeAttribute('data-hbx-panel-rezim'); return st; }
+    html.setAttribute('data-hbx-panel-rezim', st.rezim);
+    var h = Math.max(520, Math.min(st.h, window.innerHeight - 28));
+    var x = Math.max(4, Math.min(st.x, window.innerWidth - 160));
+    var y = Math.max(14, Math.min(st.y, window.innerHeight - h - 8));
+    html.style.setProperty('--hbx-px', x + 'px');
+    html.style.setProperty('--hbx-py', y + 'px');
+    html.style.setProperty('--hbx-ph', h + 'px');
+    var b = $('.hbx-panel-ovl__rezim');
+    if (b) {
+      b.textContent = st.rezim === 'plovouci' ? '📌' : '⧉';
+      b.title = st.rezim === 'plovouci' ? 'Připnout panel k okraji' : 'Uvolnit panel (plovoucí, jde přesouvat)';
+      b.setAttribute('aria-label', b.title);
+    }
+    var c = $('.hbx-panel-ovl__sbal');
+    if (c) {
+      c.textContent = st.rezim === 'sbaleny' ? '›' : '‹';
+      c.title = st.rezim === 'sbaleny' ? 'Rozbalit panel (B)' : 'Sbalit panel k okraji (B)';
+      c.setAttribute('aria-label', c.title);
+    }
+    return st;
+  }
+  function nastavPanel(zmena) {
+    var st = stavPanelu();
+    for (var k in zmena) st[k] = zmena[k];
+    uloz('hbx2-panel', st);
+    html.classList.remove('hbx-panel-nahled');
+    pouzijPanel();
+  }
+  function prepniSbaleni() { nastavPanel({ rezim: stavPanelu().rezim === 'sbaleny' ? 'pripnuty' : 'sbaleny' }); }
+  function prepniPlovouci() {
+    var st = stavPanelu();
+    nastavPanel({ rezim: st.rezim === 'plovouci' ? 'pripnuty' : 'plovouci', x: st.rezim === 'plovouci' ? st.x : 40, y: st.rezim === 'plovouci' ? st.y : 40 });
+  }
+
+  function modulPanel() {
+    pouzijPanel();
+    if ($('.hbx-panel-ovl') || !$('.🐟-header')) return;
+    var ovl = el('div', 'hbx-panel-ovl');
+    ovl.setAttribute('role', 'toolbar');
+    ovl.setAttribute('aria-label', 'Levý panel');
+    ovl.appendChild(tlacitko('hbx-panel-ovl__sbal', '‹', 'Sbalit panel k okraji (B)', prepniSbaleni));
+    ovl.appendChild(tlacitko('hbx-panel-ovl__rezim', '⧉', 'Uvolnit panel', prepniPlovouci));
+    document.body.appendChild(ovl);
+
+    var vyska = el('div', 'hbx-panel-vyska');
+    vyska.setAttribute('aria-hidden', 'true');
+    vyska.title = 'Táhni pro změnu výšky panelu';
+    document.body.appendChild(vyska);
+
+    var jazyk = tlacitko('hbx-panel-jazyk', '', 'Rozbalit panel (B)', prepniSbaleni);
+    jazyk.addEventListener('pointerenter', function () {
+      if (stavPanelu().rezim === 'sbaleny') html.classList.add('hbx-panel-nahled');
+    });
+    document.body.appendChild(jazyk);
+    // náhled sbaleného panelu zmizí, když myš odjede doprava od panelu
+    var cas = null;
+    document.addEventListener('pointermove', function (e) {
+      if (!html.classList.contains('hbx-panel-nahled')) return;
+      clearTimeout(cas);
+      if (e.clientX > 170) cas = setTimeout(function () { html.classList.remove('hbx-panel-nahled'); }, 350);
+    });
+
+    // přesun plovoucího panelu za úchyt nahoře
+    ovl.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 || e.target.closest('button') || stavPanelu().rezim !== 'plovouci') return;
+      e.preventDefault();
+      var st = stavPanelu(), sx = e.clientX - st.x, sy = e.clientY - st.y;
+      html.classList.add('hbx-tahani');
+      try { ovl.setPointerCapture(e.pointerId); } catch (err) { /* nic */ }
+      function pohyb(ev) { st.x = Math.round(ev.clientX - sx); st.y = Math.round(ev.clientY - sy); uloz('hbx2-panel', st); pouzijPanel(); }
+      function konec() { ovl.removeEventListener('pointermove', pohyb); ovl.removeEventListener('pointerup', konec); html.classList.remove('hbx-tahani'); }
+      ovl.addEventListener('pointermove', pohyb);
+      ovl.addEventListener('pointerup', konec);
+    });
+    // výška plovoucího panelu za úchyt dole
+    vyska.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      var st = stavPanelu(), sy = e.clientY, sh = Math.min(st.h, window.innerHeight - 28);
+      html.classList.add('hbx-tahani');
+      try { vyska.setPointerCapture(e.pointerId); } catch (err) { /* nic */ }
+      function pohyb(ev) { st.h = Math.round(sh + ev.clientY - sy); uloz('hbx2-panel', st); pouzijPanel(); }
+      function konec() { vyska.removeEventListener('pointermove', pohyb); vyska.removeEventListener('pointerup', konec); html.classList.remove('hbx-tahani'); }
+      vyska.addEventListener('pointermove', pohyb);
+      vyska.addEventListener('pointerup', konec);
+    });
+    if (mqPanel.addEventListener) mqPanel.addEventListener('change', pouzijPanel);
+  }
+
   /* ======================================================================
      REŽIM ZEN, SBALENÍ VŠEHO
      ====================================================================== */
@@ -1097,7 +1427,8 @@
     ['Ctrl+K', 'paleta: kluby, stránky, příkazy'], ['J / K', 'další / předchozí'], ['Enter', 'otevřít'],
     ['N', 'napsat příspěvek'], ['/', 'hledat'], ['P', 'vlákno do okna / zpět'],
     ['V', 'video do okénka'], ['R', 'odpověď v okně'], ['M', 'sbalit všechna okna'],
-    ['Z', 'režim zen'], ['?', 'tato nápověda'], ['Esc', 'zavřít']
+    ['Z', 'režim zen'], ['T', 'stroj času'], ['B', 'sbalit / rozbalit levý panel'], ['[ / ]', 'starší / novější stránka'],
+    ['Shift+T', 'zpět do přítomnosti'], ['Backspace', 'zpět, kde jsem byl'], ['?', 'tato nápověda'], ['Esc', 'zavřít']
   ];
   function modulKlavesy() {
     if (modulKlavesy.hotovo) return;
@@ -1110,6 +1441,7 @@
       if (e.key === 'Escape') {
         if (paleta) { zavriPaletu(); return; }
         if (html.classList.contains('hbx-usporadat')) { prepniUsporadani(false); return; }
+        if (casPanel) { zavriCas(); return; }
         napoveda(false); $$('.hbx-focus').forEach(function (x) { x.classList.remove('hbx-focus'); }); return;
       }
       if (piseSe(e)) return;
@@ -1130,6 +1462,12 @@
       else if (k === 'r' && NASTAVENI.koncepty) { var post = aktualni('post'); if (post) novyKoncept(post); }
       else if (k === 'm' && NASTAVENI.okna) sbalVse();
       else if (k === 'z' && NASTAVENI.zen) prepniZen();
+      else if (k === 'b' && NASTAVENI.panel && mqPanel.matches) prepniSbaleni();
+      else if (k === 't' && NASTAVENI.cas && e.shiftKey) { if (jeKlub()) skokNa(''); }
+      else if (k === 't' && NASTAVENI.cas) otevriCas();
+      else if (k === '[' && NASTAVENI.cas && jeKlub()) listuj(1);
+      else if (k === ']' && NASTAVENI.cas && jeKlub()) listuj(-1);
+      else if (e.key === 'Backspace' && NASTAVENI.cas && jeKlub() && nacti('hbx2-cas-zpet', []).length) navrat();
       else if (e.key === 'Enter') {
         var f = $('.hbx-focus');
         var odkaz = f && (f.matches('a') ? f : $('a.row, a.thread-link', f));
@@ -1163,6 +1501,8 @@
       if (NASTAVENI.koncepty) modulKoncepty();
       if (NASTAVENI.paleta) zapamatujKluby();
       if (NASTAVENI.poradi) modulPoradi();
+      if (NASTAVENI.cas) modulCas();
+      if (NASTAVENI.panel) modulPanel();
       if (NASTAVENI.klavesy) modulKlavesy();
       vykresliDok();
     } catch (err) { console.warn('[okoun-kapybara+]', err); }
@@ -1176,7 +1516,7 @@
     // naše vlastní prvky stránku „nemění“ – nereagovat na ně
     var cizi = zmeny.some(function (z) {
       var t = z.target;
-      return !(t.closest && t.closest('.hbx-dok, .hbx-koncept, .hbx-paleta, .hbx-toast, .hbx-okno__lista'));
+      return !(t.closest && t.closest('.hbx-dok, .hbx-koncept, .hbx-paleta, .hbx-panel-ovl, .hbx-toast, .hbx-okno__lista, .hbx-cas, .hbx-cas-pruh'));
     });
     if (!cizi || cekani) return;
     cekani = setTimeout(function () { cekani = null; spustModuly(); }, 250);
@@ -1185,7 +1525,7 @@
   var cekaniOkno = null;
   window.addEventListener('resize', function () {
     clearTimeout(cekaniOkno);
-    cekaniOkno = setTimeout(function () { $$('.hbx-plovouci').forEach(omez); spustModuly(); }, 200);
+    cekaniOkno = setTimeout(function () { $$('.hbx-plovouci').forEach(omez); if (NASTAVENI.panel) pouzijPanel(); spustModuly(); }, 200);
   });
   spustModuly();
 })();

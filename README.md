@@ -2,7 +2,7 @@
 
 Uživatelský styl pro novou verzi Okouna (kapybara.okoun.cz). Styl mění jen vzhled, nic neukládá a nic nikam neposílá. Volitelný skript přidává plovoucí okna a další funkce.
 
-**Verze 1.1** · soubory:
+**Verze 1.2** · soubory:
 - `okoun-kapybara.css` – samotný styl (jediné, co je potřeba)
 - `okoun-kapybara-plus.user.js` – volitelný doplněk se skriptem: plovoucí okna, plovoucí video, rozepsané odpovědi, paleta příkazů (viz níže)
 - `nahled/` – náhledy jednotlivých stránek
@@ -143,7 +143,7 @@ Téma se přepíná přímo v Okounu (ikona palety „Vzhled a ovládání“):
 
 Barvy se dají doladit na začátku souboru v části 1 (proměnné `--hb-*`).
 
-## Doplněk se skriptem (volitelný) – verze 0.2
+## Doplněk se skriptem (volitelný) – verze 0.4
 Styl umí jen měnit vzhled. Skript `okoun-kapybara-plus.user.js` přidává to, co CSS neumí: věci, které se dají chytit a posunout, a věci, které si je potřeba pamatovat. Bez stylu skript funguje, ale jeho prvky nebudou mít vzhled. Styl bez skriptu funguje beze změny.
 
 ### Co umí
@@ -157,8 +157,11 @@ Styl umí jen měnit vzhled. Skript `okoun-kapybara-plus.user.js` přidává to,
 | **Lišta** | Sbalená okna, koncepty a připnutá vlákna z jiných stránek. Na počítači svislý sloupec vlevo dole (pod pruhem ovládání klubu), jméno se ukáže po najetí. Na menší obrazovce řada dole. |
 | **Paleta příkazů** | **Ctrl+K** (nebo **G**): napiš kousek názvu klubu (bez diakritiky, stačí i „vdpan“) a Enter. Najde kluby, které jsi kdy viděl, stránky z menu, připnutá vlákna, koncepty a příkazy. Často navštěvované kluby jsou výš. |
 | **Vlastní rozložení Oblíbených** | V Oblíbených (Podle aktivity) tlačítko **⇅ Uspořádat** → dlaždice přetahuješ myší (nebo Alt+šipky) → **Hotovo**. ↺ vrátí pořadí podle aktivity. Nově přidané oblíbené kluby se zařadí za tvoje rozložení. |
+| **Stroj času** | Na stránce klubu ⏳ v pruhu ovládání (nebo **T**). Posuvník s osou *teď · den · týden · měsíc · rok · 5 let · 20 let* – blízká minulost jde jemně, dávná zhruba. Táhneš a vidíš datum, pustíš a jsi tam. Dál rychlé skoky (úplný začátek, konkrétní datum), **↩ Zpět, kde jsem byl** (vrátí i na stejné místo na stránce) a **⏭ Teď**. **[** a **]** listují starší / novější stránkou. |
+| **Jsi v minulosti** | Když neprohlížíš nejnovější příspěvky, visí nahoře uprostřed jantarová pilulka s datem a tlačítky *zpět* a *teď*. Okraje obrazovky dostanou jemnou teplou patinu – čím hlouběji v historii, tím o kousek výraznější. |
+| **Levý panel** | Na horní hraně panelu je malé ovládání: **‹** panel sbalí k okraji (zůstane tenký jazýček; najetím panel vyjede přes obsah, kliknutím se vrátí) a **⧉** ho uvolní jako plovoucí – celý sloupec (panel, pruh klubu, stránkování) chytíš za úchyt ⋮ ⋮ a přesuneš, spodním úchytem měníš výšku. **📌** ho zase připne k okraji. Klávesa **B** sbalí / rozbalí. Rozepsaný příspěvek zůstane vidět i při sbaleném panelu. |
 | **Režim zen** | **Z**: vše kromě vlákna pod myší ustoupí, pruhy a hlavička se ztlumí, dokud na ně nenajedeš. |
-| **Klávesy** | **J/K** další/předchozí, **Enter** otevřít, **N** napsat, **/** hledat, **P** okno, **V** video, **R** odpověď v okně, **M** sbalit všechna okna, **Z** zen, **?** nápověda, **Esc** zavřít. |
+| **Klávesy** | **J/K** další/předchozí, **Enter** otevřít, **N** napsat, **/** hledat, **P** okno, **V** video, **R** odpověď v okně, **M** sbalit všechna okna, **Z** zen, **T** stroj času, **[ / ]** starší / novější stránka, **Shift+T** do přítomnosti, **Backspace** zpět kam jsem skočil, **B** levý panel, **?** nápověda, **Esc** zavřít. |
 
 Plovoucí okna jsou jen na okně prohlížeče širokém aspoň 900 px. Na telefonu se koncept otevře jako list ze spodu obrazovky a ostatní funguje jako bez skriptu.
 
@@ -168,7 +171,7 @@ Plovoucí okna jsou jen na okně prohlížeče širokém aspoň 900 px. Na telef
    - **Firefox:** [Violentmonkey](https://violentmonkey.github.io/) nebo Tampermonkey z addons.mozilla.org.
 2. Otevři v prohlížeči soubor skriptu přímo z GitHubu: <https://raw.githubusercontent.com/trendspotter/okoun-cz/main/okoun-kapybara-plus.user.js>. Správce skriptů sám nabídne instalaci → **Instalovat**.
    (Jinak: správce → *Nový skript* → smazat předvyplněný text → vložit celý obsah souboru → uložit.)
-3. Načti Okoun znovu (F5). Na `<html>` se objeví `data-hbx="0.2"` a u vláken 📌.
+3. Načti Okoun znovu (F5). Na `<html>` se objeví `data-hbx="0.4"` a u vláken 📌.
 4. Styl `okoun-kapybara.css` měj dál ve Stylusu jako dosud.
 
 Aktualizace: když skript nainstaluješ z odkazu na GitHub, správce sám hlídá nové verze.
@@ -177,7 +180,7 @@ Aktualizace: když skript nainstaluješ z odkazu na GitHub, správce sám hlíd�
 Na začátku skriptu je blok `NASTAVENI`. Každou funkci vypneš přepsáním `true` na `false` (např. `autoVideo: false`, když nechceš, aby se video samo zmenšovalo do rohu).
 
 ### Soukromí
-Skript nic neodesílá a na Okounu nic nemění. Polohy oken, koncepty, seznam navštívených klubů a tvoje rozložení Oblíbených ukládá jen do tohoto prohlížeče (localStorage, klíče `hbx2-…`). Smažeš je vymazáním dat webu kapybara.okoun.cz. Text konceptu se do Okouna dostane jen tehdy, když klikneš na *Vložit do Okouna*, a odeslán je až tvým kliknutím na odeslání v Okounu.
+Skript nic neodesílá a na Okounu nic nemění. Polohy oken a panelu, koncepty, seznam navštívených klubů, historie skoků v čase a tvoje rozložení Oblíbených ukládá jen do tohoto prohlížeče (localStorage, klíče `hbx2-…`). Smažeš je vymazáním dat webu kapybara.okoun.cz. Text konceptu se do Okouna dostane jen tehdy, když klikneš na *Vložit do Okouna*, a odeslán je až tvým kliknutím na odeslání v Okounu.
 
 ### Co by šlo dál
 - **Radar:** v liště tečka u klubu, kde od posledního pohledu přibyly příspěvky (skript se může v pozadí ptát Okouna).
@@ -213,6 +216,7 @@ Skrývání a tlumení jednotlivých příspěvků i uživatelů má Okoun vlast
 Styl je rozdělený do 44 číslovaných částí, jejich seznam je na začátku `okoun-kapybara.css`. Části 1–10 jsou základ (barvy, typografie, hlavní prvky), 11–43 jednotlivé stránky a funkce, 36 a 44 vzhled prvků skriptu. Každou funkční část jde smazat samostatně, zbytek bude fungovat dál.
 
 ## Historie
+- **1.2** – skript 0.4: stroj času (posuvník do historie klubu s logaritmickou osou, rychlé skoky, datum, návrat zpět i do přítomnosti, pilulka „jsi v minulosti“ a patina), levý panel připnutý / sbalený / plovoucí.
 - **1.1** – skript 0.2: plovoucí okna vláken se špendlíkem a lištou, okno vpředu/vzadu, plovoucí video (i automaticky při odrolování), rozepsané odpovědi v oknech, paleta příkazů Ctrl+K, vlastní rozložení Oblíbených, režim zen. Styl: výška okna vlákna tažením za roh, okamžité výsledky hledání jako široká mozaika dlaždic, oprava lišty s názvem klubu přetékající přes levý panel, přehledový návod na vlastní barvy a obrázky.
 - **1.0** – drobečková navigace, Témata, téma klubu, Moje příspěvky, Novinky, Nastavení účtu, stránkování jako posuvný sloupec s čísly, čipy odkazů na kluby, počet přítomných v záložce, oprava menu v panelu, kompatibilita s Chrome 109 a Firefox 115, závěrečné sjednocení.
 - **0.2** – svislý panel vlevo, plovoucí hledání, galaxie přítomných, balíčky karet, média v oknech, široké monitory, bento úvodní strana, časový stroj, piktogramy, živé detaily, hutné zobrazení, pruh s ovládáním klubu.
