@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.24
+   verze 1.25
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -7499,6 +7499,8 @@ html[data-ui-mode="standard"][data-hbx] .hbx-prit__zmena i { font-style: normal;
 @keyframes hbx-prit-vlna { 0% { box-shadow: 0 0 0 0 hsl(140 60% 50% / .7); } 100% { box-shadow: 0 0 0 calc(var(--s) * .35) hsl(140 60% 50% / 0); } }
 @keyframes hbx-prit-odchod { 0% { opacity: 1; scale: 1; filter: none; } 100% { opacity: 0; scale: .3; filter: grayscale(1) blur(2px); } }
 @media (prefers-reduced-motion: reduce) { html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar.hbx-prit--prisel, html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar.hbx-prit--prisel::after { animation: none; } }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar.hbx-prit--hleda { animation: hbx-prit-hleda .7s ease-in-out infinite alternate; cursor: progress; }
+@keyframes hbx-prit-hleda { to { opacity: .45; } }
 @keyframes hbx-prit-in {
   from { opacity: 0; transform: scale(.4); }
   to   { opacity: 1; transform: none; }

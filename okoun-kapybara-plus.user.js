@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.30
+// @version      0.31
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -100,7 +100,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.30';
+  var VERZE = '0.31';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -2622,6 +2622,7 @@
           text = (telo.textContent || '').replace(/\s+/g, ' ').trim();
         }
         if (text || media) { o.x = text ? zkrat(text, 200) : ''; o.m = media; }
+        if (t >= o.t) { o.p = a.getAttribute('data-post-id') || (a.id || '').replace(/^p/, ''); o.v = a.getAttribute('data-thread-id') || ''; }
         if (t && NASTAVENI.emoce) emoZapamatuj(jmeno, text ? emoAnalyza(text) : null, t);
       }
       if (t > o.t) o.t = t;
@@ -3741,6 +3742,56 @@
       return { li: li, trig: trig, n: jmeno, a: img ? img.getAttribute('src') : '', cas: cas, min: pritMinuty(cas), kde: kde };
     }).filter(function (o) { return o.n; });
   }
+  /* Klik na tvář = skok na aktuální příspěvek toho člověka v klubu, kde právě je.
+     Odkaz je trvalý odkaz Okouna (/boards/KLUB/t/VLÁKNO?p=ID#article-ID).
+     Když příspěvek ještě není načtený, skript stáhne nejnovější stránku klubu
+     a najde v ní jeho poslední příspěvek. Když tam nepsal, otevře klub na
+     nejnovějších příspěvcích. Kdo není v žádném klubu → jeho poslední známý
+     příspěvek odjinud, jinak karta profilu. */
+  function pritOdkaz(slug, x) {
+    if (!x || !x.p) return '';
+    return '/boards/' + encodeURIComponent(slug) + (x.v ? '/t/' + encodeURIComponent(x.v) + '?p=' + encodeURIComponent(x.p) : '') + '#article-' + encodeURIComponent(x.p);
+  }
+  function pritPosledni(o) {
+    var vse = pritVysCache(), nej = null;
+    if (o.kde.druh === 'klub') {
+      var c = vse[o.kde.slug], x = c && c.lide && c.lide[o.n];
+      return x && x.p ? { slug: o.kde.slug, x: x } : null;
+    }
+    Object.keys(vse).forEach(function (k) {
+      var x = vse[k].lide && vse[k].lide[o.n];
+      if (x && x.p && (!nej || x.t > nej.x.t)) nej = { slug: k, x: x };
+    });
+    return nej;
+  }
+  function pritJdi(url, novy) {
+    if (novy) window.open(url, '_blank', 'noopener'); else location.href = url;
+  }
+  function pritNaPrispevek(o, t, novy) {
+    var zn = pritPosledni(o);
+    if (zn) { pritJdi(pritOdkaz(zn.slug, zn.x), novy); return; }
+    if (o.kde.druh !== 'klub' || !o.kde.slug) { pritKotva(o, t); return; }
+    var slug = o.kde.slug, klub = '/boards/' + encodeURIComponent(slug);
+    t.classList.add('hbx-prit--hleda');
+    oznam('Hledám poslední příspěvek – ' + o.n + ' v klubu ' + o.kde.n + '…');
+    var hotovo = false;
+    var pojistka = setTimeout(function () { if (!hotovo) { hotovo = true; t.classList.remove('hbx-prit--hleda'); pritJdi(klub, novy); } }, 6000);
+    fetch(klub + '?f=' + razitko(new Date(Date.now() + 60000)), { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (txt) {
+        var mapa = {};
+        if (txt) tvareLideZDokumentu(new DOMParser().parseFromString(txt, 'text/html'), mapa);
+        var lehke = {};
+        Object.keys(mapa).forEach(function (n) { lehke[n] = { t: mapa[n].t, x: mapa[n].x || '', m: mapa[n].m || null, p: mapa[n].p || '', v: mapa[n].v || '' }; });
+        if (Object.keys(lehke).length) pritVysUloz(slug, lehke);
+        if (hotovo) return;
+        hotovo = true; clearTimeout(pojistka); t.classList.remove('hbx-prit--hleda');
+        var x = lehke[o.n];
+        if (x && x.p) pritJdi(pritOdkaz(slug, x), novy);
+        else { oznam(o.n + ' v klubu ' + o.kde.n + ' teď jen čte – otevírám nejnovější příspěvky.'); pritJdi(klub, novy); }
+      })
+      .catch(function () { if (!hotovo) { hotovo = true; clearTimeout(pojistka); t.classList.remove('hbx-prit--hleda'); pritJdi(klub, novy); } });
+  }
   function pritCasText(min) { return min <= 1 ? 'teď' : min < 60 ? min + ' min' : Math.round(min / 60) + ' h'; }
   function pritKotva(o, tvar) {
     // Okounova karta profilu se otevře u kliknuté tváře: neviditelný původní řádek
@@ -3816,7 +3867,7 @@
     t.style.setProperty('--hbx-tvar-h', tvareOdstin(o.n));
     if (o.kde.druh === 'klub') t.style.setProperty('--club-h', o.kde.h || '190');
     t.setAttribute('data-hbx-kde', o.kde.klic);
-    t.title = o.n + ' · ' + (o.cas || '') + ' · ' + (o.kde.druh === 'nikde' ? 'rozhlíží se' : o.kde.n) + ' · klik = profil';
+    t.title = o.n + ' · ' + (o.cas || '') + ' · ' + (o.kde.druh === 'nikde' ? 'rozhlíží se' : o.kde.n) + ' · klik = jeho poslední příspěvek · Shift+klik = profil';
     t.setAttribute('aria-label', o.n + ', ' + (o.cas || '') + ', ' + o.kde.n);
     t.setAttribute('data-hbx-pismeno', (o.n.replace(/[^0-9A-Za-zÀ-ž]/g, '').charAt(0) || '?').toUpperCase());
     if (o.min <= 1) t.classList.add('hbx-prit__tvar--ted');
@@ -3833,7 +3884,12 @@
       if (px >= 150) pop.appendChild(el('span', null, (o.kde.druh === 'nikde' ? 'rozhlíží se' : o.kde.n) + ' · ' + pritCasText(o.min)));
       t.appendChild(pop);
     }
-    t.addEventListener('click', function (e) { e.preventDefault(); pritKotva(o, t); });
+    t.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (e.shiftKey) { pritKotva(o, t); return; }
+      pritNaPrispevek(o, t, e.ctrlKey || e.metaKey);
+    });
+    t.addEventListener('auxclick', function (e) { if (e.button === 1) { e.preventDefault(); pritNaPrispevek(o, t, true); } });
     t.setAttribute('data-hbx-n', o.n);
     if (poradi < 20) { t.setAttribute('data-hbx-jmeno', o.n); pritRub(t, o, poradi); }
     else if (NASTAVENI.emoce) pritEmoTvar(t, o.n);
@@ -3874,7 +3930,7 @@
     var m = v && v.m && (v.m.typ === 'video' || !v.x) ? v.m : null;   // video vždy, fotka jen když chybí text
     var emV = NASTAVENI.emoce ? (emoZPameti(o.n) || (v && v.x ? emoAnalyza(v.x) : null)) : null;
     emoOznac(t, emV);
-    if (emV) t.title = t.title.replace(/ · klik = profil$/, '') + ' · prožívá: ' + EMO_MAPA[emV.k].n + ' (' + SILA_SLOVY[emV.sila] + ') · klik = profil';
+    if (emV) t.title = t.title.replace(/ · klik = jeho poslední příspěvek · Shift\+klik = profil$/, '') + ' · prožívá: ' + EMO_MAPA[emV.k].n + ' (' + SILA_SLOVY[emV.sila] + ') · klik = jeho poslední příspěvek · Shift+klik = profil';
     if (m) {
       rub.classList.add('hbx-prit__rub--media');
       if (m.nsfw) rub.classList.add('hbx-prit__rub--nsfw');
@@ -3907,7 +3963,7 @@
   function pritEmoTvar(t, n) {
     var v = emoZPameti(n);
     emoOznac(t, v);
-    if (v && t.title.indexOf(' · prožívá: ') < 0) t.title = t.title.replace(/ · klik = profil$/, '') + ' · prožívá: ' + EMO_MAPA[v.k].n + ' (' + SILA_SLOVY[v.sila] + ') · klik = profil';
+    if (v && t.title.indexOf(' · prožívá: ') < 0) t.title = t.title.replace(/ · klik = jeho poslední příspěvek · Shift\+klik = profil$/, '') + ' · prožívá: ' + EMO_MAPA[v.k].n + ' (' + SILA_SLOVY[v.sila] + ') · klik = jeho poslední příspěvek · Shift+klik = profil';
   }
   function pritEmoStav(box) {
     var s = box && $('.hbx-prit__emo-stav', box);
@@ -3958,7 +4014,7 @@
           var mapa = {};
           if (txt) tvareLideZDokumentu(new DOMParser().parseFromString(txt, 'text/html'), mapa);
           var lehke = {};
-          Object.keys(mapa).forEach(function (n) { lehke[n] = { t: mapa[n].t, x: mapa[n].x || '', m: mapa[n].m || null }; });
+          Object.keys(mapa).forEach(function (n) { lehke[n] = { t: mapa[n].t, x: mapa[n].x || '', m: mapa[n].m || null, p: mapa[n].p || '', v: mapa[n].v || '' }; });
           pritVysUloz(slugy[i], lehke);
           pritDoplnRuby(lide);
         })
@@ -4199,7 +4255,7 @@
     var titul = el('div', 'hbx-pritomni__titul');
     titul.appendChild(el('b', null, '👁 Magické oko Okouna'));
     titul.appendChild(el('span', null, 'kdo je právě tady a kde'));
-    titul.title = 'Magické oko Okouna: uprostřed zornice ti dva naposledy aktivní, kolem nich duhovka dalších přítomných – čím dál od středu, tím déle nebyli aktivní. Barva rámečku = klub, záře = emoce. Najetí otočí tvář, klik otevře profil.';
+    titul.title = 'Magické oko Okouna: uprostřed zornice ti dva naposledy aktivní, kolem nich duhovka dalších přítomných – čím dál od středu, tím déle nebyli aktivní. Barva rámečku = klub, záře = emoce. Najetí otočí tvář, klik skočí na jeho aktuální příspěvek v klubu, Shift+klik otevře profil.';
     box.appendChild(titul);
     var souhrn = el('div', 'hbx-pritomni__souhrn');
     function cislo(n, text, klic) {
@@ -4247,7 +4303,7 @@
     var blok = el('div', 'hbx-prit__blok');
     blok.setAttribute('role', 'group');
     blok.setAttribute('aria-label', 'Magické oko Okouna – přítomní uživatelé');
-    blok.title = 'Magické oko Okouna: uprostřed zornice ti dva naposledy aktivní, kolem nich duhovka dalších přítomných – čím dál od středu, tím déle nebyli aktivní. Barva rámečku = klub, záře = emoce. Najetí otočí tvář, klik otevře profil.';
+    blok.title = 'Magické oko Okouna: uprostřed zornice ti dva naposledy aktivní, kolem nich duhovka dalších přítomných – čím dál od středu, tím déle nebyli aktivní. Barva rámečku = klub, záře = emoce. Najetí otočí tvář, klik skočí na jeho aktuální příspěvek v klubu, Shift+klik otevře profil.';
     blok.style.width = roz.w * u + 'px';
     blok.style.height = roz.h * u + 'px';
     var vnitrek = el('div', 'hbx-prit__vnitrek');
