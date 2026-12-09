@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.12
+   verze 1.13
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -7043,6 +7043,193 @@ html[data-ui-mode="standard"] .hbx-sit__stav {
 }
 @media print {
   html[data-ui-mode="standard"] :is(.hbx-sit, .hbx-sit-btn) { display: none !important; }
+}
+
+/* --- 44.17 Přítomní jako fraktálový blok (skript) --------------------------
+   Naposledy aktivní uprostřed s největším čtvercem, kolem patra
+   1 · 2 · 4 · 8 · 16 · 32 … stále menších čtverců (strany 16, 8, 4, 2, 1
+   jednotek) přitažená ke středu. Rámeček = barva klubu, kde člověk je
+   (stejný odstín jako v části 7), jinde na Okounu = šedý, kdo se jen
+   rozhlíží = bez rámečku. Původní seznam Okouna zůstává neviditelně
+   v pozadí kvůli živým změnám a kartám profilu. --------------------------- */
+html[data-ui-mode="standard"][data-hbx].hbx-prit .active-users ul {
+  display: block !important;   /* !important: přebíjí mřížku galaxie z části 7 */
+  height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+html[data-ui-mode="standard"][data-hbx].hbx-prit .active-users li.hbx-prit-kotva {
+  position: fixed;
+  z-index: 1;
+  display: block;
+  margin: 0;
+  padding: 0;
+  visibility: visible;
+  opacity: 0;
+  pointer-events: none;
+}
+html[data-ui-mode="standard"][data-hbx].hbx-prit .active-users li.hbx-prit-kotva .avatar-trigger { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+html[data-ui-mode="standard"][data-hbx] .hbx-pritomni {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 0 32px;
+}
+html[data-ui-mode="standard"][data-hbx] .hbx-pritomni__souhrn {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 6px 18px;
+  font-size: .86rem;
+  color: var(--hb-ink-3);
+}
+html[data-ui-mode="standard"][data-hbx] .hbx-pritomni__cislo b {
+  font-family: var(--hb-font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--hb-ink);
+  font-variant-numeric: tabular-nums;
+}
+html[data-ui-mode="standard"][data-hbx] .hbx-pritomni__top {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: hsl(var(--club-h, 190) 45% 55% / .16);
+  color: var(--hb-ink-2);
+  text-decoration: none;
+}
+html[data-ui-mode="standard"][data-hbx] .hbx-pritomni__top b { color: var(--hb-ink); }
+
+/* Blok */
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__blok { position: relative; flex: none; }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__vnitrek { position: absolute; width: 0; height: 0; }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar {
+  --rm: max(1px, calc(var(--s) * .045));     /* mezera mezi čtverci */
+  --ram: max(1px, calc(var(--s) * .05));     /* šířka rámečku v barvě klubu */
+  position: absolute;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  animation: hbx-prit-in .5s var(--hb-ease) backwards;   /* ne „both“ – jinak by animace držela průhlednost a zvýraznění by nefungovalo */
+  animation-delay: calc(min(var(--j, 0), 160) * 6ms);
+}
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar::before {   /* vlastní čtverec (s mezerou kolem) */
+  content: "";
+  position: absolute;
+  inset: var(--rm);
+  border-radius: max(2px, calc(var(--s) * .14));
+  background: hsl(var(--hbx-tvar-h, 200) 24% 52%);
+}
+html[data-ui-mode="standard"][data-hbx][data-theme="dark"] .hbx-prit__tvar::before { background: hsl(var(--hbx-tvar-h, 200) 20% 32%); }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar img {
+  position: absolute;
+  inset: var(--rm);
+  width: calc(100% - 2 * var(--rm));
+  height: calc(100% - 2 * var(--rm));
+  object-fit: cover;
+  border-radius: max(2px, calc(var(--s) * .14));
+  image-rendering: pixelated;
+}
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar--bez::after {
+  content: attr(data-hbx-pismeno);
+  position: absolute;
+  inset: var(--rm);
+  display: grid;
+  place-items: center;
+  font: 700 calc(var(--s) * .44)/1 var(--hb-font-display);
+  color: rgba(255, 255, 255, .9);
+}
+/* Rámeček: v klubu jeho barva, jinde šedá; kdo se rozhlíží, rámeček nemá */
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar--klub::before,
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar--klub img { box-shadow: 0 0 0 var(--ram) hsl(var(--club-h, 190) 55% 52%); }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar--zona::before,
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar--zona img { box-shadow: 0 0 0 var(--ram) var(--hb-ink-3); }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar--nikde { filter: saturate(.75); }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar:is(:hover, :focus-visible) { z-index: 2; outline: none; }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar:is(:hover, :focus-visible)::before,
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar:is(:hover, :focus-visible) img { box-shadow: 0 0 0 max(2px, var(--ram)) var(--hb-primary), 0 6px 18px -6px rgba(0, 0, 0, .5); }
+/* Uprostřed: naposledy aktivní – prstenec „živě“ a jméno */
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar:first-child { --rm: 6px; }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar:first-child::before,
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar:first-child img { box-shadow: 0 0 0 3px var(--hb-bg), 0 0 0 6px var(--hb-hot), 0 18px 40px -18px rgba(0, 0, 0, .55); }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__popis {
+  position: absolute;
+  inset: auto var(--rm) var(--rm) var(--rm);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 26% 8% 7%;
+  border-radius: 0 0 max(2px, calc(var(--s) * .14)) max(2px, calc(var(--s) * .14));
+  background: linear-gradient(to top, rgba(8, 12, 16, .8), rgba(8, 12, 16, 0));
+  color: #fff;
+  text-align: left;
+  line-height: 1.2;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .5);
+  pointer-events: none;
+}
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__popis b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 700 clamp(.66rem, calc(var(--s) * .085), 1.1rem)/1.15 var(--hb-font-display); }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__popis span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: clamp(.6rem, calc(var(--s) * .055), .8rem); opacity: .85; }
+/* Právě teď: tečka v rohu (jen u větších čtverců) */
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar--ted:is(:first-child, :nth-child(-n+7)):not(.hbx-prit__tvar--bez)::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--rm) - 3px);
+  right: calc(var(--rm) - 3px);
+  width: clamp(7px, calc(var(--s) * .07), 14px);
+  height: clamp(7px, calc(var(--s) * .07), 14px);
+  border-radius: 50%;
+  background: var(--hb-hot);
+  box-shadow: 0 0 0 2px var(--hb-bg);
+  animation: var(--hb-pulse, none);
+}
+/* Najetí na štítek v legendě: jeho lidé vpředu, ostatní ustoupí */
+html[data-ui-mode="standard"][data-hbx] .hbx-prit--vyber .hbx-prit__tvar:not(.hbx-prit-on) { opacity: .16; filter: grayscale(1); }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar { transition: opacity .2s var(--hb-ease), filter .2s var(--hb-ease); }
+
+/* Legenda */
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__legenda {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 8px;
+  max-width: 980px;
+}
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__stitek {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px 4px 8px;
+  border: 1px solid var(--hb-line);
+  border-radius: 999px;
+  background: var(--hb-surface);
+  color: var(--hb-ink-2);
+  font-size: .78rem;
+  text-decoration: none;
+  cursor: default;
+}
+html[data-ui-mode="standard"][data-hbx] a.hbx-prit__stitek { cursor: pointer; }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__stitek:is(:hover, :focus-visible) { border-color: var(--hb-primary); color: var(--hb-ink); }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__stitek i { width: 11px; height: 11px; border-radius: 3px; background: hsl(var(--club-h, 190) 55% 52%); }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__stitek--zona i { background: transparent; border: 2px solid var(--hb-ink-3); }
+html[data-ui-mode="standard"][data-hbx] .hbx-prit__stitek b { color: var(--hb-ink); font-variant-numeric: tabular-nums; }
+
+@keyframes hbx-prit-in {
+  from { opacity: 0; transform: scale(.4); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar { animation: none; }
+}
+@media print {
+  html[data-ui-mode="standard"][data-hbx] .hbx-pritomni { display: none; }
+  html[data-ui-mode="standard"][data-hbx].hbx-prit .active-users ul { height: auto; visibility: visible; }
 }
 
 /* ==========================================================================

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.16
+// @version      0.17
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -62,6 +62,8 @@
   - sit:      🕸 v pruhu klubu (nebo S) – síť příbuzných klubů: odkazy ze
               záhlaví klubů a témata (Diskuze › Cestování › …) jako živý graf.
               Klik na uzel = přechod do klubu, síť se přestaví kolem něj.
+  - pritomni: stránka Přítomní jako jeden kompaktní blok čtverců: naposledy
+              aktivní uprostřed největší, kolem patra 2, 4, 8, 16… menších.
   - nastaveni: předá CSS tvoje nastavení z Okouna (počet příspěvků na
               stránku, zobrazení obrázků, omezení šířky) jako atributy.
 */
@@ -89,12 +91,13 @@
     rozbiteObrazky: true,   // obrázek, který se nenačte, úplně zmizí (žádná ikonka, žádné místo)
     tvare: true,            // titulní strana: ikony naposledy aktivních v hlavní dlaždici
     sit: true,              // 🕸 síť příbuzných klubů (odkazy ze záhlaví + témata), klávesa S
+    pritomni: true,         // Přítomní jako fraktálový blok (naposledy aktivní uprostřed)
     klavesy: true,
     nastaveni: true,
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.16';
+  var VERZE = '0.17';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -3557,6 +3560,210 @@
     if (sitOkno && sitStav) { var s = sitSlug(); if (s && s !== sitStav.stred) sitPrestav(s); }
   }
 
+  /* ======================================================================
+     PŘÍTOMNÍ JAKO FRAKTÁLOVÝ BLOK (stránka /active-users)
+     Naposledy aktivní uprostřed s největším čtvercem, kolem něj patra
+     1 · 2 · 4 · 8 · 16 · 32 … stále menších čtverců rovnoměrně na všechny
+     strany s gravitací ke středu – kompaktní blok bez děr. Rámeček má
+     barvu klubu, kde člověk je (stejný odstín jako bez skriptu).
+     Legenda pod blokem: najetí na klub zvýrazní jeho lidi.
+     Původní seznam Okouna zůstává v pozadí (živé aktualizace, profily):
+     klik na tvář otevře okounskou kartu profilu.
+     ====================================================================== */
+  var PRIT_ZONY = { 'oblíbené kluby': '★', 'soukromé zprávy': '✉', 'příspěvky': '✎', 'moje příspěvky': '✎', 'novinky': '✦', 'témata': '▤', 'hledání': '⌕' };
+  function pritMinuty(t) {
+    var m = /(\d+)\s*(\S+)/.exec(t || '');
+    if (!m) return /teď|právě/i.test(t || '') ? 0 : 999;
+    var n = +m[1], j = m[2];
+    if (/^sek/i.test(j)) return 0;
+    if (/^min/i.test(j)) return n;
+    if (/^hod/i.test(j)) return n * 60;
+    if (/^d/i.test(j)) return n * 1440;
+    return n;
+  }
+  function pritCtiSeznam(ul) {
+    return $$(':scope > li', ul).map(function (li) {
+      var trig = $('.avatar-trigger[aria-label]', li);
+      var jmeno = trig ? (trig.getAttribute('aria-label') || '').replace(/^Profil uživatele\s+/, '') : '';
+      var img = $('.avatar img[src]', li);
+      var akt = $('.activity', li);
+      var spany = akt ? $$(':scope > span', akt) : [];
+      var cas = spany[0] ? spany[0].textContent.trim() : '';
+      var a = akt && $('a[href^="/boards/"]', akt);
+      var kde = null;
+      if (a) {
+        var slug = sitSlugZAdresy(a.getAttribute('href')) || '';
+        kde = { druh: 'klub', klic: 'k:' + slug, slug: slug, n: a.textContent.trim(), h: (getComputedStyle(li).getPropertyValue('--club-h') || '').trim() };
+      } else if (spany[2]) {
+        var z = spany[2].textContent.trim();
+        kde = { druh: 'zona', klic: 'z:' + z.toLowerCase(), n: z };
+      } else kde = { druh: 'nikde', klic: 'nikde', n: 'Jen se rozhlíží' };
+      return { li: li, trig: trig, n: jmeno, a: img ? img.getAttribute('src') : '', cas: cas, min: pritMinuty(cas), kde: kde };
+    }).filter(function (o) { return o.n; });
+  }
+  function pritCasText(min) { return min <= 1 ? 'teď' : min < 60 ? min + ' min' : Math.round(min / 60) + ' h'; }
+  function pritKotva(o, tvar) {
+    // Okounova karta profilu se otevře u kliknuté tváře: neviditelný původní řádek
+    // se na okamžik postaví přesně pod ni a klikne se na jeho tlačítko.
+    $$('.hbx-prit-kotva').forEach(function (x) { x.classList.remove('hbx-prit-kotva'); x.style.removeProperty('--hbx-kx'); });
+    var r = tvar.getBoundingClientRect();
+    o.li.classList.add('hbx-prit-kotva');
+    o.li.style.left = Math.round(r.left) + 'px';
+    o.li.style.top = Math.round(r.top) + 'px';
+    o.li.style.width = Math.round(r.width) + 'px';
+    o.li.style.height = Math.round(r.height) + 'px';
+    if (o.trig) o.trig.click();
+  }
+  /* Rozložení: čtverce o stranách 16, 8, 4, 2, 1 (× jednotka), každé
+     patro má dvakrát víc lidí. Každý další čtverec se položí na volné místo
+     zarovnané na svou velikost co nejblíž středu (gravitace); směr se
+     otáčí po zlatém úhlu, takže blok roste rovnoměrně na všechny strany
+     a čtverce do sebe zapadnou bez děr. */
+  function pritRozloz(pocet) {
+    var obsazeno = {}, mista = [];
+    var x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+    function volno(x, y, s) {
+      for (var i = x; i < x + s; i++) for (var j = y; j < y + s; j++) if (obsazeno[i + ',' + j]) return false;
+      return true;
+    }
+    function obsad(x, y, s) {
+      for (var i = x; i < x + s; i++) for (var j = y; j < y + s; j++) obsazeno[i + ',' + j] = 1;
+      x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + s); y1 = Math.max(y1, y + s);
+      mista.push({ x: x, y: y, s: s });
+    }
+    var zlaty = Math.PI * (3 - Math.sqrt(5));
+    for (var n = 0; n < pocet; n++) {
+      var patro = Math.floor(Math.log2(n + 1));
+      var s = Math.max(1, 16 >> patro);
+      if (n === 0) { obsad(-8, -8, 16); continue; }
+      var smer = n * zlaty, nej = null, nejSkore = Infinity;
+      var krok = Math.max(1, s / 2);          // půlkrok: větší čtverce můžou sedět uprostřed hrany
+      var ax = Math.floor((x0 - s) / krok) * krok, bx = x1, ay = Math.floor((y0 - s) / krok) * krok, by = y1;
+      for (var x = ax; x <= bx; x += krok) {
+        for (var y = ay; y <= by; y += krok) {
+          var cx = x + s / 2, cy = y + s / 2;
+          var d = Math.sqrt(cx * cx + cy * cy);
+          if (d - s > nejSkore) continue;
+          var skore = d - .15 * s * Math.cos(Math.atan2(cy, cx) - smer);
+          if (skore < nejSkore && volno(x, y, s)) { nejSkore = skore; nej = [x, y]; }
+        }
+      }
+      obsad(nej[0], nej[1], s);
+    }
+    return { mista: mista, x0: x0, y0: y0, w: x1 - x0, h: y1 - y0 };
+  }
+  function pritTvar(o, misto, u, poradi) {
+    var t = el('button', 'hbx-prit__tvar hbx-prit__tvar--' + o.kde.druh);
+    t.type = 'button';
+    var px = misto.s * u;
+    t.style.left = misto.x * u + 'px';
+    t.style.top = misto.y * u + 'px';
+    t.style.width = px + 'px';
+    t.style.height = px + 'px';
+    t.style.setProperty('--s', px + 'px');
+    t.style.setProperty('--j', poradi);
+    t.style.setProperty('--hbx-tvar-h', tvareOdstin(o.n));
+    if (o.kde.druh === 'klub') t.style.setProperty('--club-h', o.kde.h || '190');
+    t.setAttribute('data-hbx-kde', o.kde.klic);
+    t.title = o.n + ' · ' + (o.cas || '') + ' · ' + (o.kde.druh === 'nikde' ? 'rozhlíží se' : o.kde.n) + ' · klik = profil';
+    t.setAttribute('aria-label', o.n + ', ' + (o.cas || '') + ', ' + o.kde.n);
+    t.setAttribute('data-hbx-pismeno', (o.n.replace(/[^0-9A-Za-zÀ-ž]/g, '').charAt(0) || '?').toUpperCase());
+    if (o.min <= 1) t.classList.add('hbx-prit__tvar--ted');
+    if (o.a) {
+      var img = document.createElement('img');
+      img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; img.referrerPolicy = 'no-referrer';
+      img.addEventListener('error', function () { img.remove(); t.classList.add('hbx-prit__tvar--bez'); });
+      img.src = o.a;
+      t.appendChild(img);
+    } else t.classList.add('hbx-prit__tvar--bez');
+    if (px >= 90) {
+      var pop = el('span', 'hbx-prit__popis');
+      pop.appendChild(el('b', null, o.n));
+      if (px >= 150) pop.appendChild(el('span', null, (o.kde.druh === 'nikde' ? 'rozhlíží se' : o.kde.n) + ' · ' + pritCasText(o.min)));
+      t.appendChild(pop);
+    }
+    t.addEventListener('click', function (e) { e.preventDefault(); pritKotva(o, t); });
+    return t;
+  }
+  function modulPritomni() {
+    var sekce = $('.active-users');
+    var ul = sekce && $('ul', sekce);
+    var stary = $('.hbx-pritomni');
+    if (!ul) { if (stary) stary.remove(); html.classList.remove('hbx-prit'); return; }
+    var lide = pritCtiSeznam(ul);
+    var podpis = Math.round(sekce.getBoundingClientRect().width / 40) + '#' + lide.map(function (o) { return o.n + '@' + o.cas + '@' + o.kde.klic; }).join('|');
+    if (stary && stary.getAttribute('data-hbx-podpis') === podpis) return;
+    var mapa = {}, shluky = [];
+    lide.forEach(function (o) {
+      var sk = mapa[o.kde.klic];
+      if (!sk) { sk = mapa[o.kde.klic] = { kde: o.kde, lide: [] }; shluky.push(sk); }
+      sk.lide.push(o);                         // Okoun řadí od posledně aktivního → první je nejčerstvější
+    });
+    var vaha = { klub: 0, zona: 1, nikde: 2 };
+    shluky.sort(function (a, b) {
+      return vaha[a.kde.druh] - vaha[b.kde.druh] || b.lide.length - a.lide.length || a.lide[0].min - b.lide[0].min;
+    });
+    var vKlubech = 0, klubu = 0, jinde = 0, nikde = 0;
+    shluky.forEach(function (sk) {
+      if (sk.kde.druh === 'klub') { klubu++; vKlubech += sk.lide.length; }
+      else if (sk.kde.druh === 'zona') jinde += sk.lide.length; else nikde += sk.lide.length;
+    });
+    var box = el('div', 'hbx-pritomni');
+    box.setAttribute('data-hbx-podpis', podpis);
+    var souhrn = el('div', 'hbx-pritomni__souhrn');
+    function cislo(n, text) { var s = el('span', 'hbx-pritomni__cislo'); s.appendChild(el('b', null, String(n))); s.appendChild(document.createTextNode(' ' + text)); souhrn.appendChild(s); }
+    cislo(lide.length, 'přítomných');
+    cislo(vKlubech, 'v ' + klubu + (klubu === 1 ? ' klubu' : ' klubech'));
+    if (jinde) cislo(jinde, 'jinde na Okounu');
+    if (nikde) cislo(nikde, 'se rozhlíží');
+    var top = shluky.filter(function (s) { return s.kde.druh === 'klub'; })[0];
+    if (top && top.lide.length > 1) {
+      var t = el('a', 'hbx-pritomni__top', '');
+      t.href = '/boards/' + top.kde.slug;
+      t.style.setProperty('--club-h', top.kde.h || 190);
+      t.appendChild(document.createTextNode('nejživější: '));
+      t.appendChild(el('b', null, top.kde.n + ' (' + top.lide.length + ')'));
+      souhrn.appendChild(t);
+    }
+    box.appendChild(souhrn);
+    // jeden blok: nejčerstvější uprostřed, další patra kolem
+    var roz = pritRozloz(lide.length);
+    var sirka = (sekce.getBoundingClientRect().width || 900) - 8;
+    var u = Math.max(7, Math.min(28, Math.floor(Math.min(sirka / roz.w, window.innerHeight * .78 / roz.h))));
+    var blok = el('div', 'hbx-prit__blok');
+    blok.style.width = roz.w * u + 'px';
+    blok.style.height = roz.h * u + 'px';
+    var vnitrek = el('div', 'hbx-prit__vnitrek');
+    vnitrek.style.left = (-roz.x0 * u) + 'px';
+    vnitrek.style.top = (-roz.y0 * u) + 'px';
+    lide.forEach(function (o, n) { vnitrek.appendChild(pritTvar(o, roz.mista[n], u, n)); });
+    blok.appendChild(vnitrek);
+    box.appendChild(blok);
+    // legenda: kluby a místa, kde někdo je → najetí zvýrazní jejich lidi v bloku
+    var leg = el('div', 'hbx-prit__legenda');
+    shluky.filter(function (sk) { return sk.kde.druh !== 'nikde'; }).slice(0, 16).forEach(function (sk) {
+      var c = el(sk.kde.druh === 'klub' ? 'a' : 'span', 'hbx-prit__stitek hbx-prit__stitek--' + sk.kde.druh);
+      if (sk.kde.druh === 'klub') { c.href = '/boards/' + sk.kde.slug; c.style.setProperty('--club-h', sk.kde.h || 190); }
+      else c.tabIndex = 0;
+      c.appendChild(el('i'));
+      c.appendChild(document.createTextNode((sk.kde.druh === 'zona' ? (PRIT_ZONY[sk.kde.n.toLowerCase()] || '•') + ' ' : '') + sk.kde.n + ' '));
+      c.appendChild(el('b', null, String(sk.lide.length)));
+      function zvyrazni(zap) {
+        blok.classList.toggle('hbx-prit--vyber', zap);
+        $$('.hbx-prit__tvar', blok).forEach(function (t) { t.classList.toggle('hbx-prit-on', zap && t.getAttribute('data-hbx-kde') === sk.kde.klic); });
+      }
+      c.addEventListener('pointerenter', function () { zvyrazni(true); });
+      c.addEventListener('pointerleave', function () { zvyrazni(false); });
+      c.addEventListener('focus', function () { zvyrazni(true); });
+      c.addEventListener('blur', function () { zvyrazni(false); });
+      leg.appendChild(c);
+    });
+    box.appendChild(leg);
+
+    if (stary) stary.replaceWith(box); else sekce.parentNode.insertBefore(box, sekce);
+    html.classList.add('hbx-prit');
+  }
+
   function spustModuly() {
     if (bezi) return;
     bezi = true;
@@ -3578,6 +3785,7 @@
       if (NASTAVENI.oknoPsani) modulPsani();
       if (NASTAVENI.tvare) modulTvare();
       if (NASTAVENI.sit) modulSit();
+      if (NASTAVENI.pritomni) modulPritomni();
       vykresliDok();
     } catch (err) { console.warn('[okoun-kapybara+]', err); }
     bezi = false;
@@ -3590,7 +3798,7 @@
     // naše vlastní prvky stránku „nemění“ – nereagovat na ně
     var cizi = zmeny.some(function (z) {
       var t = z.target;
-      return !(t.closest && t.closest('.hbx-dok, .hbx-koncept, .hbx-paleta, .hbx-panel-ovl, .hbx-hledani-ovl, .hbx-opu, .hbx-opu-pruh, .hbx-psani-lista, .hbx-toast, .hbx-okno__lista, .hbx-cas, .hbx-cas-pruh, .hbx-tvare, .hbx-sit, .hbx-sit-sonda'));
+      return !(t.closest && t.closest('.hbx-dok, .hbx-koncept, .hbx-paleta, .hbx-panel-ovl, .hbx-hledani-ovl, .hbx-opu, .hbx-opu-pruh, .hbx-psani-lista, .hbx-toast, .hbx-okno__lista, .hbx-cas, .hbx-cas-pruh, .hbx-tvare, .hbx-sit, .hbx-sit-sonda, .hbx-pritomni'));
     });
     if (!cizi || cekani) return;
     cekani = setTimeout(function () { cekani = null; spustModuly(); }, 250);
