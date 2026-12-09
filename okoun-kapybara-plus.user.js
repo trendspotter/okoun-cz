@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.14
+// @version      0.15
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -57,7 +57,8 @@
               P připnout vlákno, V video do okna, R odpověď v okně,
               M sbalit všechna okna, ? nápověda, Esc zavřít.
   - tvare:    titulní strana – v hlavní dlaždici ikony lidí, kteří v klubu
-              psali naposledy (1 velká, 2 menší, 4, 8, 16 nejmenších).
+              psali naposledy (1 velká, 2 menší, 4 nejmenší); po najetí
+              se ikona otočí a ukáže útržek posledního příspěvku.
   - nastaveni: předá CSS tvoje nastavení z Okouna (počet příspěvků na
               stránku, zobrazení obrázků, omezení šířky) jako atributy.
 */
@@ -89,7 +90,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.14';
+  var VERZE = '0.15';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -2552,26 +2553,30 @@
   /* ======================================================================
      TVÁŘE KLUBU – kdo naposledy psal v hlavním klubu titulní strany
      Do hlavní („živě teď“) dlaždice vykreslí ikony lidí, kteří v klubu
-     psali naposledy. Patra 1 · 2 · 4 · 8 · 16: poslední aktivní je
-     největší, každé další patro má dvakrát víc ikon o polovinu menších.
+     psali naposledy. Patra 1 · 2 · 4: poslední aktivní je největší,
+     každé další patro má dvakrát víc ikon o polovinu menších.
+     Po najetí myší se ikona otočí a na rubu je útržek jejího
+     posledního příspěvku.
      Data: první stránka klubu (stejná, jakou vidíš v prohlížeči),
      když je na ní málo lidí, ještě jedna starší. Šetrně: cache v prohlížeči,
      nová data nejdřív po TVARE_OBNOVA s, jen když je karta vidět,
      dřív jen tehdy, když dlaždice ukáže novější příspěvek, než máme.
      ====================================================================== */
-  var TVARE_PATRA = [1, 2, 4, 8, 16];
+  var TVARE_PATRA = [1, 2, 4];
+  var TVARE_UTRZEK = [170, 80, 34];   // kolik znaků textu se vejde na rub v daném patře
   var TVARE_OBNOVA = 120;          // s – nejkratší rozestup běžné obnovy
   var TVARE_MIN = 30;              // s – nejkratší rozestup vůbec
   var tvareBezi = null;            // slug, který se právě stahuje
   var tvarePosledni = 0;           // kdy jsme naposledy stahovali (ms)
 
-  function tvareCache() { return nacti('hbx2-tvare', {}) || {}; }
+  function tvareCache() { return nacti('hbx2-tvare2', {}) || {}; }
   function tvareUloz(slug, data) {
     var c = tvareCache();
     c[slug] = data;
     var klice = Object.keys(c).sort(function (a, b) { return (c[b].t || 0) - (c[a].t || 0); });
     klice.slice(6).forEach(function (k) { delete c[k]; });   // drž jen pár posledních klubů
-    uloz('hbx2-tvare', c);
+    uloz('hbx2-tvare2', c);
+    try { localStorage.removeItem('hbx2-tvare'); } catch (e) { /* nic */ }
   }
   function tvareLideZDokumentu(d, mapa) {
     $$('article.post', d).forEach(function (a) {
@@ -2588,6 +2593,16 @@
       var o = mapa[jmeno] || (mapa[jmeno] = { n: jmeno, a: '', t: 0, c: 0 });
       o.c++;
       if (src && !o.a) o.a = src;
+      if (t >= o.t || !o.x) {
+        var telo = $('.html-body', a) || $('.body', a);
+        var text = '';
+        if (telo) {
+          $$('blockquote, .quote, script, style', telo).forEach(function (q) { q.remove(); });   // citace cizího textu pryč
+          text = (telo.textContent || '').replace(/\s+/g, ' ').trim();
+          if (!text && $('img, video, iframe, .okoun-embed', telo)) text = '🖼 (obrázek / video)';
+        }
+        if (text && (t >= o.t || !o.x)) o.x = zkrat(text, 200);
+      }
       if (t > o.t) o.t = t;
     });
   }
@@ -2612,7 +2627,7 @@
     nactiStranku('/boards/' + encodeURIComponent(slug))
       .then(function (d) {
         tvareLideZDokumentu(d, mapa);
-        var dalsi = Object.keys(mapa).length < 16 ? tvareStarsiOdkaz(d, slug) : null;
+        var dalsi = Object.keys(mapa).length < 7 ? tvareStarsiOdkaz(d, slug) : null;
         if (!dalsi) return null;
         return nactiStranku(dalsi).then(function (d2) { tvareLideZDokumentu(d2, mapa); }, function () { return null; });
       })
@@ -2651,8 +2666,16 @@
     var t = el('span', 'hbx-tvar');
     t.style.setProperty('--hbx-tvar-h', tvareOdstin(o.n));
     t.style.setProperty('--i', poradi);
-    t.title = o.n + ' · ' + tvarePred(o.t) + (o.c ? ' · ' + tvarePrispevky(o.c) + ' na stránce' : '');
-    t.setAttribute('data-hbx-pismeno', (o.n.replace(/[^0-9A-Za-zÀ-ž]/g, '').charAt(0) || o.n.charAt(0) || '?').toUpperCase());
+    var karta = el('span', 'hbx-tvar__karta');
+    var lic = el('span', 'hbx-tvar__lic');
+    lic.setAttribute('data-hbx-pismeno', (o.n.replace(/[^0-9A-Za-zÀ-ž]/g, '').charAt(0) || o.n.charAt(0) || '?').toUpperCase());
+    var rub = el('span', 'hbx-tvar__rub');
+    if (patro <= 1) rub.appendChild(el('b', 'hbx-tvar__kdo', o.n + (patro === 0 ? ' · ' + tvarePred(o.t) : '')));
+    rub.appendChild(el('span', 'hbx-tvar__text', o.x ? zkrat(o.x, TVARE_UTRZEK[patro] || 30) : '…'));
+    if (patro === 2) t.title = o.n + ' · ' + tvarePred(o.t);
+    karta.appendChild(lic);
+    karta.appendChild(rub);
+    t.appendChild(karta);
     if (o.a) {
       var img = document.createElement('img');
       img.alt = '';
@@ -2661,23 +2684,25 @@
       img.referrerPolicy = 'no-referrer';
       img.addEventListener('error', function () { img.remove(); t.classList.add('hbx-tvar--bez'); });
       img.src = o.a;
-      t.appendChild(img);
+      lic.appendChild(img);
     } else t.classList.add('hbx-tvar--bez');
     if (patro === 0 && o.t && Date.now() - o.t < 600000) t.classList.add('hbx-tvar--zive');
     if (patro <= 1) {
       var pop = el('span', 'hbx-tvar__popis');
       pop.appendChild(el('b', null, o.n));
       if (patro === 0) pop.appendChild(el('span', 'hbx-tvar__kdy', tvarePred(o.t)));
-      t.appendChild(pop);
+      lic.appendChild(pop);
     }
     return t;
   }
   function tvareVykresli(obsah, slug, lide) {
     var stary = $('.hbx-tvare', obsah);
-    var klic = slug + '|' + lide.map(function (o) { return o.n + '@' + o.t; }).join(',');
+    var klic = slug + '|' + lide.map(function (o) { return o.n + '@' + o.t + ':' + (o.x || '').length; }).join(',');
     if (stary && stary.getAttribute('data-hbx-klic') === klic) {
       var kdy = $('.hbx-tvar__kdy', stary);
       if (kdy && lide[0]) kdy.textContent = tvarePred(lide[0].t);   // jen posunout „před X min“
+      var kdo = $('.hbx-tvare__patro--0 .hbx-tvar__kdo', stary);
+      if (kdo && lide[0]) kdo.textContent = lide[0].n + ' · ' + tvarePred(lide[0].t);
       var prvni = $('.hbx-tvare__patro--0 .hbx-tvar', stary);
       if (prvni && lide[0]) prvni.classList.toggle('hbx-tvar--zive', Date.now() - lide[0].t < 600000);
       return;
