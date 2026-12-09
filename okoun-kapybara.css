@@ -1371,9 +1371,10 @@ html[data-ui-mode="standard"] .search-root .result time:has(.ts-rel) .ts-abs { d
    levého šuplíku. Ten tu nahradil svislý panel, takže lišta visela napůl
    mimo obrazovku přes panel. Název klubu, hvězdička i menu jsou nahoře
    v záhlaví, ve svislém pruhu je psaní a hledání – přenesenou kopii tedy
-   na počítači skryjeme. */
+   na počítači skryjeme. Pozor: atribut data-drawer-bar nese i samotná
+   hlavička (levý panel), proto jen .title-row. */
 @media (width >= 1200px) and (hover: hover) and (pointer: fine) {
-  html[data-ui-mode="standard"] [data-drawer-bar]:not(.board-header *) { display: none; }
+  html[data-ui-mode="standard"] .title-row[data-drawer-bar]:not(.board-header *) { display: none; }
 }
 
 
