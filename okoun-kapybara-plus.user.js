@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.12.0
+// @version      0.13.0
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -73,6 +73,7 @@
     poradi: true,           // vlastní rozložení dlaždic v Oblíbených
     zen: true,
     opu: true,              // plovoucí okno pro nahrávání obrázků na opu.peklo.biz (🖼, U)
+    sbalovani: true,        // sbalení vláken do lišt (▁ u vlákna, ▤ v pruhu, klávesa L)
     oknoPsani: true,        // okno psaní příspěvku: přesun za lištu, změna velikosti, 📌
     opuPruh: true,          // pruh opu pod polem pro psaní příspěvku (nahrát, nedávné, moje galerie)
     hledani: true,          // hledání: připnuté nahoře / plovoucí (úchyt ⠿, 📌)
@@ -83,7 +84,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.12';
+  var VERZE = '0.13';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -466,6 +467,77 @@
     else vytahniVlakno(sec);
   }
 
+  /* ======================================================================
+     SBALENÍ VLÁKEN DO LIŠT: ▁ v rohu vlákna (jednotlivě), ▤ v pruhu klubu
+     nebo klávesa L (všechna najednou). Lišta = autor, čas, první řádek
+     a počet příspěvků; klik na lištu vlákno rozbalí. Není to skrytí (×)
+     Okouna – vlákno zůstává na místě, jen zabírá jeden řádek.
+     ====================================================================== */
+  function stavSbaleni() { return nacti('hbx2-sbaleni', { vse: false, vlakna: {} }); }
+  function jeSbalene(id) {
+    var st = stavSbaleni();
+    return Object.prototype.hasOwnProperty.call(st.vlakna, id) ? !!st.vlakna[id] : !!st.vse;
+  }
+  function nastavSbaleni(id, hodnota) {
+    var st = stavSbaleni();
+    st.vlakna[id] = hodnota ? 1 : 0;
+    var klice = Object.keys(st.vlakna);
+    if (klice.length > 600) klice.slice(0, klice.length - 600).forEach(function (k) { delete st.vlakna[k]; });
+    uloz('hbx2-sbaleni', st);
+  }
+  function pouzijSbaleni(sec, id) {
+    var ano = jeSbalene(id) && !sec.classList.contains('hbx-okno');
+    sec.classList.toggle('hbx-sbaleno', ano);
+    var b = $(':scope > .hbx-sbal', sec);
+    if (b) {
+      b.textContent = ano ? '▣' : '▁';
+      b.title = ano ? 'Rozbalit vlákno' : 'Sbalit vlákno do lišty (L = všechna)';
+      b.setAttribute('aria-label', b.title);
+      b.setAttribute('aria-expanded', String(!ano));
+    }
+  }
+  function pripravSbaleni(sec, id) {
+    var pocet = $$(':scope > article.post', sec).length;
+    if (sec.getAttribute('data-hbx-pocet') !== String(pocet)) sec.setAttribute('data-hbx-pocet', String(pocet));
+    var znak = $(':scope > .hbx-sbal-pocet', sec);
+    if (!znak) { znak = el('span', 'hbx-sbal-pocet'); znak.setAttribute('aria-hidden', 'true'); sec.insertBefore(znak, sec.firstChild); }
+    var txt = pocet + (pocet === 1 ? ' příspěvek' : pocet < 5 ? ' příspěvky' : ' příspěvků');
+    if (znak.textContent !== txt) znak.textContent = txt;
+    if (!$(':scope > .hbx-sbal', sec)) {
+      var b = tlacitko('hbx-sbal', '▁', 'Sbalit vlákno do lišty', function (e) {
+        e.stopPropagation();
+        nastavSbaleni(id, !sec.classList.contains('hbx-sbaleno'));
+        pouzijSbaleni(sec, id);
+      });
+      sec.insertBefore(b, sec.firstChild);
+      sec.addEventListener('click', function (e) {
+        if (e.target.closest('a, button, input, textarea, select, label, [contenteditable="true"], video, iframe, .hbx-okno__lista')) return;
+        if (sec.classList.contains('hbx-sbaleno')) {           // klik na lištu = rozbalit
+          nastavSbaleni(id, false);
+          pouzijSbaleni(sec, id);
+          return;
+        }
+        if (!sec.classList.contains('hbx-rozlozeno') && $$(':scope > article.post', sec).length >= 3) sec.classList.add('hbx-rozlozeno');
+      });
+    }
+    pouzijSbaleni(sec, id);
+  }
+  function prepniSbaleniVse(stav) {
+    var vlakna = $$('.threads > section.thread');
+    if (stav == null) stav = vlakna.some(function (sec) { return !sec.classList.contains('hbx-sbaleno') && !sec.classList.contains('hbx-okno'); });
+    uloz('hbx2-sbaleni', { vse: !!stav, vlakna: {} });
+    vlakna.forEach(function (sec) { var id = idVlakna(sec); if (id) pouzijSbaleni(sec, id); });
+    var b = $('.hbx-sbal-vse'); if (b) b.setAttribute('aria-pressed', String(!!stav));
+    oznam(stav ? 'Všechna vlákna jsou sbalená do lišt. Klik na lištu vlákno rozbalí.' : 'Všechna vlákna jsou rozbalená.');
+  }
+  function modulSbaleniPruh() {
+    var lista = $('.chrome-desktop .board-toolbar') || $('.board-toolbar');
+    if (!lista || !$('.threads > section.thread') || $('.hbx-sbal-vse', lista)) return;
+    var b = tlacitko('hbx-cas-btn hbx-sbal-vse', '▤', 'Sbalit / rozbalit všechna vlákna (L)', function () { prepniSbaleniVse(); });
+    b.setAttribute('aria-pressed', String(!!stavSbaleni().vse));
+    lista.appendChild(b);
+  }
+
   function modulOkna() {
     var sirka = siroke();
     var okna = nacti('hbx2-okna', {});
@@ -477,6 +549,8 @@
         var b = tlacitko('hbx-pin', '📌', 'Vytáhnout vlákno do plovoucího okna (P)', function () { prepniVlakno(sec); });
         sec.insertBefore(b, sec.firstChild);
       }
+      // sbalení do lišty (jednotlivě i všechna) + balíček karet se rozkládá klikem
+      if (NASTAVENI.sbalovani) pripravSbaleni(sec, id);
       // připnuté vlákno z dřívějška → zase vytáhnout
       var stav = okna[klicVlakna(id)];
       if (stav && sirka && !sec.classList.contains('hbx-okno')) {
@@ -1243,7 +1317,7 @@
     html.classList.toggle('hbx-klub', klub);
     // tlačítko ⏳ do pruhu ovládání klubu
     var lista = $('.chrome-desktop .board-toolbar') || $('.board-toolbar');
-    if (klub && lista && !$('.hbx-cas-btn:not(.hbx-tisk-btn):not(.hbx-opu-btn)', lista)) {
+    if (klub && lista && !$('.hbx-cas-btn:not(.hbx-tisk-btn):not(.hbx-opu-btn):not(.hbx-sbal-vse)', lista)) {
       var b = tlacitko('hbx-cas-btn', '⏳', 'Stroj času (T)', otevriCas);
       b.setAttribute('aria-expanded', 'false');
       lista.appendChild(b);
@@ -1590,7 +1664,7 @@
   }
   var ZKRATKY = [
     ['Ctrl+K', 'paleta: kluby, stránky, příkazy'], ['J / K', 'další / předchozí'], ['Enter', 'otevřít'],
-    ['N', 'napsat příspěvek'], ['/', 'hledat'], ['P', 'vlákno do okna / zpět'],
+    ['N', 'napsat příspěvek'], ['/', 'hledat'], ['P', 'vlákno do okna / zpět'], ['L', 'sbalit / rozbalit všechna vlákna'],
     ['V', 'video do okénka'], ['R', 'odpověď v okně'], ['M', 'sbalit všechna okna'],
     ['Z', 'režim zen'], ['T', 'stroj času'], ['B', 'sbalit / rozbalit levý panel'], ['C', 'čistý režim (jen text)'], ['[ / ]', 'starší / novější stránka'],
     ['Shift+T', 'zpět do přítomnosti'], ['Backspace', 'zpět, kde jsem byl'], ['?', 'tato nápověda'], ['Esc', 'zavřít']
@@ -1627,6 +1701,7 @@
       }
       else if (k === 'r' && NASTAVENI.koncepty) { var post = aktualni('post'); if (post) novyKoncept(post); }
       else if (k === 'm' && NASTAVENI.okna) sbalVse();
+      else if (k === 'l' && NASTAVENI.sbalovani && $('.threads > section.thread')) prepniSbaleniVse();
       else if (k === 'z' && NASTAVENI.zen) prepniZen();
       else if (k === 'b' && NASTAVENI.panel && mqPanel.matches) prepniSbaleni();
       else if (k === 'c' && NASTAVENI.tisk) prepniCisty();
@@ -2289,18 +2364,18 @@
      OKNO PSANÍ: přesun za lištu, změna velikosti (roh), 📌 zpět na místo.
      Poloha a velikost se pamatují; po zavření psaní se pruh vrátí.
      ====================================================================== */
-  function piseSe(tb) {
+  function psaniOtevrene(tb) {
     return $$('textarea, [contenteditable="true"]', tb).some(function (x) { return x.getClientRects().length > 0; });
   }
   function modulPsani() {
     var tb = $('.chrome-desktop .board-toolbar') || $('.board-toolbar');
     if (!tb) return;
     var lista = $('.hbx-psani-lista', tb);
-    if (!piseSe(tb)) {
+    if (!psaniOtevrene(tb)) {
       if (lista) {
         lista.remove();
         if (tb.hbxRO) { tb.hbxRO.disconnect(); tb.hbxRO = null; }
-        ['left', 'top', 'width', 'height'].forEach(function (k) { tb.style.removeProperty(k); });
+        ['left', 'top', 'width', 'height', '--hbx-psani-h'].forEach(function (k) { tb.style.removeProperty(k); });
         tb.classList.remove('hbx-psani--volne');
       }
       return;
@@ -2323,7 +2398,7 @@
       omez(tb);
     }
     function ulozPsani() {
-      if (!piseSe(tb)) return;
+      if (!psaniOtevrene(tb)) return;
       var r = tb.getBoundingClientRect();
       var z = nacti('hbx2-psani', null) || {};
       if (tb.style.left) { z.x = parseInt(tb.style.left, 10) || Math.round(r.left); z.y = parseInt(tb.style.top, 10) || Math.round(r.top); }
@@ -2332,9 +2407,12 @@
       tb.classList.add('hbx-psani--volne');
     }
     udelejTahatelne(tb, lista, ulozPsani);
+    // výška okna pro CSS: editor a galerie se natáhnou do celého okna
+    tb.style.setProperty('--hbx-psani-h', Math.round(tb.getBoundingClientRect().height) + 'px');
     if (window.ResizeObserver) {
       var prvni = true;
       tb.hbxRO = new ResizeObserver(function () {
+        tb.style.setProperty('--hbx-psani-h', Math.round(tb.getBoundingClientRect().height) + 'px');
         if (prvni) { prvni = false; return; }
         if (tb.style.width) ulozPozdeji('psani', ulozPsani);   // jen když táhl za roh
       });
@@ -2473,6 +2551,7 @@
       if (NASTAVENI.rozbiteObrazky) modulRozbiteObrazky();
       if (NASTAVENI.datumyStran) modulDatumyStran();
       if (NASTAVENI.hledani) modulHledani();
+      if (NASTAVENI.sbalovani) modulSbaleniPruh();
       if (NASTAVENI.opu) modulOpu();
       if (NASTAVENI.opu && NASTAVENI.opuPruh) modulOpuPruh();
       if (NASTAVENI.oknoPsani) modulPsani();
