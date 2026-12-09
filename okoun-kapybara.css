@@ -5967,13 +5967,13 @@ html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-lis
   html[data-ui-mode="standard"] .reply-ref { display: block !important; font-size: 9pt !important; color: #555 !important; }
 
   /* Bez opakujícího se balastu: žádné podpisy (taglines) ani počet
-     příspěvků klubu. Datum jen nahoře a dole na stránce (rozsah stránky). */
+     příspěvků klubu. Datum u každého příspěvku drobně. */
   html[data-ui-mode="standard"] article.post .tagline-wide,
   html[data-ui-mode="standard"] .board-header .post-count,
   html[data-ui-mode="standard"] .threads > section.thread > article.post .post-main::before { display: none !important; }
-  html[data-ui-mode="standard"] .posts > article.post:not(:first-of-type):not(:last-of-type) .post-header .meta,
-  html[data-ui-mode="standard"] .threads > section.thread:not(:first-of-type):not(:last-of-type) .post-header .meta,
-  html[data-ui-mode="standard"] .threads > section.thread:is(:first-of-type, :last-of-type) > article.post:not(:first-of-type) .post-header .meta { display: none !important; }
+  /* datum u každého příspěvku, ale drobně a šedě, ať neruší */
+  html[data-ui-mode="standard"] article.post .post-header .meta { font-size: 8.5pt !important; color: #777 !important; font-weight: 400 !important; }
+  html[data-ui-mode="standard"] article.post button.date::after { color: #777 !important; font-size: 8.5pt !important; }
 
   /* text a odkazy */
   html[data-ui-mode="standard"] .body.🐟-content { font-size: 11pt !important; line-height: 1.45 !important; }
@@ -6084,6 +6084,41 @@ html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-lis
   html[data-ui-mode="standard"] .board-header .owner .avatar { display: none !important; }
   html[data-ui-mode="standard"] .board-header .owner + .owner::before { content: ", "; }
   html[data-ui-mode="standard"] .board-header .meta-main { cursor: auto !important; gap: 1mm !important; font-size: 9pt !important; color: #444 !important; }
+
+  /* 45.11 Obrázky v textu: obtékání a bílý okraj. Obrázek se drží vlevo,
+     text teče vedle něj; příspěvek obrázky „uzavře“, takže nepřetečou do dalšího. */
+  html[data-ui-mode="standard"] .body.🐟-content .html-body { display: flow-root !important; }
+  html[data-ui-mode="standard"]:not(#hbx-nic) .body.🐟-content :is(.okimg-sized, img:not(.okimg-sized img)) {
+    /* :not(#hbx-nic) = přebije fotokartu z části 19 */
+    display: block !important;
+    height: auto !important;
+    float: left !important;
+    clear: left;
+    margin: 1mm 5mm 3mm 0 !important;
+    max-width: min(45%, 75mm) !important;
+    max-height: none !important;
+  }
+  html[data-ui-mode="standard"]:not(#hbx-nic) .body.🐟-content :is(.okimg-sized img, img:not(.okimg-sized img)) { max-height: 70mm !important; max-width: min(100%, 75mm) !important; object-fit: contain !important; }
+  html[data-ui-mode="standard"]:not(#hbx-nic) .body.🐟-content .okimg-sized img { width: auto !important; height: auto !important; float: none !important; margin: 0 !important; max-width: 100% !important; display: block !important; }
+  /* víc obrázků v příspěvku: menší, řadí se vedle sebe (bez clear) */
+  html[data-ui-mode="standard"]:not(#hbx-nic) .body.🐟-content .html-body:has(.okimg-sized ~ .okimg-sized) .okimg-sized { clear: none; max-width: min(30%, 50mm) !important; margin: 1mm 4mm 3mm 0 !important; }
+  html[data-ui-mode="standard"] .body.🐟-content .html-body:has(.okimg-sized ~ .okimg-sized) .okimg-sized img { max-height: 45mm !important; }
+  /* drobné obrázky (smajlíky v řádku) neobtékat */
+  html[data-ui-mode="standard"]:not(#hbx-nic) .body.🐟-content img:is([width="16"], [width="20"], [width="24"], [height="16"], [height="20"]) { float: none !important; margin: 0 !important; }
+
+  /* 45.12 Text vždy přes celou šíři stránky – na výšku i na šířku.
+     Ruší se omezení šířky. Čistý režim na obrazovce si nechá čitelných 900px
+     (vnořené @media print platí jen pro opravdový tisk). */
+  @media print {
+    html[data-ui-mode="standard"] body,
+    html[data-ui-mode="standard"].hbx-cisty body { max-width: none !important; width: auto !important; margin-inline: 0 !important; }
+  }
+  html[data-ui-mode="standard"] :is(.board-header, .threads > section.thread, article.post, .post-main, .body-wrap, .body.🐟-content, .html-body) {
+    max-width: none !important;
+    width: auto !important;
+    margin-inline: 0 !important;
+  }
+  html[data-ui-mode="standard"] article.post .post-main { grid-column: 1 / -1 !important; }
 
   /* 45.10 Směr čtení: šipka nahoře a dole na stránce.
      Okoun řadí vlákna od nejnovějšího (nahoře) ke staršímu; uvnitř vlákna
