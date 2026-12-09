@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.43
+// @version      0.44
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -100,7 +100,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.43';
+  var VERZE = '0.44';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -3247,8 +3247,22 @@
     return dny === 1 ? 'včera' : 'před ' + dny + ' dny';
   }
   function tvarePrispevky(c) { return c + (c === 1 ? ' příspěvek' : c < 5 ? ' příspěvky' : ' příspěvků'); }
-  function tvareIkona(o, patro, poradi) {
+  function tvareIkona(o, patro, poradi, slug) {
     var t = el('span', 'hbx-tvar');
+    // klik na tvář = přímo na ten příspěvek (ne jen do klubu); Ctrl/prostřední = nová karta
+    if (o.p && slug && !jeOmezeny(slug)) {
+      t.classList.add('hbx-tvar--odkaz');
+      t.setAttribute('role', 'link');
+      t.title = o.n + ' · ' + tvarePred(o.t) + ' · klik = otevřít tento příspěvek';
+      var cil = pritOdkaz(slug, o);
+      var jdi = function (e) {
+        if (e.button > 1) return;
+        e.preventDefault(); e.stopPropagation();
+        pritJdi(cil, e.ctrlKey || e.metaKey || e.button === 1);
+      };
+      t.addEventListener('click', jdi, true);
+      t.addEventListener('auxclick', jdi, true);
+    }
     t.style.setProperty('--hbx-tvar-h', tvareOdstin(o.n));
     t.style.setProperty('--i', poradi);
     var karta = el('span', 'hbx-tvar__karta');
@@ -3281,7 +3295,7 @@
       if (patro <= 1) rub.appendChild(el('b', 'hbx-tvar__kdo', o.n + (patro === 0 ? ' · ' + tvarePred(o.t) : '')));
       rub.appendChild(el('span', 'hbx-tvar__text', o.x ? zkrat(o.x, TVARE_UTRZEK[patro] || 30) : '…'));
     }
-    if (patro === 2) t.title = o.n + ' · ' + tvarePred(o.t);
+    if (patro === 2 && !t.title) t.title = o.n + ' · ' + tvarePred(o.t);
     karta.appendChild(lic);
     karta.appendChild(rub);
     t.appendChild(karta);
@@ -3326,7 +3340,7 @@
       var cast = lide.slice(i, i + pocet);
       if (!cast.length) return;
       var p = el('span', 'hbx-tvare__patro hbx-tvare__patro--' + patro);
-      cast.forEach(function (o, j) { p.appendChild(tvareIkona(o, patro, i + j)); });
+      cast.forEach(function (o, j) { p.appendChild(tvareIkona(o, patro, i + j, slug)); });
       schod.appendChild(p);
       i += pocet;
     });
@@ -5735,6 +5749,49 @@
       telo.hbxAkvText = telo.textContent.length;
     });
   }
+  /* Cílový příspěvek z odkazu (…?p=ID#article-ID): najít, dojet k němu
+     a krátce ho rozsvítit. Okoun to sám někdy nestihne (data přijdou později). */
+  var cilStav = { klic: '', od: 0, hotovo: false };
+  /* Starší prohlížeče bez CSS :has() (Firefox 115 na Win7) neumí poslat
+     tlačítka skriptu do levého pruhu; aby nestála v sloupci pod sebou,
+     dají se do jedné řady. */
+  var umiHas = (function () { try { return CSS.supports('selector(:has(a))'); } catch (e) { return false; } })();
+  if (!umiHas) html.classList.add('hbx-bez-has');
+  function modulRadekTlacitek() {
+    if (umiHas) return;
+    $$('.board-toolbar').forEach(function (lista) {
+      var tl = $$(':scope > .hbx-cas-btn', lista);
+      if (!tl.length) return;
+      var rada = $(':scope > .hbx-tlacitka-rada', lista);
+      if (!rada) { rada = el('div', 'hbx-tlacitka-rada'); lista.appendChild(rada); }
+      tl.forEach(function (b) { rada.appendChild(b); });
+    });
+  }
+  function modulCilPrispevku() {
+    var m = /article-(\d+)/.exec(location.hash) || /[?&]p=(\d+)/.exec(location.search);
+    var klic = location.pathname + location.search + location.hash;
+    if (!m) { cilStav.klic = klic; return; }
+    if (cilStav.klic !== klic) cilStav = { klic: klic, od: Date.now(), hotovo: false };
+    if (cilStav.hotovo) return;
+    var id = m[1];
+    var a = document.getElementById('p' + id) || $('article[data-post-id="' + id + '"]') || document.getElementById('article-' + id);
+    if (a) {
+      cilStav.hotovo = true;
+      var post = a.closest('article') || a;
+      setTimeout(function () {
+        try { post.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { post.scrollIntoView(); }
+        post.classList.remove('hbx-cil-prispevek');
+        void post.offsetWidth;
+        post.classList.add('hbx-cil-prispevek');
+        setTimeout(function () { post.classList.remove('hbx-cil-prispevek'); }, 6000);
+      }, 250);
+      return;
+    }
+    if (Date.now() - cilStav.od > 15000) {
+      cilStav.hotovo = true;
+      if ($('article.post')) oznam('Hledaný příspěvek na této stránce není – možná byl smazán nebo skrytý.');
+    } else if (!cilStav.ceka) { cilStav.ceka = true; setTimeout(function () { cilStav.ceka = false; modulCilPrispevku(); }, 700); }
+  }
   function modulAkvarium() {
     $$('article.post').forEach(function (post) {
       try { akvProlinkuj(post); } catch (e) { /* nic */ }
@@ -6406,6 +6463,8 @@
       if (NASTAVENI.pritomni) modulPritomni();
       if (NASTAVENI.emoce) modulEmoce();
       if (NASTAVENI.akvarium) modulAkvarium();
+      try { modulCilPrispevku(); } catch (e) { /* nic */ }
+      try { modulRadekTlacitek(); } catch (e) { /* nic */ }
       vykresliDok();
     } catch (err) { console.warn('[okoun-kapybara+]', err); }
     bezi = false;

@@ -1,7 +1,7 @@
 /* ==UserStyle==
 @name         Okoun · Hlubina (kapybara)
 @namespace    github.com/trendspotter/okoun-cz
-@version      1.35.0
+@version      1.36.0
 @description  Výrazný vzhled pro kapybara.okoun.cz – svislý panel, dlaždice, plovoucí okna. Aktualizuje se sám.
 @author       trendspotter
 @homepageURL  https://github.com/trendspotter/okoun-cz
@@ -12,7 +12,7 @@
 @-moz-document domain("kapybara.okoun.cz") {
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.35
+   verze 1.36
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -6470,6 +6470,14 @@ html[data-ui-mode="standard"] .hbx-opu-pruh {
   font-size: .92rem;
   color: var(--hb-ink-2);
 }
+/* Cílový příspěvek z odkazu (tváře, Magické oko, síť): krátké rozsvícení */
+html[data-ui-mode="standard"][data-hbx] article.post.hbx-cil-prispevek { animation: hbx-cil 5.5s ease-out 1; outline: 3px solid var(--hb-primary); outline-offset: 3px; border-radius: 12px; }
+@keyframes hbx-cil { 0%, 30% { outline-color: var(--hb-primary); box-shadow: 0 0 0 8px rgb(255 179 71 / .35); } 100% { outline-color: transparent; box-shadow: none; } }
+html[data-ui-mode="standard"][data-hbx] .hbx-tvar--odkaz { cursor: pointer; }
+/* Prohlížeč bez :has() (Firefox 115): tlačítka skriptu v jedné řadě pod lištou klubu */
+html[data-ui-mode="standard"][data-hbx] .hbx-tlacitka-rada { display: flex; flex-flow: row wrap; gap: 6px; margin: 8px 0 4px; flex: 1 1 100%; width: 100%; min-width: 100%; grid-column: 1 / -1; order: 99; box-sizing: border-box; }
+html[data-ui-mode="standard"][data-hbx] .hbx-tlacitka-rada > .hbx-cas-btn { width: 36px; height: 36px; border-radius: 12px; }
+
 /* 🐟 v pruhu: živé akvárium na stránce (pozvánka mladší než 3 h) */
 html[data-ui-mode="standard"][data-hbx] .hbx-akv-btn[data-hbx-zive] { position: relative; box-shadow: 0 0 0 2px var(--hb-primary); animation: hbx-akv-zive 2.4s ease-in-out infinite; }
 html[data-ui-mode="standard"][data-hbx] .hbx-akv-btn[data-hbx-zive]::after {
