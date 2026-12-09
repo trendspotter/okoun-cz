@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.41
+// @version      0.42
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -100,7 +100,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.41';
+  var VERZE = '0.42';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -5625,6 +5625,24 @@
       b.setAttribute('aria-expanded', 'false');
       lista.appendChild(b);
     }
+    // živé akvárium: pozvánka mladší než 3 hodiny → 🐟 v pruhu pulzuje a ukazuje název
+    var tl = $('.hbx-akv-btn');
+    if (tl) {
+      var zvid = {};
+      var zive = akvMistnostiNaStrance().filter(function (i) { if (i.typ === 'zoom' || !i.t || Date.now() - i.t > 3 * 3600e3 || zvid[i.mistnost]) return false; zvid[i.mistnost] = 1; return true; })
+        .sort(function (a, b) { return b.t - a.t; });
+      var stav = zive.length ? zive.length + '|' + zive[0].url : '';
+      if (tl.getAttribute('data-hbx-zive') !== stav) {
+        if (stav) {
+          tl.setAttribute('data-hbx-zive', stav);
+          tl.style.setProperty('--hbx-zive-pocet', '"' + zive.length + '"');
+          tl.title = '🐟 Živé akvárium' + (zive[0].nazev ? ' „' + zive[0].nazev + '“' : '') + ' – pozvánka ' + tvarePred(zive[0].t) + (zive.length > 1 ? ' (a další: ' + (zive.length - 1) + ')' : '') + ' · klik = seznam a připojení (A)';
+        } else {
+          tl.removeAttribute('data-hbx-zive');
+          tl.title = 'Akvárium – videokonference okounů v tomto klubu (A)';
+        }
+      }
+    }
   }
   /* --- malý panel z pruhu: běžící místnosti na stránce + založení nové --- */
   var akvPanel = null;
@@ -5646,7 +5664,7 @@
       mistnosti.slice(0, 6).forEach(function (i) {
         var r = el('button', 'hbx-akv-panel__mistnost');
         r.type = 'button';
-        r.appendChild(el('b', null, (i.typ !== 'zoom' ? '🐟 ' + akvHezkyNazev(i.mistnost) + ' · ' + akvSluzba(i) : '🎥 ' + i.nazev)));
+        r.appendChild(el('b', null, (i.typ !== 'zoom' ? '🐟 ' + (i.nazev ? '„' + i.nazev + '“' : akvHezkyNazev(i.mistnost)) + ' · ' + akvSluzba(i) : '🎥 ' + i.nazev)));
         r.appendChild(el('span', null, (i.kdo || '') + (i.t ? ' · ' + tvarePred(i.t) : '')));
         r.addEventListener('click', function () {
           zavriAkvPanel();
