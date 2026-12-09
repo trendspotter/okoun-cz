@@ -248,6 +248,7 @@ Styl je rozdělený do 45 číslovaných částí, jejich seznam je na začátku
 - **1.11** – skript 0.14: tváře klubu – v hlavní dlaždici titulní strany schodiště ikon naposledy aktivních (1 · 2 · 4 · 8 · 16), dlaždice je o řádek vyšší.
 - **1.11.1** – skript 0.15: tváře jen 1 · 2 · 4, po najetí se ikona otočí a ukáže útržek posledního příspěvku.
 - **1.12** – skript 0.16: 🕸 síť příbuzných klubů (odkazy ze záhlaví + struktura témat, živý graf v plovoucím okně, klávesa S); tváře: na rubu náhled fotky nebo videa (▶, YouTube obrázek).
+- skript **0.26**: tváře na titulce jen z čerstvých příspěvků – skript ověří, že stáhl stránku s nejnovějšími příspěvky (Okoun může otevřít klub na prvním nepřečteném), bere jen posledních 24 h, nikdy starší stránky; stará paměť tváří se zahodí.
 - **1.20** – skript 0.25: Přítomní – pátá, nejmenší úroveň (2 · 6 · 12 · 24 · zbytek), při velkém počtu lidí se vše úměrně zmenší.
 - **1.19** – skript 0.24: emoce jako barevná záře kolem ikonky (příspěvky, Přítomní, titulka), škála podle Plutchika + přátelství a láska, legenda barev.
 - **1.18** – skript 0.23: Přítomní – patra 2 · 6 · 12 · ostatní, menší výchozí velikost, otáčení prvních 20.

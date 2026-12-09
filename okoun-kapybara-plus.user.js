@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.25
+// @version      0.26
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -98,7 +98,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.25';
+  var VERZE = '0.26';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -2583,14 +2583,14 @@
   var tvareBezi = null;            // slug, který se právě stahuje
   var tvarePosledni = 0;           // kdy jsme naposledy stahovali (ms)
 
-  function tvareCache() { return nacti('hbx2-tvare3', {}) || {}; }
+  function tvareCache() { return nacti('hbx2-tvare4', {}) || {}; }
   function tvareUloz(slug, data) {
     var c = tvareCache();
     c[slug] = data;
     var klice = Object.keys(c).sort(function (a, b) { return (c[b].t || 0) - (c[a].t || 0); });
     klice.slice(6).forEach(function (k) { delete c[k]; });   // drž jen pár posledních klubů
-    uloz('hbx2-tvare3', c);
-    try { localStorage.removeItem('hbx2-tvare'); localStorage.removeItem('hbx2-tvare2'); } catch (e) { /* nic */ }
+    uloz('hbx2-tvare4', c);
+    try { localStorage.removeItem('hbx2-tvare'); localStorage.removeItem('hbx2-tvare2'); localStorage.removeItem('hbx2-tvare3'); } catch (e) { /* nic */ }
   }
   function tvareLideZDokumentu(d, mapa) {
     $$('article.post', d).forEach(function (a) {
@@ -2656,37 +2656,60 @@
     var st = odkazy.filter(function (a) { return /starš/i.test((a.title || '') + ' ' + (a.getAttribute('aria-label') || '') + ' ' + a.textContent); })[0];
     return st ? st.getAttribute('href') : null;
   }
-  function tvareStahni(slug) {
+  /* Jen čerstvá realita: stáhne se stránka klubu s nejnovějšími příspěvky.
+     Okoun může u přihlášených otevřít klub na prvním nepřečteném (tedy staré
+     příspěvky) – proto se nejnovější čas stránky porovná s časem v dlaždici
+     a když nesedí, zkusí se adresa s ?f= na nejnovější okamžik. Tváře se berou
+     jen z příspěvků za posledních 24 h před nejnovějším; žádné starší stránky. */
+  var TVARE_CERSTVE = 24 * 3600e3;
+  function tvareStahni(slug, nejnovejsi) {
     if (tvareBezi) return;
     tvareBezi = slug;
     tvarePosledni = Date.now();
-    var mapa = {};
     function nactiStranku(adresa) {
       return fetch(adresa, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
         .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
         .then(function (text) { return new DOMParser().parseFromString(text, 'text/html'); });
     }
-    nactiStranku('/boards/' + encodeURIComponent(slug))
-      .then(function (d) {
+    function maxCas(d) {
+      var m = 0;
+      $$('article.post time[datetime]', d).forEach(function (t) { var x = Date.parse(t.getAttribute('datetime')) || 0; if (x > m) m = x; });
+      return m;
+    }
+    var zaklad = '/boards/' + encodeURIComponent(slug);
+    var kandidati = [zaklad];
+    if (nejnovejsi) kandidati.push(zaklad + '?f=' + razitko(new Date(nejnovejsi + 1000)));
+    kandidati.push(zaklad + '?f=' + razitko(new Date(Date.now() + 60000)));
+    var nej = null, nejCas = -1, chyba = null;
+    function zkus(i) {
+      if (i >= kandidati.length) return Promise.resolve();
+      return nactiStranku(kandidati[i]).then(function (d) {
         if (!$('article.post', d)) throw new Error(/cloudflare|challenge|cf-/i.test(d.documentElement.innerHTML.slice(0, 20000)) ? 'ochrana Cloudflare' : 'stránka bez příspěvků');
-        tvareLideZDokumentu(d, mapa);
-        var dalsi = Object.keys(mapa).length < 7 ? tvareStarsiOdkaz(d, slug) : null;
-        if (!dalsi) return null;
-        return nactiStranku(dalsi).then(function (d2) { tvareLideZDokumentu(d2, mapa); }, function () { return null; });
-      })
+        var m = maxCas(d);
+        if (m > nejCas) { nej = { d: d, adresa: kandidati[i] }; nejCas = m; }
+        if (!nejnovejsi || m >= nejnovejsi - 10 * 60000) return null;   // sedí s dlaždicí → hotovo
+        return zkus(i + 1);
+      }, function (err) { if (!chyba) chyba = err; return zkus(i + 1); });
+    }
+    zkus(0)
       .then(function () {
+        if (!nej) throw chyba || new Error('stránka bez příspěvků');
+        var mapa = {};
+        tvareLideZDokumentu(nej.d, mapa);
+        var hranice = Math.max(nejCas, nejnovejsi || 0) - TVARE_CERSTVE;
         var lide = Object.keys(mapa).map(function (k) { return mapa[k]; })
+          .filter(function (o) { return o.t >= hranice; })
           .sort(function (a, b) { return b.t - a.t || b.c - a.c; })
           .slice(0, TVARE_PATRA.reduce(function (s, n) { return s + n; }, 0));
-        tvareUloz(slug, { t: Date.now(), lide: lide });
+        tvareUloz(slug, { t: Date.now(), lide: lide, zdroj: nej.adresa, nejnovejsi: nejCas });
         tvareBezi = null;
         modulTvare();
       })
       .catch(function (err) {
         console.warn('[okoun-kapybara+] tváře klubu:', err);
-        tvareUloz(slug, { t: Date.now(), lide: (tvareCache()[slug] || {}).lide || [], chyba: 1, zprava: String(err && err.message || err).slice(0, 60) });
-        modulTvare();
+        tvareUloz(slug, { t: Date.now(), lide: [], chyba: 1, zprava: String(err && err.message || err).slice(0, 60) });
         tvareBezi = null;
+        modulTvare();
       });
   }
   function tvareOdstin(jmeno) {
@@ -2820,7 +2843,7 @@
     var mameNejnovejsi = data && data.lide && data.lide[0] ? data.lide[0].t : 0;
     var stare = !data || ted - data.t > (data.chyba || !(data.lide && data.lide.length) ? TVARE_MIN : TVARE_OBNOVA) * 1000;
     var predbehla = data && !data.chyba && nejnovejsi > mameNejnovejsi + 1000 && ted - data.t > TVARE_MIN * 1000;
-    if (stare || predbehla) tvareStahni(slug);
+    if (stare || predbehla) tvareStahni(slug, nejnovejsi);
   }
   if (NASTAVENI.tvare) {
     setInterval(function () { if (!document.hidden && $('.boards-section')) modulTvare(); }, 60000);
