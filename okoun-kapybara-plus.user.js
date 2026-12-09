@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.48
+// @version      0.49
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -102,7 +102,7 @@
   };
   try { if (localStorage.getItem('hbx2-ladeni')) NASTAVENI.ladeni = true; } catch (e) { /* nic */ }
 
-  var VERZE = '0.48';
+  var VERZE = '0.49';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -1396,6 +1396,7 @@
       seznam.push({ ikona: '✎', text: (konc[k].autor ? 'pro ' + konc[k].autor + ': ' : '') + (zkrat(konc[k].text, 50) || 'prázdný koncept'), popis: 'koncept', vaha: 20, akce: function () { otevriKoncept(k); } });
     });
     if (NASTAVENI.koncepty) seznam.push({ ikona: '✎', text: 'Nový koncept příspěvku', popis: 'příkaz', vaha: 5, akce: function () { novyKoncept(null); } });
+    if (NASTAVENI.emoce) seznam.push({ ikona: '🌦', text: 'Nálady klubů – předpověď za 48 h', popis: 'příkaz · emoce', vaha: 2, akce: emoOtevriPocasi });
     seznam.push({ ikona: '🩺', text: 'Test stahování (síť, tváře, Magické oko)', popis: 'příkaz · diagnostika', vaha: 2, akce: testStahovani });
     if (NASTAVENI.zen) seznam.push({ ikona: '◐', text: 'Režim zen zapnout / vypnout', popis: 'příkaz · Z', vaha: 5, akce: prepniZen });
     if (NASTAVENI.okna) {
@@ -2153,15 +2154,62 @@
     cil.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
   function napoveda(stav) {
-    html.classList.toggle('hbx-help', stav == null ? !html.classList.contains('hbx-help') : stav);
+    var ted = html.classList.toggle('hbx-help', stav == null ? !html.classList.contains('hbx-help') : stav);
+    if (ted) vyplnNapovedu();
   }
   var ZKRATKY = [
     ['Ctrl+K', 'paleta: kluby, stránky, příkazy'], ['J / K', 'další / předchozí'], ['Enter', 'otevřít'],
     ['N', 'napsat příspěvek'], ['/', 'hledat'], ['P', 'vlákno do okna / zpět'], ['L', 'sbalit / rozbalit všechna vlákna'],
     ['V', 'video do okénka'], ['R', 'odpověď v okně'], ['M', 'sbalit všechna okna'],
     ['Z', 'režim zen'], ['T', 'stroj času'], ['S', 'síť příbuzných klubů'], ['E', 'emoce v příspěvcích skrýt / ukázat'], ['A', '🐟 akvárium – videokonference okounů'], ['B', 'sbalit / rozbalit levý panel'], ['C', 'čistý režim (jen text)'], ['[ / ]', 'starší / novější stránka'],
-    ['Shift+T', 'zpět do přítomnosti'], ['👁', 'Magické oko Okouna = stránka Přítomní (Ctrl+K → „oko“)'], ['Backspace', 'zpět, kde jsem byl'], ['?', 'tato nápověda'], ['Esc', 'zavřít']
+    ['Shift+T', 'zpět do přítomnosti'], ['W', '🌦 nálady klubů (předpověď)'], ['👁', 'Magické oko Okouna = stránka Přítomní (Ctrl+K → „oko“)'], ['Backspace', 'zpět, kde jsem byl'], ['?', 'tato nápověda'], ['Esc', 'zavřít']
   ];
+  /* Kontextová nápověda: nahoře „Tady“ (co platí pro tuto stránku), pod tím
+     „Co je co“ (vysvětlení prvků, které vzhled a skript přidávají),
+     dole všechny klávesy. Klávesy fungují, jen když se nepíše do pole. */
+  var NAPOVEDA_TADY = [
+    { kde: function () { return jeKlub(); }, titul: 'V klubu', body: [
+      ['J / K', 'skok na další / předchozí příspěvek'], ['N', 'napsat příspěvek (okno jde přetáhnout, 📌 ho vrátí)'],
+      ['T', 'stroj času – posuvník do historie klubu; Shift+T zpět do přítomnosti'], ['[ / ]', 'starší / novější stránka'],
+      ['L', 'sbalit všechna vlákna do lišt'], ['P', 'vlákno do plovoucího okna'], ['S', 'síť příbuzných klubů'],
+      ['E', 'emoce u jmen skrýt / ukázat; 🙂 v pruhu = nálada stránky'], ['A', '🐟 akvárium – videohovor okounů'], ['C', 'čistý režim (jen text, O = papír)']] },
+    { kde: function () { return !!$('.boards-section'); }, titul: 'Na titulce', body: [
+      ['J / K', 'pohyb po dlaždicích klubů, Enter otevře'], ['Ctrl+K', 'najít klub nebo příkaz psaním'],
+      ['W', 'předpověď nálad – které kluby se smějí, které se hádají']] },
+    { kde: function () { return !!$('.active-users'); }, titul: 'Magické oko (Přítomní)', body: [
+      ['klik', 'na tvář = jeho poslední příspěvek; Shift+klik = profil'], ['čipy', 'filtr podle místa; dvojklik = jen toto'],
+      ['záře', 'barva emoce z jeho posledního příspěvku (6 h)']] },
+    { kde: function () { return !!$('.favorites-page'); }, titul: 'Oblíbené', body: [
+      ['⇅', 'vlastní pořadí dlaždic (tlačítko Uspořádat)'], ['J / K', 'pohyb po dlaždicích, Enter otevře']] }
+  ];
+  var NAPOVEDA_CO = [
+    ['záře u jména', 'emoce příspěvku ze smajlíků, emoji, srdíček, vykřičníků a slov. Série (😂😂😂) přidá, co autor píše pořád, ubere'],
+    ['☀ ⛈ 🌧 u klubu', 'nálada klubu za 48 h s nadsázkou jako počasí; víc v předpovědi (W)'],
+    ['tečka u data', 'najetím myší přesný čas; v chronologickém čtení brány po hodinách a dnech'],
+    ['levý panel', 'všechno ovládání; ⇤ sbalí (B), úchyt ⠿ ho uvolní jako plovoucí'],
+    ['🩺', 'když se něco nenačítá: Ctrl+K → „test“ a výsledek pošli']
+  ];
+  function vyplnNapovedu() {
+    var karta = $('.hbx-help-card');
+    if (!karta) return;
+    karta.textContent = '';
+    function radek(r, cil) {
+      var d = el('div', 'hbx-help-card__row');
+      d.appendChild(el('kbd', null, r[0]));
+      d.appendChild(el('span', null, r[1]));
+      cil.appendChild(d);
+    }
+    function sekce(titul, radky, tr) {
+      var s2 = el('section', 'hbx-help-card__sekce' + (tr ? ' ' + tr : ''));
+      s2.appendChild(el('b', 'hbx-help-card__titul', titul));
+      radky.forEach(function (r) { radek(r, s2); });
+      karta.appendChild(s2);
+    }
+    NAPOVEDA_TADY.forEach(function (c) { try { if (c.kde()) sekce('Tady: ' + c.titul, c.body, 'hbx-help-card__sekce--tady'); } catch (e) { /* nic */ } });
+    sekce('Co je co', NAPOVEDA_CO, 'hbx-help-card__sekce--co');
+    sekce('Všechny klávesy (když nepíšeš do pole)', ZKRATKY, 'hbx-help-card__sekce--klavesy');
+    karta.appendChild(el('p', 'hbx-help-card__pata', 'okoun-kapybara · skript ' + VERZE + ' · klik kamkoli = zavřít'));
+  }
   function modulKlavesy() {
     if (modulKlavesy.hotovo) return;
     modulKlavesy.hotovo = true;
@@ -2175,6 +2223,7 @@
         if (html.classList.contains('hbx-usporadat')) { prepniUsporadani(false); return; }
         if (casPanel) { zavriCas(); return; }
         if (emoPanel) { zavriEmoPanel(); return; }
+        if (emoPocasiOkno) { emoOtevriPocasi(); return; }
         if (akvPanel) { zavriAkvPanel(); return; }
         if (sitOkno) { zavriSit(); return; }
         if (html.classList.contains('hbx-cisty')) { prepniCisty(false); return; }
@@ -2205,6 +2254,7 @@
       else if (k === 'u' && NASTAVENI.opu) prepniOpu();
       else if (k === 's' && NASTAVENI.sit) prepniSit();
       else if (k === 'e' && NASTAVENI.emoce) emoPrepniViditelnost();
+      else if (k === 'w' && NASTAVENI.emoce) emoOtevriPocasi();
       else if (k === 'a' && NASTAVENI.akvarium && jeKlub()) prepniAkvPanel();
       else if (k === 't' && NASTAVENI.cas && e.shiftKey) { if (jeKlub()) skokNa(''); }
       else if (k === 't' && NASTAVENI.cas) otevriCas();
@@ -2220,13 +2270,7 @@
     });
     var karta = el('div', 'hbx-help-card');
     karta.setAttribute('role', 'dialog');
-    karta.setAttribute('aria-label', 'Klávesové zkratky');
-    ZKRATKY.forEach(function (r) {
-      var radek = el('div', 'hbx-help-card__row');
-      radek.appendChild(el('kbd', null, r[0]));
-      radek.appendChild(el('span', null, r[1]));
-      karta.appendChild(radek);
-    });
+    karta.setAttribute('aria-label', 'Nápověda a klávesové zkratky');
     karta.addEventListener('click', function () { napoveda(false); });
     document.body.appendChild(karta);
   }
@@ -5321,55 +5365,64 @@
   function slova(vzor) { return new RegExp('(?<![\\p{L}\\d])(?:' + vzor + ')(?![\\p{L}])', 'giu'); }
   var EMO = [
     { k: 'radost', z: '😄', n: 'radost',
-      e: /[😀😃😄😁😆😂🤣😊🙂☺😇🥳🎉😎😺😸]/gu,
-      t: /(?:^|\s)(?::-?\)+|:-?D+|x-?D+|=\)+|\^_?\^)(?=\s|$|[.,!?])/gi,
+      e: /[😀😃😄😁😆😂🤣😊🙂☺😇🥳🎉😎😺😸😹😅😋😌🤭🥲]/gu,
+      t: /(?:^|\s)(?::-?\)+|:-?D+|x-?D+|=\)+|\^_?\^+)(?=\s|$|[.,!?])/gi,
       s: slova('(?:(?:c?ha){2,}\\p{L}*|(?:he){2,}\\p{L}*|lol|jupí+|hurá+|paráda|super|skvěl\\p{L}*|bezva|výborn\\p{L}*|radost\\p{L}*|těš[íi]m)') },
     { k: 'laska', z: '❤', n: 'láska',
-      e: /[❤♥💕💖💗💘💙💚💛💜🧡🖤🤍💞💓😍🥰😘😻🤗]/gu,
-      t: /<3+/g,
+      e: /[❤♥💕💖💗💘💙💚💛💜🧡🖤🤍💞💓💝💟❣💋😍🥰😘😚😙😻🤗🌹]/gu,
+      t: /<3+|(?:^|\s):-?\*+(?=\s|$|[.,!?])/g,
       s: slova('(?:miluj\\p{L}*|miluji|zbožňuj\\p{L}*|lásk\\p{L}*|láska|pusinky|objímám)') },
     { k: 'pratelstvi', z: '🤝', n: 'přátelství',
-      e: /[🤝🙏👍👋🍻🫂🫶]/gu,
-      t: null,
+      e: /[🤝🙏👍👋🍻🫂🫶👌✌🤙💐☕🍺🥂]/gu,
+      t: /(?:^|\s)\+1(?=\s|$|[.,!?])/g,
       s: slova('(?:díky|dík\\p{L}*|děkuj\\p{L}*|souhlas\\p{L}*|máš pravdu|přesně tak|držím palce|kamarád\\p{L}*|přátel\\p{L}*|podpor\\p{L}*|jsem s tebou|chápu tě|vítej\\p{L}*|zdravím)') },
     { k: 'udiv', z: '😮', n: 'překvapení',
-      e: /[😮😯😲😳🤯😵]/gu,
-      t: /(?:^|\s)(?::-?[oO0]+)(?=\s|$|[.,!?])|\?!|!\?/g,
+      e: /[😮😯😲😳🤯😵😦🫢⁉‼]/gu,
+      t: /(?:^|\s)(?::-?[oO0]+|[oO]_[oO])(?=\s|$|[.,!?])|\?!|!\?/g,
       s: slova('(?:wow|páni|cože|vážně\\?|fakt\\?|no teda|jéje|ty jo|neuvěřiteln\\p{L}*|šok\\p{L}*)') },
     { k: 'ironie', z: '😏', n: 'ironie',
-      e: /[😏🙄😉😜😝😛🤪🤔]/gu,
-      t: /(?:^|\s)(?:;-?\)+|:-?[Pp]+)(?=\s|$|[.,!?])/g,
+      e: /[😏🙄😉😜😝😛🤪🤔🙃🤨😑😐🤷🤦🫠]/gu,
+      t: /(?:^|\s)(?:;-?\)+|:-?[Pp]+|:-?\/)(?=\s|$|[.,!?])/g,
       s: slova('(?:no jasně|jasně jasně|ehm|aha aha|to určitě|no nazdar)') },
     { k: 'smutek', z: '😢', n: 'smutek',
-      e: /[😢😭😞😔☹🙁😿💔🥺😥]/gu,
+      e: /[😢😭😞😔☹🙁😿💔🥺😥😪😓😩😫]/gu,
       t: /(?:^|\s)(?::-?\(+|:'-?\(+|;-?\()(?=\s|$|[.,!?])/g,
       s: slova('(?:bohužel|škoda|smut\\p{L}*|chudá\\p{L}*|rip|soustrast\\p{L}*|stýská|brečím|bulím|je mi líto)') },
     { k: 'strach', z: '😨', n: 'strach',
-      e: /[😨😰😱😧😟😬]/gu,
+      e: /[😨😰😱😧😟😬😖😣🫣]/gu,
       t: null,
       s: slova('(?:bojím|strach\\p{L}*|děs\\p{L}*|hrůz\\p{L}*|panik\\p{L}*|pomoc\\p{L}*|obáv\\p{L}*|nervóz\\p{L}*)') },
     { k: 'vztek', z: '😠', n: 'hněv',
-      e: /[😠😡🤬👿💢🖕]/gu,
+      e: /[😠😡🤬👿💢🖕😤👊]/gu,
       t: /(?:^|\s)>:-?\(/g,
       s: slova('(?:kurv\\p{L}*|sakra|krucinál|prdel\\p{L}*|hajzl\\p{L}*|debil\\p{L}*|idiot\\p{L}*|kret[ée]n\\p{L}*|zmrd\\p{L}*|štve|naser\\p{L}*|nasr\\p{L}*|vztek\\p{L}*|zuř\\p{L}*|hnusák\\p{L}*)') },
     { k: 'odpor', z: '🤢', n: 'znechucení',
-      e: /[🤢🤮💩😒]/gu,
+      e: /[🤢🤮💩😒🚽]/gu,
       t: null,
       s: slova('(?:fuj+|bl[eé]+h?|hnus\\p{L}*|nechutn\\p{L}*|odporn\\p{L}*|eklhaft\\p{L}*)') },
     { k: 'nadseni', z: '⚡', n: 'nadšení',
-      e: /[🔥🚀💪🤩✨🙌👏]/gu,
+      e: /[🔥🚀💪🤩✨🙌👏🎊🏆💯🥇⭐🌟⚡]/gu,
       t: null,
       s: slova('(?:konečně|jooo+|jedeme|bomba|pecka|nářez|husté|boží)') }
   ];
   var EMO_MAPA = {};
-  EMO.forEach(function (e) { EMO_MAPA[e.k] = e; });
+  EMO.forEach(function (e) {
+    EMO_MAPA[e.k] = e;
+    // série: tři a víc piktogramů téže emoce za sebou (😂😂😂, ❤️❤️❤️)
+    e.serie = new RegExp('(?:' + e.e.source + '[\\uFE0F\\u200D\\u{1F3FB}-\\u{1F3FF}\\s]*){3,}', 'gu');
+  });
+  // série psaných emotikonů a smíchu: :-))))  :((((  xDDD  hahahaha
+  var EMO_SERIE_TEXT = { radost: /:-?\){3,}|x-?D{3,}|:-?D{3,}|(?:c?ha){4,}|(?:he){4,}/gi, smutek: /:'?-?\({3,}/g, laska: /<3{3,}/g, ironie: /;-?\){3,}/g };
   function emoPocet(re, text) { if (!re) return 0; re.lastIndex = 0; var m = text.match(re); return m ? m.length : 0; }
   function emoAnalyza(text) {
     text = String(text || '');
     if (!text.trim()) return null;
     var skore = {};
+    var serie = {};
     EMO.forEach(function (e) {
       var s = emoPocet(e.e, text) * 1.2 + emoPocet(e.t, text) * 1 + emoPocet(e.s, text) * .6;
+      var sr = emoPocet(e.serie, text) + emoPocet(EMO_SERIE_TEXT[e.k], text);
+      if (sr) { serie[e.k] = sr; s += sr * .8; }   // série = silnější projev
       if (s) skore[e.k] = s;
     });
     // vykřičníky: zesilují, a když nic jiného, jsou samy nadšením
@@ -5386,6 +5439,8 @@
     var hlavni = poradi[0], h = skore[hlavni] + (vykr.length && skore[hlavni] === .4 + zesileni ? 0 : zesileni);
     if (h < .8) return null;
     var vysledek = { k: hlavni, sila: h < 1.6 ? 1 : h < 3 ? 2 : 3, skore: h };
+    if (serie[hlavni]) vysledek.serie = serie[hlavni];
+    if (vykr.some(function (v) { return v.length >= 5; })) vysledek.serie = (vysledek.serie || 0) + 1;
     if (poradi[1] && skore[poradi[1]] >= 1 && skore[poradi[1]] >= skore[hlavni] * .6) vysledek.k2 = poradi[1];
     return vysledek;
   }
@@ -5436,6 +5491,7 @@
   }
   function emoZapamatuj(n, v, t, slug) {
     if (!n || (slug && jeOmezeny(slug))) return;
+    emoDoDeniku(n, v, t, slug);
     t = t || Date.now();
     var p = emoPamet(), z = p[n];
     if (z && z.t > t) return;
@@ -5448,6 +5504,157 @@
       Object.keys(p).sort(function (a, b) { return p[b].t - p[a].t; }).slice(600).forEach(function (k) { delete p[k]; });
       uloz('hbx2-emo-pamet', p);
     }, 800);
+  }
+  /* Deník emocí (7 dní, nejvýš 2500 příspěvků): klíč „nick|čas“ → emoce,
+     síla, klub. Z něj se počítá nálada klubů (48 h) a „povaha“ okouna
+     (jak často a jak prožívá) – žádný obsah, jen tyto značky. */
+  var EMO_DENIK_TTL = 7 * 86400000;
+  var emoDenikData = null, emoDenikCasovac = 0;
+  function emoDenik() {
+    if (!emoDenikData) { emoDenikData = nacti('hbx2-emo-denik', {}); if (!emoDenikData || typeof emoDenikData !== 'object') emoDenikData = {}; }
+    return emoDenikData;
+  }
+  function emoDoDeniku(n, v, t, slug) {
+    if (!n || !t || !slug || jeOmezeny(slug)) return;
+    var d = emoDenik(), klic = n + '|' + t;
+    var z = v ? [v.k, v.sila, String(slug).toLowerCase()] : [0, 0, String(slug).toLowerCase()];
+    if (d[klic] && d[klic][0] === z[0] && d[klic][1] === z[1]) return;
+    d[klic] = z;
+    clearTimeout(emoDenikCasovac);
+    emoDenikCasovac = setTimeout(function () {
+      var hranice = Date.now() - EMO_DENIK_TTL;
+      var klice = Object.keys(d).filter(function (k) {
+        var tt = +k.slice(k.lastIndexOf('|') + 1);
+        if (tt < hranice || jeOmezeny(d[k][2])) { delete d[k]; return false; }
+        return true;
+      });
+      if (klice.length > 2500) klice.sort(function (a, b) { return +b.slice(b.lastIndexOf('|') + 1) - +a.slice(a.lastIndexOf('|') + 1); }).slice(2500).forEach(function (k) { delete d[k]; });
+      uloz('hbx2-emo-denik', d);
+      emoKlubyCache = null;
+    }, 1200);
+  }
+  /* Povaha okouna za 7 dní: kolik příspěvků, kolik s emocí, nejčastější emoce. */
+  function emoPovaha(n) {
+    var d = emoDenik(), p = { c: 0, e: 0, k: {} };
+    Object.keys(d).forEach(function (k) {
+      if (k.slice(0, k.lastIndexOf('|')) !== n) return;
+      p.c++;
+      if (d[k][0]) { p.e++; p.k[d[k][0]] = (p.k[d[k][0]] || 0) + 1; }
+    });
+    return p;
+  }
+  /* Síla podle zvyku autora: běžná emoce (≥ 75 % jeho příspěvků) o stupeň
+     slabší, vzácná u jinak věcného okouna (≤ 20 %) o stupeň silnější. */
+  function emoPodleZvyku(n, v) {
+    if (!v || !n) return v;
+    var p = emoPovaha(n);
+    if (p.c < 6) return v;
+    var podil = (p.k[v.k] || 0) / p.c, s = v.sila;
+    if (podil >= .75 && s > 1) s--;
+    else if (p.e / p.c <= .2 && s < 3) s++;
+    if (s === v.sila) return v;
+    var w = {}; Object.keys(v).forEach(function (k) { w[k] = v[k]; });
+    w.sila = s; w.zvyk = s < v.sila ? 'bezne' : 'vzacne';
+    return w;
+  }
+  /* Nálada klubů za 48 h – s nadsázkou jako předpověď počasí. */
+  var EMO_POCASI = {
+    radost: ['☀', 'jasno', 'řehot až do noci'],
+    laska: ['🌈', 'duha', 'líbánky'],
+    pratelstvi: ['🌤', 'pohoda', 'všichni se objímají'],
+    nadseni: ['🔥', 'teplo', 'vře to'],
+    udiv: ['⚡', 'blýská se', 'padají čelisti'],
+    ironie: ['🌫', 'mlhavo', 'sarkasmus se dá krájet'],
+    smutek: ['🌧', 'prší', 'slzavé údolí'],
+    strach: ['🌪', 'větrno', 'panika na palubě'],
+    vztek: ['⛈', 'bouřky', 'lítají židle'],
+    odpor: ['💨', 'nevlídno', 'ohrnuté nosy']
+  };
+  var emoKlubyCache = null;
+  function emoNaladyKlubu() {
+    if (emoKlubyCache && Date.now() - emoKlubyCache.t < 60000) return emoKlubyCache.m;
+    var d = emoDenik(), hranice = Date.now() - 48 * 3600000, m = {};
+    Object.keys(d).forEach(function (k) {
+      var tt = +k.slice(k.lastIndexOf('|') + 1);
+      if (tt < hranice) return;
+      var z = d[k], slug = z[2];
+      if (!slug || jeOmezeny(slug)) return;
+      var o = m[slug] || (m[slug] = { slug: slug, c: 0, e: 0, sila: 0, k: {}, lide: {} });
+      o.c++;
+      if (z[0]) { o.e++; o.sila += z[1]; o.k[z[0]] = (o.k[z[0]] || 0) + z[1]; o.lide[k.slice(0, k.lastIndexOf('|'))] = 1; }
+    });
+    Object.keys(m).forEach(function (slug) {
+      var o = m[slug];
+      var k0 = Object.keys(o.k).sort(function (a, b) { return o.k[b] - o.k[a]; })[0];
+      if (!k0 || o.e < 3) { delete m[slug]; return; }
+      o.hlavni = k0;
+      o.lidi = Object.keys(o.lide).length;
+      // intenzita: podíl emotivních příspěvků × průměrná síla
+      var i = (o.e / o.c) * (o.sila / o.e);
+      o.stupen = i >= 1.8 ? 3 : i >= 1 ? 2 : 1;
+      var p = EMO_POCASI[k0];
+      o.znak = p[0];
+      o.slovo = o.stupen === 3 ? p[2] : p[1];
+    });
+    emoKlubyCache = { t: Date.now(), m: m };
+    return m;
+  }
+  function emoPopisKlubu(o) {
+    return o.znak + ' ' + o.slovo + ' – ' + EMO_MAPA[o.hlavni].n + ' (' + SILA_SLOVY[o.stupen] + ') · ' + o.e + ' z ' + o.c + ' příspěvků za 48 h nese emoci · ' +
+      (o.lidi === 1 ? '1 okoun' : o.lidi + (o.lidi < 5 ? ' okouni' : ' okounů'));
+  }
+  /* Odznáček nálady u názvu klubu v seznamech (titulka, Oblíbené, panel, témata). */
+  function emoOdznakyKlubu() {
+    var m = emoNaladyKlubu();
+    $$('a.row[href^="/boards/"]').forEach(function (a) {
+      var cil = $('.name-block', a) || $('.name', a);
+      if (!cil) return;
+      var slug = a.getAttribute('href').slice(8).split(/[?#/]/)[0].toLowerCase();
+      var o = m[slug];
+      var hodnota = o ? o.znak + ' ' + o.slovo : null;
+      nastavAtr(cil, 'data-hbx-nalada', hodnota);
+      if (o) { nastavAtr(cil, 'data-hbx-nalada-k', o.hlavni); nastavAtr(cil, 'data-hbx-nalada-s', String(o.stupen)); cil.title = emoPopisKlubu(o); }
+      else { nastavAtr(cil, 'data-hbx-nalada-k', null); nastavAtr(cil, 'data-hbx-nalada-s', null); }
+    });
+  }
+  /* Okno „Předpověď nálad“: kluby seřazené podle síly nálady. */
+  var emoPocasiOkno = null;
+  function emoOtevriPocasi() {
+    if (emoPocasiOkno) { emoPocasiOkno.remove(); emoPocasiOkno = null; return; }
+    var m = emoNaladyKlubu();
+    var o = el('section', 'hbx-pocasi hbx-plovouci');
+    o.setAttribute('role', 'dialog');
+    o.setAttribute('aria-label', 'Předpověď nálad v klubech');
+    var hlava = el('div', 'hbx-pocasi__hlava');
+    hlava.appendChild(el('b', 'hbx-pocasi__titul', '🌦 Předpověď nálad'));
+    hlava.appendChild(tlacitko('hbx-okno__btn', '×', 'Zavřít (Esc)', function () { emoOtevriPocasi(); }));
+    o.appendChild(hlava);
+    o.appendChild(el('p', 'hbx-pocasi__pod', 'S nadsázkou: jak se v posledních 48 hodinách v klubech projevují emoce – ze smajlíků, emoji, srdíček, vykřičníků a typických slov v příspěvcích, které tvůj prohlížeč viděl. Kluby s omezeným vstupem se nepočítají.'));
+    var kluby = Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.stupen - a.stupen || b.e - a.e; });
+    if (!kluby.length) o.appendChild(el('p', 'hbx-pocasi__prazdno', 'Zatím málo dat. Předpověď se plní, jak čteš kluby (a jak si Magické oko načítá jejich nové příspěvky).'));
+    var sez = el('ol', 'hbx-pocasi__seznam');
+    var jmena = {};
+    $$('a.row[href^="/boards/"]').forEach(function (a) { var n = $('.name', a); if (n) jmena[a.getAttribute('href').slice(8).split(/[?#/]/)[0].toLowerCase()] = n.textContent.trim(); });
+    kluby.slice(0, 30).forEach(function (k) {
+      var li = el('li', 'hbx-pocasi__klub hbx-emo--' + k.hlavni);
+      li.setAttribute('data-hbx-emo', k.hlavni);
+      li.setAttribute('data-hbx-emo-sila', String(k.stupen));
+      var a = el('a', 'hbx-pocasi__odkaz');
+      a.href = '/boards/' + k.slug;
+      a.appendChild(el('i', 'hbx-pocasi__znak', k.znak));
+      a.appendChild(el('span', 'hbx-pocasi__jmeno', jmena[k.slug] || k.slug.replace(/_/g, ' ')));
+      a.appendChild(el('span', 'hbx-pocasi__slovo', k.slovo));
+      var mix = el('span', 'hbx-pocasi__mix');
+      Object.keys(k.k).sort(function (x, y) { return k.k[y] - k.k[x]; }).slice(0, 4).forEach(function (e) { mix.appendChild(el('span', null, EMO_MAPA[e].z)); });
+      a.appendChild(mix);
+      a.title = emoPopisKlubu(k);
+      li.appendChild(a);
+      sez.appendChild(li);
+    });
+    o.appendChild(sez);
+    document.body.appendChild(o);
+    emoPocasiOkno = o;
+    if (typeof udelejTahatelne === 'function') udelejTahatelne(o, hlava);
   }
   function emoZPameti(n) {
     var z = emoPamet()[n];
@@ -5478,6 +5685,7 @@
       var v = emoAnalyza(text);
       var casP = $('time[datetime]', a);
       if (!omezenyTady()) emoZapamatuj(emoAutor(a), v, casP ? Date.parse(casP.getAttribute('datetime')) || 0 : 0, sitSlug());
+      v = emoPodleZvyku(emoAutor(a), v);
       if (!v) { a.setAttribute('data-hbx-emo', 'nic'); a.removeAttribute('data-hbx-emo-sila'); if (st) st.remove(); return; }
       a.setAttribute('data-hbx-emo', v.k);
       a.setAttribute('data-hbx-emo-sila', v.sila);
@@ -5517,8 +5725,12 @@
       if (!st || !a.hbxEmo) return;
       var v = a.hbxEmo, n = emoAutor(a), l = lide[n] || {};
       var souhrn = Object.keys(l).sort(function (x, y) { return l[y] - l[x]; }).map(function (k) { return EMO_MAPA[k].z + '×' + l[k]; }).join(' ');
+      var pov = n ? emoPovaha(n) : null;
       var popis = EMO_MAPA[v.k].n + ' – ' + SILA_SLOVY[v.sila] + (v.k2 ? ', k tomu ' + EMO_MAPA[v.k2].n : '') +
-        (n ? '\n' + n + ' na této stránce: ' + souhrn : '');
+        (v.serie ? ' · série' : '') +
+        (v.zvyk === 'bezne' ? ' · u něj běžné, ubráno' : v.zvyk === 'vzacne' ? ' · u něj vzácné, přidáno' : '') +
+        (n ? '\n' + n + ' na této stránce: ' + souhrn : '') +
+        (pov && pov.c >= 3 ? '\nza 7 dní: emoce v ' + pov.e + ' z ' + pov.c + ' příspěvků' : '');
       st.title = popis;
       st.setAttribute('aria-label', 'Emoce: ' + popis.replace(/\n/g, '. '));
     });
@@ -5587,6 +5799,7 @@
     var vyp = tlacitko('hbx-emo-panel__akce', html.classList.contains('hbx-emo-vyp') ? 'Ukázat emoce' : 'Skrýt emoce', 'Klávesa E', function () { emoPrepniViditelnost(); });
     dole.appendChild(vyp);
     if (filtr) dole.appendChild(tlacitko('hbx-emo-panel__akce', 'Zrušit výběr', '', function () { emoFiltr(null); }));
+    dole.appendChild(tlacitko('hbx-emo-panel__akce', '🌦 Nálady klubů', 'Předpověď nálad v klubech za 48 h (W)', function () { zavriEmoPanel(); emoOtevriPocasi(); }));
     p.appendChild(dole);
   }
   function emoPrepniViditelnost() {
@@ -6658,7 +6871,7 @@
       if (NASTAVENI.tvare) modulTvare();
       if (NASTAVENI.sit) modulSit();
       if (NASTAVENI.pritomni) modulPritomni();
-      if (NASTAVENI.emoce) modulEmoce();
+      if (NASTAVENI.emoce) { modulEmoce(); if (!html.classList.contains('hbx-emo-vyp')) emoOdznakyKlubu(); }
       if (NASTAVENI.akvarium) modulAkvarium();
       try { modulCilPrispevku(); } catch (e) { /* nic */ }
       try { modulRadekTlacitek(); } catch (e) { /* nic */ }

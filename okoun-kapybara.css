@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.39
+   verze 1.40
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -64,6 +64,7 @@
   44. DOPLNĚK (skript): PLOVOUCÍ OKNA, VIDEO, KONCEPTY, PALETA, ZEN, STROJ ČASU, PANEL
   45. TISK (a čistý režim skriptu)
   46. PŘIHLÁŠENÍ, REGISTRACE, ZAPOMENUTÉ HESLO
+  47. NÁPOVĚDA /doc, ULOŽENÉ PŘÍSPĚVKY, MOJE OBRÁZKY (stránky z prosince 2026)
    ========================================================================== */
 
 
@@ -4272,8 +4273,17 @@ html[data-ui-mode="standard"] .hbx-help-card {
   color: var(--hb-ink);
   font-size: .85rem;
 }
-html[data-ui-mode="standard"].hbx-help .hbx-help-card { display: grid; gap: 6px; }
-html[data-ui-mode="standard"] .hbx-help-card__row { display: grid; grid-template-columns: 70px 1fr; align-items: center; }
+html[data-ui-mode="standard"].hbx-help .hbx-help-card { display: grid; gap: 12px; }
+html[data-ui-mode="standard"] .hbx-help-card { width: min(560px, calc(100vw - 140px)); max-height: calc(100vh - 28px); overflow: auto; }
+html[data-ui-mode="standard"] .hbx-help-card__sekce { display: grid; gap: 5px; }
+html[data-ui-mode="standard"] .hbx-help-card__sekce--klavesy { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 14px; }
+html[data-ui-mode="standard"] .hbx-help-card__sekce--klavesy > .hbx-help-card__titul { grid-column: 1 / -1; }
+html[data-ui-mode="standard"] .hbx-help-card__sekce--tady { padding: 10px 12px; border-radius: 12px; background: var(--hb-surface-2); }
+html[data-ui-mode="standard"] .hbx-help-card__titul { font: 700 .72rem/1.4 var(--hb-font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--hb-ink-3); }
+html[data-ui-mode="standard"] .hbx-help-card .hbx-help-card__sekce--co .hbx-help-card__row { grid-template-columns: 120px 1fr; }
+html[data-ui-mode="standard"] .hbx-help-card .hbx-help-card__sekce--co kbd { border: 0; padding: 0; font: 600 .8rem/1.4 var(--hb-font-ui); }
+html[data-ui-mode="standard"] .hbx-help-card__pata { margin: 0; color: var(--hb-ink-3); font-size: .72rem; }
+html[data-ui-mode="standard"] .hbx-help-card__row { display: grid; grid-template-columns: 84px 1fr; align-items: baseline; gap: 8px; line-height: 1.4; }
 html[data-ui-mode="standard"] .hbx-help-card kbd {
   justify-self: start;
   padding: 1px 7px;
@@ -7633,18 +7643,18 @@ html[data-ui-mode="standard"][data-hbx] .hbx-prit__tvar.hbx-prit--hleda { animat
 /* Barvy emocí podle Plutchikova kola: radost žlutá, přátelství (důvěra) světle zelená,
    strach zelená, překvapení tyrkysová, smutek modrá, znechucení fialová, hněv červená,
    nadšení (očekávání) oranžová; láska (radost + důvěra) růžová, ironie šedomodrá. */
-html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo, .hbx-emo-panel__radek, .hbx-emo-panel__clovek, [data-hbx-emo]) { --emo-h: 210; --emo-s: 75%; }
-html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--radost, [data-hbx-emo="radost"]) { --emo-h: 50; }
-html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--pratelstvi, [data-hbx-emo="pratelstvi"]) { --emo-h: 95; }
-html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--laska, [data-hbx-emo="laska"]) { --emo-h: 335; }
-html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--nadseni, [data-hbx-emo="nadseni"]) { --emo-h: 28; }
-html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--udiv, [data-hbx-emo="udiv"]) { --emo-h: 190; }
-html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--ironie, [data-hbx-emo="ironie"]) { --emo-h: 250; }
-html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--smutek, [data-hbx-emo="smutek"]) { --emo-h: 220; }
-html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--strach, [data-hbx-emo="strach"]) { --emo-h: 150; }
-html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--vztek, [data-hbx-emo="vztek"]) { --emo-h: 2; }
-html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--odpor, [data-hbx-emo="odpor"]) { --emo-h: 285; }
-html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--ironie, [data-hbx-emo="ironie"]) { --emo-s: 35%; }
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo, .hbx-emo-panel__radek, .hbx-emo-panel__clovek, [data-hbx-emo], [data-hbx-nalada-k]) { --emo-h: 210; --emo-s: 75%; }
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--radost, [data-hbx-emo="radost"], [data-hbx-nalada-k="radost"]) { --emo-h: 50; }
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--pratelstvi, [data-hbx-emo="pratelstvi"], [data-hbx-nalada-k="pratelstvi"]) { --emo-h: 95; }
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--laska, [data-hbx-emo="laska"], [data-hbx-nalada-k="laska"]) { --emo-h: 335; }
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--nadseni, [data-hbx-emo="nadseni"], [data-hbx-nalada-k="nadseni"]) { --emo-h: 28; }
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--udiv, [data-hbx-emo="udiv"], [data-hbx-nalada-k="udiv"]) { --emo-h: 190; }
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--ironie, [data-hbx-emo="ironie"], [data-hbx-nalada-k="ironie"]) { --emo-h: 250; }
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--smutek, [data-hbx-emo="smutek"], [data-hbx-nalada-k="smutek"]) { --emo-h: 220; }
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--strach, [data-hbx-emo="strach"], [data-hbx-nalada-k="strach"]) { --emo-h: 150; }
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--vztek, [data-hbx-emo="vztek"], [data-hbx-nalada-k="vztek"]) { --emo-h: 2; }
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--odpor, [data-hbx-emo="odpor"], [data-hbx-nalada-k="odpor"]) { --emo-h: 285; }
+html[data-ui-mode="standard"][data-hbx] :is(.hbx-emo--ironie, [data-hbx-emo="ironie"], [data-hbx-nalada-k="ironie"]) { --emo-s: 35%; }
 
 html[data-ui-mode="standard"][data-hbx] .hbx-emo {
   display: inline-flex;
@@ -7749,6 +7759,77 @@ html[data-ui-mode="standard"][data-hbx] .hbx-emo-panel__radek > i {
   background: var(--hb-surface);
   box-shadow: 0 0 0 2px hsl(var(--emo-h) var(--emo-s) 55%), 0 0 8px 2px hsl(var(--emo-h) var(--emo-s) 55% / .7);
 }
+/* Nálada klubu u názvu v seznamech (skript, 48 h): drobný štítek „☀ jasno“,
+   „⛈ bouřky“… v barvě emoce; při silné náladě slovo s nadsázkou. */
+html[data-ui-mode="standard"][data-hbx] [data-hbx-nalada]::after {
+  content: attr(data-hbx-nalada);
+  display: inline-block;
+  margin-left: .5em;
+  padding: 0 .5em;
+  border-radius: 999px;
+  background: hsl(var(--emo-h) var(--emo-s) 55% / .14);
+  color: hsl(var(--emo-h) calc(var(--emo-s) * .6) 42%);
+  font: 600 .68rem/1.5 var(--hb-font-ui);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  vertical-align: .1em;
+}
+html[data-ui-mode="standard"][data-hbx][data-theme="dark"] [data-hbx-nalada]::after { color: hsl(var(--emo-h) var(--emo-s) 72%); }
+html[data-ui-mode="standard"][data-hbx] [data-hbx-nalada][data-hbx-nalada-s="3"]::after { box-shadow: 0 0 8px hsl(var(--emo-h) var(--emo-s) 55% / .45); }
+html[data-ui-mode="standard"][data-hbx].hbx-emo-vyp [data-hbx-nalada]::after { content: none; }
+/* Předpověď nálad (okno) */
+html[data-ui-mode="standard"][data-hbx] .hbx-pocasi {
+  position: fixed;
+  top: 84px;
+  right: 24px;
+  z-index: 2500;
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100vh - 110px);
+  overflow: auto;
+  padding: 0 14px 12px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r-l);
+  background: var(--hb-surface);
+  box-shadow: 0 24px 60px -18px rgba(0, 0, 0, .5);
+  color: var(--hb-ink);
+  font-size: .82rem;
+}
+html[data-ui-mode="standard"][data-hbx] .hbx-pocasi__hlava {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -14px;
+  padding: 10px 10px 8px 14px;
+  border-bottom: 1px solid var(--hb-line);
+  background: var(--hb-surface);
+  cursor: grab;
+}
+html[data-ui-mode="standard"][data-hbx] .hbx-pocasi__titul { font: 700 1rem/1.2 var(--hb-font-display); }
+html[data-ui-mode="standard"][data-hbx] .hbx-pocasi__pod,
+html[data-ui-mode="standard"][data-hbx] .hbx-pocasi__prazdno { margin: 8px 0; color: var(--hb-ink-3); font-size: .74rem; line-height: 1.45; }
+html[data-ui-mode="standard"][data-hbx] .hbx-pocasi__seznam { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+html[data-ui-mode="standard"][data-hbx] .hbx-pocasi__odkaz {
+  display: grid;
+  grid-template-columns: 1.6em minmax(0, 1fr) auto;
+  grid-template-areas: "z j s" "z m m";
+  align-items: center;
+  gap: 0 8px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: hsl(var(--emo-h) var(--emo-s) 55% / .08);
+  color: var(--hb-ink);
+  text-decoration: none;
+}
+html[data-ui-mode="standard"][data-hbx] .hbx-pocasi__odkaz:is(:hover, :focus-visible) { background: hsl(var(--emo-h) var(--emo-s) 55% / .18); }
+html[data-ui-mode="standard"][data-hbx] .hbx-pocasi__znak { grid-area: z; font-size: 1.3rem; font-style: normal; text-align: center; }
+html[data-ui-mode="standard"][data-hbx] .hbx-pocasi__jmeno { grid-area: j; overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+html[data-ui-mode="standard"][data-hbx] .hbx-pocasi__slovo { grid-area: s; color: hsl(var(--emo-h) calc(var(--emo-s) * .6) 45%); font-weight: 600; font-size: .76rem; }
+html[data-ui-mode="standard"][data-hbx][data-theme="dark"] .hbx-pocasi__slovo { color: hsl(var(--emo-h) var(--emo-s) 72%); }
+html[data-ui-mode="standard"][data-hbx] .hbx-pocasi__mix { grid-area: m; display: flex; gap: 2px; font-size: .78rem; opacity: .8; }
+html[data-ui-mode="standard"][data-hbx] .hbx-pocasi__klub[data-hbx-emo-sila="3"] .hbx-pocasi__odkaz { box-shadow: inset 3px 0 0 hsl(var(--emo-h) var(--emo-s) 55%); }
 /* Skryté emoce (E) */
 html[data-ui-mode="standard"][data-hbx].hbx-emo-vyp .hbx-emo { display: none; }
 html[data-ui-mode="standard"][data-hbx].hbx-emo-vyp article.post[data-hbx-emo-sila] .avatar-col .avatar::after,
@@ -8730,3 +8811,101 @@ html[data-ui-mode="standard"] .auth-page .oauth-buttons a:not([href*="seznam"]):
 /* ovládání panelu ze skriptu tu nemá co dělat (stránka panel nemá) */
 html[data-ui-mode="standard"]:is(:has(main.auth-page), .hbx-f-auth) :is(.hbx-panel-ovl, .hbx-panel-jazyk, .hbx-panel-vyska) { display: none !important; } /* !important: přebíjí režimy panelu z části 44.11 */
 html[data-ui-mode="standard"]:is(:has(main.auth-page), .hbx-f-auth):not(#hbx-nic) body { padding-left: 0; }
+
+
+/* ==========================================================================
+   47. NÁPOVĚDA /doc, ULOŽENÉ PŘÍSPĚVKY, MOJE OBRÁZKY (stránky z prosince 2026)
+   - „Jak Okoun funguje“ (/doc/…): text v pohodlném sloupci jako kniha,
+     seznam všech stránek nápovědy jako mřížka štítků.
+   - Uložené příspěvky: stejný nadpis jako ostatní stránky.
+   - Moje obrázky: čipy zdroje, ukazatel místa (kvóta) jako tenký pruh,
+     měsíce jako diskrétní mezititulky.
+   ========================================================================== */
+@media screen {
+html[data-ui-mode="standard"] .help-wiki {
+  max-width: 46rem;
+  margin: 12px auto 32px;
+  padding: 22px 28px 26px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r-l);
+  background: var(--hb-surface);
+  box-shadow: var(--hb-shadow);
+  font-family: var(--hb-font-read);
+  line-height: 1.65;
+}
+html[data-ui-mode="standard"] :is(.help-wiki, .saved-posts) h1 {
+  margin: 0 0 .6em;
+  font-family: var(--hb-font-display);
+  font-size: clamp(1.15rem, 1rem + .5vw, 1.5rem);
+  font-weight: 800;
+  letter-spacing: -.02em;
+  line-height: 1.15;
+}
+html[data-ui-mode="standard"] .help-wiki :is(h2, h3) { font-family: var(--hb-font-display); letter-spacing: -.01em; line-height: 1.25; }
+html[data-ui-mode="standard"] .help-wiki .wiki-body a { color: var(--hb-link, var(--hb-primary)); text-underline-offset: .18em; }
+html[data-ui-mode="standard"] .help-wiki :is(code, kbd) {
+  padding: .05em .35em;
+  border: 1px solid var(--hb-line);
+  border-radius: 6px;
+  background: var(--hb-surface-2);
+  font-size: .88em;
+}
+html[data-ui-mode="standard"] .help-wiki .all-pages {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--hb-line);
+}
+html[data-ui-mode="standard"] .help-wiki .all-pages h2 { margin: 0 0 10px; font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--hb-ink-3); }
+html[data-ui-mode="standard"] .help-wiki .all-pages ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+html[data-ui-mode="standard"] .help-wiki .all-pages a {
+  display: inline-block;
+  padding: 3px 10px;
+  border: 1px solid var(--hb-line);
+  border-radius: 999px;
+  color: var(--hb-ink-2);
+  font-family: var(--hb-font-ui);
+  font-size: .82rem;
+  line-height: 1.5;
+  text-decoration: none;
+}
+html[data-ui-mode="standard"] .help-wiki .all-pages a:is(:hover, :focus-visible) { border-color: var(--hb-primary); color: var(--hb-primary); }
+html[data-ui-mode="standard"] .help-wiki .all-pages a[aria-current] { background: var(--hb-primary); border-color: var(--hb-primary); color: var(--hb-primary-ink); }
+html[data-ui-mode="standard"] .saved-posts { max-width: 60rem; margin-inline: auto; }
+
+html[data-ui-mode="standard"] .my-images .coverage-note { margin: 0 0 10px; color: var(--hb-ink-3); font-size: .8rem; }
+html[data-ui-mode="standard"] .my-images .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+html[data-ui-mode="standard"] .my-images .toolbar :is(input.search, select.year) {
+  padding: 6px 12px;
+  border: 1px solid var(--hb-line);
+  border-radius: 999px;
+  background: var(--hb-surface);
+  color: var(--hb-ink);
+  font: inherit;
+}
+html[data-ui-mode="standard"] .my-images .toolbar input.search { flex: 1 1 16rem; }
+html[data-ui-mode="standard"] .my-images .toolbar :is(input.search, select.year):focus-visible { outline: 2px solid var(--hb-primary); outline-offset: 1px; }
+html[data-ui-mode="standard"] .my-images .year-label { color: var(--hb-ink-3); font-size: .8rem; }
+html[data-ui-mode="standard"] .my-images .source-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+html[data-ui-mode="standard"] .my-images .quota { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; color: var(--hb-ink-3); font-size: .78rem; }
+html[data-ui-mode="standard"] .my-images .quota-bar { flex: 0 1 220px; height: 4px; overflow: hidden; border-radius: 999px; background: var(--hb-line); }
+html[data-ui-mode="standard"] .my-images .quota-fill { height: 100%; border-radius: inherit; background: var(--hb-primary); }
+html[data-ui-mode="standard"] .my-images .count { margin-bottom: 6px; color: var(--hb-ink-3); font-size: .78rem; }
+html[data-ui-mode="standard"] .my-images .month-header {
+  margin: 18px 0 8px;
+  font-size: .8rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--hb-ink-3);
+}
+html[data-ui-mode="standard"] .my-images .tile { overflow: hidden; }
+html[data-ui-mode="standard"] .my-images .tile:is(:hover, :focus-visible) { outline: 2px solid var(--hb-primary); outline-offset: 2px; }
+}
+
