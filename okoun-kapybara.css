@@ -6079,6 +6079,12 @@ html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-lis
   html[data-ui-mode="standard"] .pending-approval,
   html[data-ui-mode="standard"] .topic-path .sep:has(+ .pending-approval) { display: none !important; }
 
+  /* hlavička klubu: bez „zobrazit více“, moderátoři jen jmény oddělenými čárkou */
+  html[data-ui-mode="standard"] .board-header .more-toggle,
+  html[data-ui-mode="standard"] .board-header .owner .avatar { display: none !important; }
+  html[data-ui-mode="standard"] .board-header .owner + .owner::before { content: ", "; }
+  html[data-ui-mode="standard"] .board-header .meta-main { cursor: auto !important; gap: 1mm !important; font-size: 9pt !important; color: #444 !important; }
+
   /* 45.10 Směr čtení: šipka nahoře a dole na stránce.
      Okoun řadí vlákna od nejnovějšího (nahoře) ke staršímu; uvnitř vlákna
      jdou odpovědi shora dolů. Chronologický pohled: nejnovější nahoře. */
