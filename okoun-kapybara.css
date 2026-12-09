@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.38.1
+   verze 1.38.2
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -7695,9 +7695,17 @@ html[data-ui-mode="standard"][data-hbx] article.post[data-hbx-emo-sila] .avatar-
   box-shadow: inset 0 0 0 var(--emo-w) hsl(var(--emo-h) var(--emo-s) 55%), inset 0 0 var(--emo-z) calc(var(--emo-z) / 3) hsl(var(--emo-h) var(--emo-s) 55% / var(--emo-a));
 }
 html[data-ui-mode="standard"][data-hbx] :is([data-theme="light"], [data-theme="traditional"]) article.post[data-hbx-emo-sila] .avatar-col .avatar { filter: none; opacity: 1; }
-/* jméno autora: záře kolem jmenovky – vidět i když jsou avatary vypnuté */
+/* jméno autora: záře přímo kolem písmen (žádný rámeček) – vidět i když jsou
+   avatary vypnuté. Ve světlých schématech navíc jemný „zvýrazňovač“ pod spodní
+   polovinou jména, aby barva emoce byla čitelná i na bílém. */
 html[data-ui-mode="standard"][data-hbx] article.post[data-hbx-emo-sila] .post-header .author {
-  box-shadow: 0 0 0 1.5px hsl(var(--emo-h) var(--emo-s) 55%), 0 0 var(--emo-z) calc(var(--emo-z) / 4) hsl(var(--emo-h) var(--emo-s) 55% / var(--emo-a));
+  box-shadow: none;
+  text-shadow: 0 0 2px hsl(var(--emo-h) var(--emo-s) 60% / .9), 0 0 calc(var(--emo-z) * .7) hsl(var(--emo-h) var(--emo-s) 55% / var(--emo-a));
+}
+html[data-ui-mode="standard"][data-hbx]:is([data-theme="light"], [data-theme="traditional"], :not([data-theme])) article.post[data-hbx-emo-sila] .post-header .author {
+  text-shadow: 0 0 calc(var(--emo-z) * .6) hsl(var(--emo-h) var(--emo-s) 50% / var(--emo-a));
+  background: linear-gradient(transparent 58%, hsl(var(--emo-h) var(--emo-s) 62% / .32) 58%, hsl(var(--emo-h) var(--emo-s) 62% / .32) 92%, transparent 92%);
+  border-radius: 2px;
 }
 /* Přítomní a tváře na titulce: záře kolem celého čtverce / karty */
 html[data-ui-mode="standard"][data-hbx] :is(.hbx-prit__tvar, .hbx-tvar)[data-hbx-emo-sila]:not(.hbx-prit--mimo) { --emo-z: 5px; --emo-a: .6; filter: drop-shadow(0 0 var(--emo-z) hsl(var(--emo-h) var(--emo-s) 55% / var(--emo-a))); }
@@ -7744,7 +7752,7 @@ html[data-ui-mode="standard"][data-hbx] .hbx-emo-panel__radek > i {
 /* Skryté emoce (E) */
 html[data-ui-mode="standard"][data-hbx].hbx-emo-vyp .hbx-emo { display: none; }
 html[data-ui-mode="standard"][data-hbx].hbx-emo-vyp article.post[data-hbx-emo-sila] .avatar-col .avatar::after,
-html[data-ui-mode="standard"][data-hbx].hbx-emo-vyp article.post[data-hbx-emo-sila] .post-header .author { box-shadow: none; }
+html[data-ui-mode="standard"][data-hbx].hbx-emo-vyp article.post[data-hbx-emo-sila] .post-header .author { box-shadow: none; text-shadow: none; background: none; }
 html[data-ui-mode="standard"][data-hbx].hbx-emo-vyp :is(.hbx-prit__tvar, .hbx-tvar)[data-hbx-emo-sila] { filter: none; }
 html[data-ui-mode="standard"][data-hbx].hbx-emo-vyp .hbx-emo-legenda { display: none !important; }
 html:not([data-ui-mode="standard"]) :is(.hbx-emo, .hbx-emo-panel, .hbx-emo-btn) { display: none !important; }
