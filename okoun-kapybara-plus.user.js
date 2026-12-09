@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.32
+// @version      0.34
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -100,7 +100,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.32';
+  var VERZE = '0.34';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -152,6 +152,72 @@
   function uloz(klic, hodnota) {
     try { localStorage.setItem(klic, JSON.stringify(hodnota)); } catch (e) { /* plné nebo zakázané úložiště */ }
   }
+  /* Stažení stránky Okouna (tváře, Magické oko, síť).
+     Skript má GM_xmlhttpRequest, takže ve Firefoxu / Tor Browseru běží
+     v izolovaném světě rozšíření a jeho fetch() nejde „za stránku“: Tor
+     (izolace podle první strany) k němu nepřibalí cookie, kterou Cloudflare
+     vydal při ověření prohlížeče → HTTP 403. Proto:
+     1) fetch v kontextu stránky (content.fetch ve Firefoxu, jinak window.fetch),
+     2) když přesto přijde 403 / 503 / ověření Cloudflare, stránka se načte
+        ve skrytém rámu (jako běžné otevření stránky, se všemi cookies)
+        a přečte se z něj; od té chvíle skript používá rovnou rám. */
+  var strankaFetch = (function () {
+    try { if (typeof content !== 'undefined' && content && content !== window && typeof content.fetch === 'function') return content.fetch.bind(content); } catch (e) { /* nic */ }
+    return window.fetch.bind(window);
+  })();
+  var strankaRezim = 'fetch', strankaFronta = Promise.resolve();
+  function strankaJeOvereni(text) { return /<title>\s*(Just a moment|Attention Required|Ověřování|One moment)/i.test(text.slice(0, 3000)) || /cf-chl-|challenge-platform|cf_chl_opt/i.test(text.slice(0, 30000)); }
+  function strankaRamem(url) {
+    var p = strankaFronta.then(function () {
+      return new Promise(function (ok, chyba) {
+        var r = document.createElement('iframe');
+        r.className = 'hbx-ram';
+        r.setAttribute('aria-hidden', 'true');
+        r.tabIndex = -1;
+        r.style.cssText = 'position:fixed;left:-9999px;top:0;width:1200px;height:800px;opacity:0;pointer-events:none;border:0;';
+        var hotovo = false;
+        var stop = setTimeout(function () { konec(null, new Error('rám neodpověděl')); }, 25000);
+        function konec(text, err) {
+          if (hotovo) return;
+          hotovo = true; clearTimeout(stop);
+          try { r.src = 'about:blank'; } catch (e) { /* nic */ }
+          setTimeout(function () { r.remove(); }, 50);
+          if (err) chyba(err); else ok(text);
+        }
+        r.addEventListener('load', function () {
+          var d;
+          try { d = r.contentDocument; } catch (e) { d = null; }
+          if (!d || !d.documentElement) { konec(null, new Error('rám nejde přečíst')); return; }
+          var text = '<!doctype html>' + d.documentElement.outerHTML;
+          if (strankaJeOvereni(text)) { konec(null, new Error('ochrana Cloudflare – otevři Okoun v této kartě znovu a potvrď ověření')); return; }
+          konec(text);
+        });
+        r.src = url;
+        document.body.appendChild(r);
+      });
+    });
+    strankaFronta = p.catch(function () { /* další v řadě */ });
+    return p;
+  }
+  function stranka(url, volby) {
+    function obal(text) { return { ok: true, status: 200, cesta: strankaRezim, text: function () { return Promise.resolve(text); } }; }
+    if (strankaRezim === 'ram') return strankaRamem(url).then(obal);
+    return strankaFetch(url, { credentials: 'include', cache: (volby && volby.cache) || 'default', headers: { 'Accept': 'text/html,application/xhtml+xml' } })
+      .then(function (r) {
+        if (r.ok) return r.text().then(function (t) {
+          if (!strankaJeOvereni(t)) return obal(t);
+          strankaRezim = 'ram';
+          return strankaRamem(url).then(obal);
+        });
+        if (r.status === 403 || r.status === 503 || r.status === 429) {
+          return strankaRamem(url).then(function (t) { strankaRezim = 'ram'; return obal(t); }, function (e) {
+            return { ok: false, status: r.status, chyba: e && e.message, text: function () { return Promise.resolve(''); } };
+          });
+        }
+        return r;
+      });
+  }
+
   var odlozene = {};
   function ulozPozdeji(klic, fn) {      // nezapisovat při každém pohybu myši
     clearTimeout(odlozene[klic]);
@@ -2675,8 +2741,8 @@
     tvareBezi = slug;
     tvarePosledni = Date.now();
     function nactiStranku(adresa) {
-      return fetch(adresa, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
-        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      return stranka(adresa)
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status + (r.chyba ? ' · ' + r.chyba : '')); return r.text(); })
         .then(function (text) { return new DOMParser().parseFromString(text, 'text/html'); });
     }
     function maxCas(d) {
@@ -3033,7 +3099,7 @@
     return out;
   }
   function sitStahni(adresa) {
-    return fetch(adresa, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } }).then(function (r) {
+    return stranka(adresa).then(function (r) {
       if (r.status === 404) return { nenalezen: true };
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.text().then(function (t) { return { text: t }; });
@@ -3043,6 +3109,9 @@
     return sitStahni('/boards/' + encodeURIComponent(slug)).then(function (r) {
       var data = r.nenalezen ? { nenalezen: 1, l: [], tema: [] } : sitZKlubu(r.text, slug);
       sitUloz('k:' + slug, data);
+      if (!r.nenalezen && !sitHl()[slug]) {
+        try { var o = sitVytez(new DOMParser().parseFromString(r.text, 'text/html'), slug); if (o.n) sitHlSloz(slug, o); } catch (e) { /* nic */ }
+      }
     }, function () { sitUloz('k:' + slug, { chyba: 1, l: [], tema: [] }); });
   }
   function sitStahniTema(id) {
@@ -3064,11 +3133,146 @@
     }, function () { sitUloz('t:' + id, { chyba: 1, b: [] }); });
   }
 
+  /* --- HLUBINA: odkazy z příspěvků do minulosti ---
+     Ze stránek klubu (nejnovější, pak ?f=čas o kus starší…) skript čte
+     každý příspěvek: kdo ho napsal, na koho reaguje (Reakce na X), na které
+     kluby a na které weby odkazuje. Ukládá jen součty (hbx2-sit-hl), ne texty.
+     Čte šetrně: 1 stránka za 1,5 s, 12 stran na jedno otevření sítě
+     (tlačítko ⏬ přidá dalších 12), nejvýš 120 stran na klub. Příště
+     pokračuje tam, kde skončil. */
+  var SIT_HL_KOLO = 12, SIT_HL_MAX = 120, SIT_HL_KLUBU = 30;
+  var SIT_MAX_OKOUNI = 14, SIT_MAX_WEBY = 12;
+  function sitHl() { return nacti('hbx2-sit-hl', {}) || {}; }
+  function sitDomena(href) {
+    var u;
+    try { u = new URL(href, location.origin); } catch (e) { return null; }
+    if (!/^https?:$/.test(u.protocol)) return null;
+    var h = u.hostname.toLowerCase().replace(/^(www\d?|m|mobile|amp)\./, '');
+    if (/(^|\.)okoun\.cz$|cloudfront\.net$|^localhost$/.test(h) || !/\./.test(h)) return null;
+    if (h === 'youtu.be') h = 'youtube.com';
+    if (h === 'x.com') h = 'twitter.com';
+    return h;
+  }
+  function sitVytez(d, slug) {
+    var o = { n: 0, od: 0, kl: {}, web: {}, au: {}, re: {}, lk: {}, lp: {} };
+    $$('article.post', d).forEach(function (a) {
+      var au = emoAutor(a);
+      var cas = $('.post-header time[datetime], header time[datetime]', a) || $('time[datetime]', a);
+      var t = cas ? Date.parse(cas.getAttribute('datetime')) || 0 : 0;
+      o.n++;
+      if (t && (!o.od || t < o.od)) o.od = t;
+      if (au) {
+        o.au[au] = (o.au[au] || 0) + 1;
+        var p = a.getAttribute('data-post-id') || (a.id || '').replace(/^p/, '');
+        if (p && (!o.lp[au] || t > o.lp[au][2])) o.lp[au] = [p, a.getAttribute('data-thread-id') || '', t];
+        var rl = $('.reply-link strong', a);
+        var b = rl ? rl.textContent.trim() : '';
+        if (b && b !== au) o.re[au + '>' + b] = (o.re[au + '>' + b] || 0) + 1;
+      }
+      $$('.html-body a[href], .body a[href]', a).forEach(function (x) {
+        var href = x.getAttribute('href'), cil = null;
+        var s = sitSlugZAdresy(href);
+        if (s) { if (s !== slug) { o.kl[s] = (o.kl[s] || 0) + 1; cil = 'k:' + s; } }
+        else { var dm = sitDomena(href); if (dm) { o.web[dm] = (o.web[dm] || 0) + 1; cil = 'w:' + dm; } }
+        if (cil && au) o.lk[au + '|' + cil] = (o.lk[au + '|' + cil] || 0) + 1;
+      });
+    });
+    return o;
+  }
+  function sitOrez(m, n) {
+    var k = Object.keys(m);
+    if (k.length <= n) return m;
+    var out = {};
+    k.sort(function (a, b) { return m[b] - m[a]; }).slice(0, n).forEach(function (x) { out[x] = m[x]; });
+    return out;
+  }
+  function sitTop(m, n) { return Object.keys(m || {}).sort(function (a, b) { return m[b] - m[a]; }).slice(0, n).map(function (k) { return [k, m[k]]; }); }
+  function sitHlSloz(slug, o, znac) {
+    var A = sitHl();
+    var z = A[slug] || (A[slug] = { t: 0, od: 0, str: 0, n: 0, kl: {}, web: {}, au: {}, re: {}, lk: {}, lp: {} });
+    if (o) {
+      ['kl', 'web', 'au', 're', 'lk'].forEach(function (k) { Object.keys(o[k]).forEach(function (x) { z[k][x] = (z[k][x] || 0) + o[k][x]; }); });
+      Object.keys(o.lp).forEach(function (n) { if (!z.lp[n] || o.lp[n][2] > z.lp[n][2]) z.lp[n] = o.lp[n]; });
+      z.n += o.n; z.str++;
+      if (o.od && (!z.od || o.od < z.od)) z.od = o.od;
+      z.kl = sitOrez(z.kl, 80); z.web = sitOrez(z.web, 80); z.au = sitOrez(z.au, 120); z.re = sitOrez(z.re, 200); z.lk = sitOrez(z.lk, 250);
+      var lp = {}; Object.keys(z.au).forEach(function (n) { if (z.lp[n]) lp[n] = z.lp[n]; }); z.lp = lp;
+    }
+    if (znac) Object.keys(znac).forEach(function (k) { z[k] = znac[k]; });
+    z.t = Date.now();
+    var k = Object.keys(A);
+    if (k.length > SIT_HL_KLUBU) k.sort(function (a, b) { return A[a].t - A[b].t; }).slice(0, k.length - SIT_HL_KLUBU).forEach(function (x) { if (x !== slug) delete A[x]; });
+    uloz('hbx2-sit-hl', A);
+    return z;
+  }
+  function sitHlubina(st) {
+    if (!st || st.hlBezi || !sitOkno || sitStav !== st) return;
+    var slug = st.stred, z = sitHl()[slug];
+    if (z && (z.konec || z.str >= SIT_HL_MAX)) { sitHlStav(st); return; }
+    if ((st.hlKolo || 0) >= (st.hlLimit || SIT_HL_KOLO)) { sitHlStav(st); return; }
+    st.hlBezi = true;
+    sitHlStav(st);
+    var url = '/boards/' + encodeURIComponent(slug) + (z && z.str && z.od ? '?f=' + razitko(new Date(z.od - 1000)) : '');
+    stranka(url)
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status + (r.chyba ? ' · ' + r.chyba : '')); return r.text(); })
+      .then(function (txt) {
+        var d = new DOMParser().parseFromString(txt, 'text/html');
+        var o = sitVytez(d, slug);
+        if (!o.n) {
+          if (/cloudflare|challenge|cf-/i.test(txt.slice(0, 20000))) throw new Error('ochrana Cloudflare');
+          sitHlSloz(slug, null, { konec: 1 });
+        } else if (z && z.od && o.od >= z.od) sitHlSloz(slug, null, { konec: 1 });   // starší stránka už není
+        else sitHlSloz(slug, o);
+        st.hlKolo = (st.hlKolo || 0) + 1;
+        st.hlChyba = '';
+      })
+      .catch(function (e) { st.hlChyba = e && e.message || 'síť'; st.hlKolo = 1e9; })
+      .then(function () {
+        st.hlBezi = false;
+        if (!sitOkno || sitStav !== st || st.stred !== slug) return;
+        if (st.hlKolo % 2 === 0 || st.hlKolo > 1e8 || (sitHl()[slug] || {}).konec) { sitVykresli(); if (!st.nacita) st.stav.textContent = st.souhrn; }
+        sitHlStav(st);
+        setTimeout(function () { sitHlubina(st); }, 1500);
+      });
+  }
+  function sitHlStav(st) {
+    var e = st.hlEl;
+    if (!e) return;
+    var z = sitHl()[st.stred];
+    e.textContent = '';
+    var t = '📜 ';
+    if (!z || !z.str) t += st.hlBezi ? 'čtu příspěvky klubu…' : 'historie zatím nepřečtená';
+    else {
+      t += 'přečteno ' + z.str + (z.str === 1 ? ' strana' : z.str < 5 ? ' strany' : ' stran') + ' · ' + z.n + ' příspěvků · zpět do ' + new Date(z.od).toLocaleDateString('cs-CZ');
+      t += ' · ' + Object.keys(z.au).length + ' okounů · ' + Object.keys(z.kl).length + ' klubů · ' + Object.keys(z.web).length + ' webů';
+      if (z.konec) t += ' · až k začátku klubu';
+      else if (z.str >= SIT_HL_MAX) t += ' · strop ' + SIT_HL_MAX + ' stran';
+    }
+    if (st.hlBezi) t += ' · čtu hlouběji…';
+    e.appendChild(el('span', null, t));
+    if (st.hlChyba) e.appendChild(el('b', 'hbx-sit__hl-chyba', ' ⚠ ' + st.hlChyba));
+    var bezi = (st.hlKolo || 0) < (st.hlLimit || SIT_HL_KOLO) && !st.hlChyba;
+    if (!st.hlBezi && !bezi && !(z && (z.konec || z.str >= SIT_HL_MAX))) {
+      e.appendChild(tlacitko('hbx-sit__hl-dal', '⏬ hlouběji', 'Přečíst dalších ' + SIT_HL_KOLO + ' starších stran klubu (1 strana za 1,5 s)', function () {
+        st.hlLimit = (st.hlKolo > 1e8 ? 0 : (st.hlKolo || 0)) + SIT_HL_KOLO;
+        if (st.hlKolo > 1e8) st.hlKolo = 0;
+        st.hlChyba = '';
+        sitHlubina(st);
+      }));
+    }
+  }
+
   /* --- model sítě --- */
   function sitHezkyNazev(slug) { var t = slug.replace(/[_-]+/g, ' ').trim(); return t.charAt(0).toUpperCase() + t.slice(1); }
   function sitPostavGraf(stred) {
     var c = sitCache(), uzly = {}, hrany = {};
     var ted = Date.now();
+    var HL = sitHl();
+    function pisatele(slug, d) {                 // první stránka + přečtená historie
+      var a = (d && d.a ? d.a : []).slice(), h = HL[slug];
+      if (h && h.au) Object.keys(h.au).forEach(function (n) { if (a.indexOf(n) < 0) a.push(n); });
+      return a;
+    }
     function klub(slug, hloubka, nazev) {
       var id = 'k:' + slug, d = c[id];
       var u = uzly[id];
@@ -3092,6 +3296,7 @@
       var k = a.id < b.id ? a.id + '|' + b.id : b.id + '|' + a.id;
       var h = hrany[k];
       if (!h) h = hrany[k] = { a: a.id, b: b.id, typ: typ, ab: false, ba: false };
+      else if (/^(pise|pise2|reakce|web|odkazuje)$/.test(h.typ) || /^(pise|pise2|reakce|web|odkazuje)$/.test(typ)) return h;
       if (typ === 'odkaz') { h.typ = 'odkaz'; if (smer) { if (a.id === h.a) h.ab = true; else h.ba = true; } }
       else if (typ === 'zminka' && h.typ !== 'odkaz') h.typ = 'zminka';
       else if (typ === 'lide' && h.typ !== 'odkaz' && h.typ !== 'zminka') h.typ = 'lide';
@@ -3175,13 +3380,14 @@
       });
     }
     // společní pisatelé: kluby, kde píšou stejní lidé (ze všech přečtených klubů)
-    if (sitStav.lide && sd.a && sd.a.length) {
+    var pisS = pisatele(stred, sd);
+    if (sitStav.lide && pisS.length) {
       var moji = {};
-      sd.a.forEach(function (n) { moji[n] = 1; });
+      pisS.forEach(function (n) { moji[n] = 1; });
       var kandidati = [];
       Object.keys(c).forEach(function (k) {
-        if (k.indexOf('k:') !== 0 || k === 'k:' + stred || !c[k].a) return;
-        var spol = c[k].a.filter(function (n) { return moji[n]; });
+        if (k.indexOf('k:') !== 0 || k === 'k:' + stred) return;
+        var spol = pisatele(k.slice(2), c[k]).filter(function (n) { return moji[n]; });
         if (spol.length >= 2) kandidati.push([k.slice(2), spol]);
       });
       kandidati.sort(function (a, b) { return b[1].length - a[1].length; }).slice(0, 12).forEach(function (x) {
@@ -3191,12 +3397,59 @@
         h.jmena = x[1].slice(0, 8);
       });
       // i mezi sousedy navzájem (jen silné vazby, ať je síť čitelná)
-      var znami = Object.keys(uzly).filter(function (k) { return uzly[k].typ === 'klub' && !uzly[k].stred && c[k] && c[k].a; });
+      var znami = Object.keys(uzly).filter(function (k) { return uzly[k].typ === 'klub' && !uzly[k].stred && pisatele(k.slice(2), c[k]).length; });
       for (var i = 0; i < znami.length; i++) for (var j = i + 1; j < znami.length; j++) {
-        var A = c[znami[i]].a, B = {};
-        c[znami[j]].a.forEach(function (n) { B[n] = 1; });
+        var A = pisatele(znami[i].slice(2), c[znami[i]]), B = {};
+        pisatele(znami[j].slice(2), c[znami[j]]).forEach(function (n) { B[n] = 1; });
         var sp = A.filter(function (n) { return B[n]; });
         if (sp.length >= 3) { var hh = hrana(uzly[znami[i]], uzly[znami[j]], 'lide'); hh.lide = Math.max(hh.lide || 0, sp.length); hh.jmena = hh.jmena || sp.slice(0, 8); }
+      }
+    }
+    // HLUBINA: zmínky klubů z celé přečtené historie, okouni, reakce, weby
+    var hl = HL[stred];
+    if (hl) {
+      if (sitStav.odkazy) sitTop(hl.kl, 14).forEach(function (x) {
+        var u = klub(x[0], uzly['k:' + x[0]] ? uzly['k:' + x[0]].hloubka : 1.2);
+        var h = hrana(s, u, 'zminka');
+        if (h) h.zminek = Math.max(h.zminek || 0, x[1]);
+      });
+      var okn = {};
+      if (sitStav.okouni) {
+        sitTop(hl.au, SIT_MAX_OKOUNI).forEach(function (x) {
+          var lp = hl.lp && hl.lp[x[0]];
+          var u = uzly['o:' + x[0]] = { id: 'o:' + x[0], typ: 'okoun', nick: x[0], n: x[0], c: x[1], hloubka: 1, lp: lp || null, p: lp ? lp[2] : 0, slug: stred };
+          okn[x[0]] = u;
+          var h = hrana(u, s, 'pise');
+          if (h) h.pocet = x[1];
+        });
+        sitTop(hl.re, 400).filter(function (x) { var ab = x[0].split('>'); return okn[ab[0]] && okn[ab[1]]; }).slice(0, 30).forEach(function (x) {
+          var ab = x[0].split('>');
+          var h = hrana(okn[ab[0]], okn[ab[1]], 'reakce');
+          if (h) { h.reakci = (h.reakci || 0) + x[1]; (h.smery || (h.smery = {}))[ab[0]] = x[1]; }
+        });
+        Object.keys(uzly).forEach(function (k) {                    // kde jinde píšou
+          if (k.indexOf('k:') !== 0 || uzly[k].stred) return;
+          pisatele(k.slice(2), c[k]).forEach(function (n) {
+            var o = okn[n];
+            if (o && (o.jinde || 0) < 3) { o.jinde = (o.jinde || 0) + 1; hrana(o, uzly[k], 'pise2'); }
+          });
+        });
+      }
+      if (sitStav.weby) sitTop(hl.web, SIT_MAX_WEBY).forEach(function (x) {
+        var u = uzly['w:' + x[0]] = { id: 'w:' + x[0], typ: 'web', dom: x[0], n: x[0], c: x[1], hloubka: 1.3 };
+        var h = hrana(s, u, 'web');
+        if (h) h.pocet = x[1];
+      });
+      if (sitStav.okouni) {
+        var naOkouna = {};
+        sitTop(hl.lk, 250).forEach(function (x) {
+          var i = x[0].indexOf('|'), n = x[0].slice(0, i), cil = x[0].slice(i + 1);
+          var o = okn[n], cu = uzly[cil];
+          if (!o || !cu || cu.stred || (naOkouna[n] || 0) >= 3) return;
+          naOkouna[n] = (naOkouna[n] || 0) + 1;
+          var h = hrana(o, cu, 'odkazuje');
+          if (h) h.pocet = (h.pocet || 0) + x[1];
+        });
       }
     }
     if (sitStav.temata) Object.keys(uzly).forEach(function (k) { var u = uzly[k]; if (u.typ === 'klub' && !u.stred && u.hloubka <= 1.5) stromTemat(u); });
@@ -3267,16 +3520,30 @@
   }
   function sitPolomer(u) {
     if (u.typ === 'tema') return 13 + Math.max(0, 3 - u.uroven) * 2;
+    if (u.typ === 'okoun') return Math.min(17, 6 + 2.4 * Math.log2(u.c + 1));
+    if (u.typ === 'web') return Math.min(17, 7 + 2.2 * Math.log2(u.c + 1));
     var r = u.c ? 8 + 3.2 * Math.log10(u.c + 1) : 10;
     return Math.min(28, r) + (u.stred ? 6 : 0);
   }
   function sitOdstin(t) { var h = 0; for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 360; return h; }
   function sitStaviUzel(u) {
-    var a = svgEl('a', { 'class': 'hbx-sit__uzel hbx-sit__uzel--' + u.typ + ' hbx-sit--' + u.svezest + (u.stred ? ' hbx-sit__uzel--stred' : '') + (u.nenalezen ? ' hbx-sit__uzel--nenalezen' : '') + (u.hloubka >= 2 ? ' hbx-sit__uzel--daleko' : ''), href: u.typ === 'klub' ? '/boards/' + u.slug : '/topics/' + u.tid });
+    var cil = u.typ === 'klub' ? '/boards/' + u.slug : u.typ === 'tema' ? '/topics/' + u.tid
+      : u.typ === 'web' ? 'https://' + u.dom + '/'
+      : (u.lp ? '/boards/' + encodeURIComponent(u.slug) + (u.lp[1] ? '/t/' + u.lp[1] + '?p=' + u.lp[0] : '') + '#article-' + u.lp[0] : '/boards/' + encodeURIComponent(u.slug));
+    var a = svgEl('a', { 'class': 'hbx-sit__uzel hbx-sit__uzel--' + u.typ + ' hbx-sit--' + u.svezest + (u.stred ? ' hbx-sit__uzel--stred' : '') + (u.nenalezen ? ' hbx-sit__uzel--nenalezen' : '') + (u.hloubka >= 2 ? ' hbx-sit__uzel--daleko' : ''), href: cil });
     a.setAttribute('data-id', u.id);
     a.style.setProperty('--h', sitOdstin(u.slug || u.n));
     var r = sitPolomer(u);
-    if (u.typ === 'klub') {
+    if (u.typ === 'okoun') {
+      a.style.setProperty('--h', tvareOdstin(u.nick));
+      svgEl('circle', { r: r, 'class': 'hbx-sit__kruh hbx-sit__kruh--okoun' }, a);
+      var to = svgEl('text', { 'class': 'hbx-sit__ikona hbx-sit__ikona--okoun', 'font-size': Math.round(r * 1.05), dy: '.35em' }, a);
+      to.textContent = (u.nick.replace(/[^0-9A-Za-zÀ-ž]/g, '').charAt(0) || u.nick.charAt(0) || '?').toUpperCase();
+    } else if (u.typ === 'web') {
+      svgEl('rect', { x: -r * .82, y: -r * .82, width: r * 1.64, height: r * 1.64, rx: 3, transform: 'rotate(45)', 'class': 'hbx-sit__web' }, a);
+      var tw = svgEl('text', { 'class': 'hbx-sit__ikona hbx-sit__ikona--web', 'font-size': Math.round(r * .95), dy: '.35em' }, a);
+      tw.textContent = u.dom.charAt(0).toUpperCase();
+    } else if (u.typ === 'klub') {
       if (u.stred) svgEl('circle', { r: r + 12, 'class': 'hbx-sit__zare' }, a);
       svgEl('circle', { r: r + 4, 'class': 'hbx-sit__prsten' }, a);
       svgEl('circle', { r: r, 'class': 'hbx-sit__kruh' }, a);
@@ -3291,7 +3558,7 @@
     var popis = svgEl('text', { 'class': 'hbx-sit__popis', y: r + 15 }, a);
     popis.textContent = zkrat(u.n || sitHezkyNazev(u.slug || ''), u.stred ? 34 : 24);
     var titul = svgEl('title', null, a);
-    titul.textContent = (u.n || u.slug) + (u.typ === 'tema' ? ' (téma)' : '');
+    titul.textContent = (u.n || u.slug) + (u.typ === 'tema' ? ' (téma)' : u.typ === 'okoun' ? ' (okoun)' : u.typ === 'web' ? ' (web)' : '');
     u.el = a;
     u.r = r;
     return a;
@@ -3308,6 +3575,7 @@
     k.textContent = '';
     k.hidden = !u;
     if (!u) return;
+    if (u.typ === 'okoun' || u.typ === 'web') { sitKartaHl(k, u); return; }
     k.appendChild(el('span', 'hbx-sit__karta-typ', u.typ === 'tema' ? 'téma' + (u.kluby ? ' · ' + u.kluby + ' klubů' : '') : (u.stred ? 'tady jsi' : u.hloubka === 1.5 ? 'stejné téma' : 'klub')));
     k.appendChild(el('b', 'hbx-sit__karta-nazev', u.n || sitHezkyNazev(u.slug || '')));
     if (u.typ === 'klub' && u.tema && u.tema.length) k.appendChild(el('span', 'hbx-sit__karta-cesta', u.tema.slice().reverse().map(function (t) { return t[1]; }).join(' › ')));
@@ -3328,6 +3596,33 @@
       if (h.lide) k.appendChild(el('span', 'hbx-sit__karta-lide', '👥 ' + h.lide + (h.lide < 5 ? ' společní pisatelé: ' : ' společných pisatelů: ') + (h.jmena || []).join(', ') + (h.lide > (h.jmena || []).length ? '…' : '')));
       if (h.zminek) k.appendChild(el('span', 'hbx-sit__karta-zminka', '💬 zmíněn v příspěvcích ' + h.zminek + '×'));
     });
+  }
+  function sitKartaHl(k, u) {
+    var g = sitStav.graf, jm = function (id) { var x = g.uzly[id]; return x ? (x.n || x.slug || x.dom) : id.slice(2); };
+    var reakce = [], odkazy = [], jinde = [], kdo = [];
+    g.hrany.forEach(function (h) {
+      if (h.a !== u.id && h.b !== u.id) return;
+      var druhy = h.a === u.id ? h.b : h.a;
+      if (h.typ === 'reakce') reakce.push([jm(druhy), h.reakci || 1]);
+      else if (h.typ === 'odkazuje') (u.typ === 'web' ? kdo : odkazy).push([jm(druhy), h.pocet || 1]);
+      else if (h.typ === 'pise2') jinde.push(jm(druhy));
+    });
+    function seznam(x) { return x.sort(function (a, b) { return b[1] - a[1]; }).map(function (y) { return y[0] + ' ' + y[1] + '×'; }).join(', '); }
+    if (u.typ === 'okoun') {
+      k.appendChild(el('span', 'hbx-sit__karta-typ', 'okoun · píše v tomto klubu'));
+      k.appendChild(el('b', 'hbx-sit__karta-nazev', u.nick));
+      k.appendChild(el('span', 'hbx-sit__karta-cisla', u.c + ' příspěvků v přečtené historii · naposledy ' + sitPred(u.p)));
+      if (reakce.length) k.appendChild(el('span', 'hbx-sit__karta-lide', '↩ reaguje s: ' + seznam(reakce)));
+      if (odkazy.length) k.appendChild(el('span', 'hbx-sit__karta-zminka', '🔗 odkazuje na: ' + seznam(odkazy)));
+      if (jinde.length) k.appendChild(el('span', 'hbx-sit__karta-odkazy', '✎ píše i v: ' + jinde.join(', ')));
+      k.appendChild(el('span', 'hbx-sit__karta-popis', 'klik = jeho poslední příspěvek tady'));
+    } else {
+      k.appendChild(el('span', 'hbx-sit__karta-typ', 'další místo · web'));
+      k.appendChild(el('b', 'hbx-sit__karta-nazev', u.dom));
+      k.appendChild(el('span', 'hbx-sit__karta-cisla', 'odkazováno ' + u.c + '× v přečtené historii klubu'));
+      if (kdo.length) k.appendChild(el('span', 'hbx-sit__karta-lide', '👤 odkazují: ' + seznam(kdo)));
+      k.appendChild(el('span', 'hbx-sit__karta-popis', 'klik = otevřít web v nové kartě'));
+    }
   }
   function sitZvyrazni(u) {
     var svg = sitStav.svg;
@@ -3354,6 +3649,8 @@
       if (o) { u.x = o.x; u.y = o.y; u.vx = o.vx; u.vy = o.vy; u.pevny = o.pevny; return; }
       if (u.stred) { u.x = 0; u.y = 0; }
       else if (u.typ === 'tema') { u.x = (Math.random() - .5) * 80; u.y = -110 - u.uroven * 90; }
+      else if (u.typ === 'okoun') { var ua = Math.PI * (.15 + .7 * Math.random()); u.x = Math.cos(ua) * 170; u.y = Math.sin(ua) * 150 + 60; }
+      else if (u.typ === 'web') { u.x = 260 + Math.random() * 60; u.y = (Math.random() - .5) * 220; }
       else { var uh = (i / ids.length) * Math.PI * 2; var d = u.hloubka >= 2 ? 280 : 150; u.x = Math.cos(uh) * d; u.y = Math.sin(uh) * d * .8 + 40; }
       u.vx = 0; u.vy = 0;
     });
@@ -3367,6 +3664,9 @@
       var cls = 'hbx-sit__hrana hbx-sit__hrana--' + h.typ + (h.typ === 'odkaz' ? (h.ab && h.ba ? ' hbx-sit__hrana--oboustranna' : ' hbx-sit__hrana--jednosmerna') : '');
       h.el = svgEl('line', { 'class': cls }, vrstvaH);
       if (h.typ === 'lide') h.el.style.strokeWidth = Math.min(7, 1 + (h.lide || 2) * .55).toFixed(1);
+      if (h.typ === 'reakce') h.el.style.strokeWidth = Math.min(6, .8 + (h.reakci || 1) * .45).toFixed(1);
+      if (h.typ === 'pise' || h.typ === 'web') h.el.style.strokeWidth = Math.min(5, .8 + Math.log2((h.pocet || 1) + 1) * .7).toFixed(1);
+      if (h.typ === 'odkazuje') h.el.setAttribute('marker-end', 'url(#hbx-sit-sipka2)');
       if (h.typ === 'zminka') h.el.setAttribute('marker-end', 'url(#hbx-sit-sipka2)');
       if (h.typ === 'odkaz' && !(h.ab && h.ba)) h.el.setAttribute('marker-end', 'url(#hbx-sit-sipka)');
       if (h.typ === 'odkaz' && h.ba && !h.ab) { var x = h.a; h.a = h.b; h.b = x; h.ab = true; h.ba = false; }   // šipka vždy od zdroje k cíli
@@ -3376,13 +3676,13 @@
       var A = graf.uzly[a], B = graf.uzly[b];
       return (B.typ === 'tema' ? 3 : B.hloubka) - (A.typ === 'tema' ? 3 : A.hloubka);
     }).forEach(function (k) { vrstvaU.appendChild(sitStaviUzel(graf.uzly[k])); });
-    var pocK = 0, pocT = 0;
-    ids.forEach(function (k) { if (graf.uzly[k].typ === 'tema') pocT++; else pocK++; });
+    var pocK = 0, pocT = 0, pocO = 0, pocW = 0;
+    ids.forEach(function (k) { var ty = graf.uzly[k].typ; if (ty === 'tema') pocT++; else if (ty === 'okoun') pocO++; else if (ty === 'web') pocW++; else pocK++; });
     function tvar(n, a, b, c) { return n + ' ' + (n === 1 ? a : n > 1 && n < 5 ? b : c); }
-    st.souhrn = tvar(pocK, 'klub', 'kluby', 'klubů') + ' · ' + tvar(pocT, 'téma', 'témata', 'témat');
+    st.souhrn = tvar(pocK, 'klub', 'kluby', 'klubů') + ' · ' + tvar(pocT, 'téma', 'témata', 'témat') + (pocO ? ' · ' + tvar(pocO, 'okoun', 'okouni', 'okounů') : '') + (pocW ? ' · ' + tvar(pocW, 'web', 'weby', 'webů') : '');
     var s = graf.uzly['k:' + st.stred];
     $('.hbx-okno__titul', sitOkno).textContent = '🕸 Síť klubů · ' + (s.n || sitHezkyNazev(st.stred));
-    var prazdno = !graf.hrany.some(function (h) { return h.typ === 'odkaz' || h.typ === 'lide' || h.typ === 'zminka'; });
+    var prazdno = !graf.hrany.some(function (h) { return h.typ !== 'tema' && h.typ !== 'strom'; });
     st.prazdno.hidden = !(prazdno && !st.nacita);
     sitKarta(null);
     st.teplota = Math.max(st.teplota, stary ? .5 : 1);
@@ -3407,15 +3707,18 @@
     g.hrany.forEach(function (h) {
       var p = g.uzly[h.a], q = g.uzly[h.b];
       if (!p || !q) return;
-      var delka = h.typ === 'odkaz' ? (p.hloubka >= 2 || q.hloubka >= 2 ? 130 : 200) : h.typ === 'tema' ? 105 : h.typ === 'lide' ? Math.max(120, 230 - (h.lide || 2) * 12) : h.typ === 'zminka' ? 180 : 120;
+      var delka = h.typ === 'odkaz' ? (p.hloubka >= 2 || q.hloubka >= 2 ? 130 : 200) : h.typ === 'tema' ? 105 : h.typ === 'lide' ? Math.max(120, 230 - (h.lide || 2) * 12) : h.typ === 'zminka' ? 180
+        : h.typ === 'pise' ? Math.max(95, 175 - (h.pocet || 1) * 2) : h.typ === 'pise2' ? 230 : h.typ === 'reakce' ? 85 : h.typ === 'web' ? 210 : h.typ === 'odkazuje' ? 190 : 120;
       var dx = q.x - p.x, dy = q.y - p.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
-      var f = (d - delka) * (h.typ === 'odkaz' || h.typ === 'lide' || h.typ === 'zminka' ? .03 : .05);
+      var f = (d - delka) * (h.typ === 'tema' || h.typ === 'strom' ? .05 : h.typ === 'pise2' || h.typ === 'odkazuje' ? .012 : .03);
       var fx = dx / d * f, fy = dy / d * f;
       p.vx += fx; p.vy += fy; q.vx -= fx; q.vy -= fy;
     });
     U.forEach(function (u) {
       if (u.typ === 'tema') u.vy += ((-170 - u.uroven * 110 - (u.soused ? 40 : 0)) - u.y) * .05;   // témata nahoře, nadtémata ještě výš
       else if (u.hloubka === 1.5) u.vy += (-140 - u.y) * .01;   // sourozenci v tématu kolem svého tématu nahoře
+      else if (u.typ === 'okoun') u.vy += (200 - u.y) * .006;   // okouni pod klubem
+      else if (u.typ === 'web') u.vx += (300 - u.x) * .006;     // weby vpravo
       else u.vy += (90 - u.y) * .004;                            // odkazy spíš pod středem
       u.vx -= u.x * .004; u.vy -= u.y * .002;
       if (u.pevny) { u.vx = 0; u.vy = 0; return; }
@@ -3484,7 +3787,7 @@
     function dalsi() {
       if (!sitOkno || sitStav !== st || st.stred !== stred) return;
       stav();
-      if (!fronta.length || stazeno >= SIT_MAX_STAZENI) { st.nacita = false; sitVykresli(); stav(); return; }
+      if (!fronta.length || stazeno >= SIT_MAX_STAZENI) { st.nacita = false; sitVykresli(); stav(); sitHlubina(st); return; }
       var k = fronta.shift();
       stazeno++;
       var p = k.charAt(0) === 't' ? sitStahniTema(k.slice(2)) : sitStahniKlub(k.slice(2));
@@ -3523,7 +3826,7 @@
     sitOkno.style.top = (geo.y != null ? geo.y : Math.max(12, Math.round((window.innerHeight - h) / 2))) + 'px';
 
     var stavDat = nacti('hbx2-sit-volby', { odkazy: true, temata: true, lide: true }) || {};
-    sitStav = { stred: slug, odkazy: stavDat.odkazy !== false, temata: stavDat.temata !== false, lide: stavDat.lide !== false, v: { k: 1, x: 0, y: 0 }, teplota: 1, hybal: false };
+    sitStav = { stred: slug, odkazy: stavDat.odkazy !== false, temata: stavDat.temata !== false, lide: stavDat.lide !== false, okouni: stavDat.okouni !== false, weby: stavDat.weby !== false, v: { k: 1, x: 0, y: 0 }, teplota: 1, hybal: false };
 
     var lista = el('div', 'hbx-okno__lista hbx-sit__lista');
     lista.appendChild(el('span', 'hbx-okno__titul', '🕸 Síť klubů'));
@@ -3531,7 +3834,7 @@
       var t = tlacitko('hbx-sit__prepinac', znak, popis, function () {
         sitStav[klic] = !sitStav[klic];
         t.setAttribute('aria-pressed', String(sitStav[klic]));
-        uloz('hbx2-sit-volby', { odkazy: sitStav.odkazy, temata: sitStav.temata, lide: sitStav.lide });
+        uloz('hbx2-sit-volby', { odkazy: sitStav.odkazy, temata: sitStav.temata, lide: sitStav.lide, okouni: sitStav.okouni, weby: sitStav.weby });
         sitStav.hybal = false;
         sitVykresli();
         sitNacitej();
@@ -3542,6 +3845,8 @@
     lista.appendChild(prepinac('🔗 odkazy', 'Odkazy ze záhlaví klubů a zmínky v příspěvcích (zapnout / vypnout)', 'odkazy'));
     lista.appendChild(prepinac('▢ témata', 'Strom témat, kluby ve stejném a v sousedních tématech (zapnout / vypnout)', 'temata'));
     lista.appendChild(prepinac('👥 lidé', 'Společní pisatelé: kluby, kde píšou stejní lidé (zapnout / vypnout)', 'lide'));
+    lista.appendChild(prepinac('👤 okouni', 'Okouni tohoto klubu z přečtené historie: kdo tu píše, kdo na koho reaguje, kam odkazují a kde jinde píšou (zapnout / vypnout)', 'okouni'));
+    lista.appendChild(prepinac('🌐 weby', 'Další místa: weby, na které se v klubu odkazuje (zapnout / vypnout)', 'weby'));
     lista.appendChild(tlacitko('hbx-okno__btn', '⤢', 'Vejít se do okna', function () { sitStav.hybal = false; sitVejdiSe(1); sitPohled(); }));
     lista.appendChild(tlacitko('hbx-okno__btn', '⟳', 'Načíst znovu (zapomene uložená data těchto klubů)', function () {
       var c = sitCache(), sd = c['k:' + sitStav.stred];
@@ -3550,6 +3855,8 @@
       if (sd && sd.tema && sd.tema[0]) pryc.push('t:' + sd.tema[0][0]);
       pryc.forEach(function (k) { delete c[k]; });
       uloz('hbx2-sit', c);
+      var A = sitHl(); delete A[sitStav.stred]; uloz('hbx2-sit-hl', A);
+      sitStav.hlKolo = 0; sitStav.hlLimit = 0;
       sitStav.graf = null;
       sitVykresli();
       sitNacitej();
@@ -3563,7 +3870,7 @@
       sitStav.hybal = false;
     }));
     lista.appendChild(tlacitko('hbx-okno__btn hbx-sit__x', '×', 'Zavřít (Esc)', zavriSit));
-    lista.title = 'Najeď na uzel = sousedé · klik = otevřít · kolečko = zoom · tažení = posun nebo přišpendlení · okno přetáhneš za lištu, zvětšíš za roh';
+    lista.title = 'Kruh = klub, malé kolečko = okoun, kosočtverec = web, čtverec = téma · najeď na uzel = sousedé · klik = otevřít · kolečko = zoom · tažení = posun nebo přišpendlení · okno přetáhneš za lištu, zvětšíš za roh';
     sitOkno.appendChild(lista);
 
     var plocha = el('div', 'hbx-sit__plocha');
@@ -3579,7 +3886,7 @@
     var prazdno = el('div', 'hbx-sit__prazdno', 'Záhlaví tohoto klubu neodkazuje na jiné kluby. Síť proto stojí na tématech a na lidech – a čím víc klubů projdeš, tím víc společných pisatelů najde.');
     prazdno.hidden = true;
     var legenda = el('div', 'hbx-sit__legenda');
-    [['hbx-sit__leg--obou', 'odkazují navzájem'], ['hbx-sit__leg--jedno', 'odkaz ze záhlaví'], ['hbx-sit__leg--zminka', 'zmínka v příspěvku'], ['hbx-sit__leg--lide', 'společní pisatelé'], ['hbx-sit__leg--tema', 'téma'], ['hbx-sit__leg--spi', 'spí 90+ dní']].forEach(function (x) {
+    [['hbx-sit__leg--obou', 'odkazují navzájem'], ['hbx-sit__leg--jedno', 'odkaz ze záhlaví'], ['hbx-sit__leg--zminka', 'zmínka v příspěvku'], ['hbx-sit__leg--lide', 'společní pisatelé'], ['hbx-sit__leg--okoun', 'okoun · píše tu'], ['hbx-sit__leg--reakce', 'reagují na sebe'], ['hbx-sit__leg--web', 'web · další místo'], ['hbx-sit__leg--tema', 'téma'], ['hbx-sit__leg--spi', 'spí 90+ dní']].forEach(function (x) {
       var p = el('span', 'hbx-sit__leg ' + x[0]);
       p.appendChild(el('i'));
       p.appendChild(document.createTextNode(x[1]));
@@ -3590,7 +3897,10 @@
     plocha.appendChild(prazdno);
     plocha.appendChild(legenda);
     plocha.appendChild(stavEl);
+    var hlEl = el('div', 'hbx-sit__hlubina');
+    plocha.appendChild(hlEl);
     sitOkno.appendChild(plocha);
+    sitStav.hlEl = hlEl;
     sitStav.svg = svg; sitStav.svet = svet; sitStav.karta = karta; sitStav.prazdno = prazdno; sitStav.stav = stavEl;
 
     /* myš: zoom, posun, tažení uzlů, najetí, klik */
@@ -3653,6 +3963,7 @@
       if (sitStav.potlacKlik && Date.now() - sitStav.potlacKlik < 300) return;
       var u = sitStav.graf.uzly[a.getAttribute('data-id')];
       if (!u || u.stred) return;
+      if (u.typ === 'web') { window.open(a.getAttribute('href'), '_blank', 'noopener,noreferrer'); return; }
       jdiNa(a.getAttribute('href'));
     });
     svg.addEventListener('dblclick', function (e) {     // dvojklik na přišpendlený uzel ho zase pustí
@@ -3683,6 +3994,7 @@
     if (!sitStav || sitStav.stred === slug) return;
     sitStav.stred = slug;
     sitStav.graf = null;
+    sitStav.hlKolo = 0; sitStav.hlLimit = 0; sitStav.hlChyba = '';
     sitStav.hybal = false;
     sitStav.v = { k: 1, x: 0, y: 0 };
     sitVykresli();
@@ -3776,7 +4088,7 @@
     oznam('Hledám poslední příspěvek – ' + o.n + ' v klubu ' + o.kde.n + '…');
     var hotovo = false;
     var pojistka = setTimeout(function () { if (!hotovo) { hotovo = true; t.classList.remove('hbx-prit--hleda'); pritJdi(klub, novy); } }, 6000);
-    fetch(klub + '?f=' + razitko(new Date(Date.now() + 60000)), { credentials: 'same-origin' })
+    stranka(klub + '?f=' + razitko(new Date(Date.now() + 60000)))
       .then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (txt) {
         var mapa = {};
@@ -3974,7 +4286,7 @@
     s.textContent = zari
       ? '✦ Záře u ' + zari + ' z ' + vsech + ' okounů – emoce z jejich posledního příspěvku (za 6 h). Známe poslední příspěvek u ' + znamo + '.'
       : '✦ Záře zatím u nikoho. Oko čte emoce z posledních příspěvků: z klubů, které otevřeš, a z klubů, které si samo načte (pár za 3 minuty). ' + (znamo ? 'U ' + znamo + ' okounů zatím poslední příspěvek bez emoce.' : 'Zatím nemá načtený žádný příspěvek.');
-    s.textContent += ' · skript ' + VERZE + ' · načteno klubů: ' + pritDiag.ok + ' · v paměti ' + Object.keys(emoPamet()).length + ' okounů';
+    s.textContent += ' · skript ' + VERZE + ' · stahuji ' + (strankaRezim === 'ram' ? 'skrytým rámem' : 'přímo') + ' · načteno klubů: ' + pritDiag.ok + ' · v paměti ' + Object.keys(emoPamet()).length + ' okounů';
     if (pritDiag.chyba && Date.now() - pritDiag.kdy < 10 * 60000) s.appendChild(el('b', 'hbx-prit__diag', ' ⚠ ' + pritDiag.chyba));
   }
   function pritDoplnRuby(lide) {
@@ -4010,9 +4322,9 @@
     pritVysBezi = true;
     (function dalsi(i) {
       if (i >= slugy.length) { pritVysBezi = false; return; }
-      fetch('/boards/' + encodeURIComponent(slugy[i]), { credentials: 'same-origin' })
+      stranka('/boards/' + encodeURIComponent(slugy[i]))
         .then(function (r) {
-          if (!r.ok) { pritDiag.chyba = slugy[i] + ': HTTP ' + r.status; pritDiag.kdy = Date.now(); }
+          if (!r.ok) { pritDiag.chyba = slugy[i] + ': HTTP ' + r.status + (r.chyba ? ' · ' + r.chyba : ''); pritDiag.kdy = Date.now(); }
           return r.ok ? r.text() : '';
         })
         .then(function (txt) {
@@ -4137,8 +4449,10 @@
   var pritZmeny = [];
   function pritZiveStahni() {
     if (pritZiveBezi || document.hidden || !$('.active-users')) return;
+    if (strankaRezim === 'ram' && Date.now() - (pritZiveStahni.posledni || 0) < 120000) return;
+    pritZiveStahni.posledni = Date.now();
     pritZiveBezi = true;
-    fetch(location.pathname + location.search, { credentials: 'same-origin', cache: 'no-store' })
+    stranka(location.pathname + location.search, { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (txt) {
         var d = txt && new DOMParser().parseFromString(txt, 'text/html');
@@ -5362,6 +5676,8 @@
     // naše vlastní prvky stránku „nemění“ – nereagovat na ně
     var cizi = zmeny.some(function (z) {
       var t = z.target;
+      var uzly = Array.prototype.slice.call(z.addedNodes).concat(Array.prototype.slice.call(z.removedNodes));
+      if (uzly.length && uzly.every(function (n) { return n.classList && n.classList.contains('hbx-ram'); })) return false;   // skrytý rám pro stahování
       return !(t.closest && t.closest('.hbx-dok, .hbx-koncept, .hbx-paleta, .hbx-panel-ovl, .hbx-hledani-ovl, .hbx-opu, .hbx-opu-pruh, .hbx-psani-lista, .hbx-toast, .hbx-okno__lista, .hbx-cas, .hbx-cas-pruh, .hbx-tvare, .hbx-sit, .hbx-sit-sonda, .hbx-pritomni, .hbx-emo, .hbx-emo-panel, .hbx-akv, .hbx-akv-karta, .hbx-akv-panel'));
     });
     if (!cizi || cekani) return;
