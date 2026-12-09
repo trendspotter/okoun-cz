@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.7.2
+   verze 1.8
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -6207,6 +6207,143 @@ html[data-ui-mode="standard"] .hbx-opu__dlazdice {
 html[data-ui-mode="standard"] .hbx-opu__dlazdice img { width: 100%; height: 100%; object-fit: cover; display: block; }
 html[data-ui-mode="standard"] .hbx-opu__dlazdice:is(:hover, :focus-visible) { border-color: var(--hb-primary); outline: 2px solid var(--hb-primary); outline-offset: -2px; }
 @media print { html[data-ui-mode="standard"] .hbx-opu { display: none !important; } } /* !important: dtto jako část 45 */
+
+/* --- 44.13b Opu přímo u editoru: pruh pod polem pro psaní ------------------
+   Výrazný panel „Obrázky z opu“: velké tlačítko Nahrát z počítače (nebo
+   přetáhnout soubory na panel), karty Nedávné / Moje galerie s řadou
+   velkých náhledů – klik vloží obrázek na místo kurzoru. */
+html[data-ui-mode="standard"] .hbx-opu-pruh {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 10px 0;
+  padding: 12px 14px 14px;
+  border: 2px dashed var(--hb-line-strong);
+  border-radius: 16px;
+  background: var(--hb-surface-2);
+  font-size: .92rem;
+  color: var(--hb-ink-2);
+}
+html[data-ui-mode="standard"] .hbx-opu-pruh--cil { border-style: solid; border-color: var(--hb-primary); background: var(--hb-surface); }
+html[data-ui-mode="standard"] .hbx-opu-pruh__hlava {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+html[data-ui-mode="standard"] .hbx-opu-pruh__nazev {
+  margin-right: 4px;
+  font-family: var(--hb-font-display, inherit);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--hb-ink);
+}
+html[data-ui-mode="standard"] .hbx-opu-pruh__nazev::before { content: "🖼 "; }
+html[data-ui-mode="standard"] :is(.hbx-opu-pruh__btn, .hbx-opu-pruh__karta) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--hb-line-strong);
+  border-radius: 999px;
+  background: var(--hb-surface);
+  color: var(--hb-ink);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+html[data-ui-mode="standard"] :is(.hbx-opu-pruh__btn, .hbx-opu-pruh__karta):hover { border-color: var(--hb-primary); }
+html[data-ui-mode="standard"] .hbx-opu-pruh__btn--hlavni { border-color: var(--hb-primary); background: var(--hb-primary); color: var(--hb-primary-ink, #fff); font-size: 1rem; }
+html[data-ui-mode="standard"] .hbx-opu-pruh__btn--hlavni:hover { color: var(--hb-primary-ink, #fff); filter: brightness(1.08); }
+html[data-ui-mode="standard"] .hbx-opu-pruh__karta { border-color: transparent; background: none; color: var(--hb-ink-2); }
+html[data-ui-mode="standard"] .hbx-opu-pruh__karta[aria-selected="true"] { border-color: var(--hb-primary); background: var(--hb-surface); color: var(--hb-ink); }
+html[data-ui-mode="standard"] .hbx-opu-pruh--zavreny .hbx-opu-pruh__karta[aria-selected="true"] { border-color: transparent; background: none; color: var(--hb-ink-2); }
+html[data-ui-mode="standard"] .hbx-opu-pruh__stav { flex: 1; min-width: 0; color: var(--hb-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-ui-mode="standard"] .hbx-opu-pruh--nahrava .hbx-opu-pruh__stav { color: var(--hb-primary); font-weight: 700; }
+html[data-ui-mode="standard"] .hbx-opu-pruh__jako-obal { display: inline-flex; align-items: center; gap: 6px; color: var(--hb-ink-3); font-size: .85rem; }
+html[data-ui-mode="standard"] .hbx-opu-pruh__jako {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--hb-line-strong);
+  border-radius: 12px;
+  background: var(--hb-surface);
+  color: var(--hb-ink);
+  font: inherit;
+  font-size: .92rem;
+}
+html[data-ui-mode="standard"] .hbx-opu-pruh__sbal { flex: none; width: 40px; min-width: 40px; padding: 0; justify-content: center; transition: rotate .15s var(--hb-ease); }
+html[data-ui-mode="standard"] .hbx-opu-pruh--zavreny .hbx-opu-pruh__sbal { rotate: -90deg; }
+html[data-ui-mode="standard"] .hbx-opu-pruh__rada {
+  display: flex;
+  gap: 10px;
+  min-height: 96px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 2px 6px;
+  scrollbar-width: thin;
+}
+html[data-ui-mode="standard"] .hbx-opu-pruh--zavreny .hbx-opu-pruh__rada { display: none; }
+html[data-ui-mode="standard"] .hbx-opu-pruh__dlazdice {
+  position: relative;
+  flex: none;
+  width: 96px;
+  height: 96px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--hb-line);
+  border-radius: 12px;
+  background: var(--hb-surface);
+  cursor: pointer;
+  transition: translate .12s var(--hb-ease), box-shadow .12s var(--hb-ease);
+}
+html[data-ui-mode="standard"] .hbx-opu-pruh__dlazdice img { display: block; width: 100%; height: 100%; object-fit: cover; }
+html[data-ui-mode="standard"] .hbx-opu-pruh__dlazdice::after {
+  content: "+ vložit";
+  position: absolute;
+  inset: auto 0 0;
+  padding: 4px 0;
+  background: var(--hb-primary);
+  color: var(--hb-primary-ink, #fff);
+  font-size: .75rem;
+  font-weight: 700;
+  text-align: center;
+  opacity: 0;
+  transition: opacity .12s var(--hb-ease);
+}
+html[data-ui-mode="standard"] .hbx-opu-pruh__dlazdice:is(:hover, :focus-visible) { translate: 0 -2px; border-color: var(--hb-primary); box-shadow: 0 0 0 2px var(--hb-primary), var(--hb-shadow); }
+html[data-ui-mode="standard"] .hbx-opu-pruh__dlazdice:is(:hover, :focus-visible)::after { opacity: 1; }
+html[data-ui-mode="standard"] .hbx-opu-pruh__info { align-self: center; color: var(--hb-ink-3); }
+
+/* Psaní příspěvku v panelu: nástroje skriptu (stroj času, tisk, okno opu)
+   do editoru nepatří – opu je v pruhu výše. Ovládání editoru Okouna
+   (formátování, Zrušit, Odeslat) větší a s popisky. */
+@supports selector(:has(a)) {
+  html[data-ui-mode="standard"] .board-toolbar:has(textarea, [contenteditable="true"]) .hbx-cas-btn { display: none; }
+  html[data-ui-mode="standard"] .board-toolbar:has(textarea, [contenteditable="true"]) :is(button, a).🐟-icon-button[aria-label]:not(.hbx-opu-pruh *) {
+    --ib-size: 40px;
+    --ib-icon: 22px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    min-width: 40px;
+    height: 40px;
+    padding: 0 14px 0 10px;
+    border: 1px solid var(--hb-line-strong);
+    border-radius: 999px;
+    background: var(--hb-surface);
+  }
+  html[data-ui-mode="standard"] .board-toolbar:has(textarea, [contenteditable="true"]) :is(button, a).🐟-icon-button[aria-label]:not(.hbx-opu-pruh *)::after {
+    content: attr(aria-label);
+    font-size: .85rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  html[data-ui-mode="standard"] .board-toolbar:has(textarea, [contenteditable="true"]) .🐟-button { min-height: 42px; padding-inline: 20px; font-size: .95rem; }
+}
+@media print { html[data-ui-mode="standard"] .hbx-opu-pruh { display: none !important; } } /* !important: dtto jako část 45 */
 
 
 /* ==========================================================================
