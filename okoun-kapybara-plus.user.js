@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.42
+// @version      0.43
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -100,7 +100,7 @@
     minSirka: 900           // plovoucí okna jen na dost širokém okně prohlížeče (px)
   };
 
-  var VERZE = '0.42';
+  var VERZE = '0.43';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
 
@@ -242,7 +242,8 @@
           if (typ === 'Object') return (hotove[i] = v[1]);
           if (typ === 'BigInt') return (hotove[i] = Number(v[1]));
           if (typ === 'RegExp' || typ === 'URL') return (hotove[i] = String(v[1]));
-          return (hotove[i] = null);              // Promise a jiné zvláštnosti
+          if (typ === 'Promise') return (hotove[i] = { __hbxSlib: h(v[1]) });   // data dorazí později (streamování)
+          return (hotove[i] = null);              // jiné zvláštnosti
         }
         var pole = []; hotove[i] = pole;
         for (var k = 0; k < v.length; k++) if (v[k] !== -2) pole[k] = h(v[k]);
@@ -271,6 +272,140 @@
     fn(v, klic);
     if (Array.isArray(v)) v.forEach(function (x) { dataProjdi(x, fn, (hloubka || 0) + 1, klic); });
     else Object.keys(v).forEach(function (k) { dataProjdi(v[k], fn, (hloubka || 0) + 1, k); });
+  }
+  function dataDosadSliby(v, sliby, hl) {
+    if (!v || typeof v !== 'object' || hl > 40) return v;
+    if ('__hbxSlib' in v) return v.__hbxSlib in sliby ? dataDosadSliby(sliby[v.__hbxSlib], sliby, hl + 1) : null;
+    if (Array.isArray(v)) { for (var i = 0; i < v.length; i++) v[i] = dataDosadSliby(v[i], sliby, hl + 1); return v; }
+    Object.keys(v).forEach(function (k) { v[k] = dataDosadSliby(v[k], sliby, hl + 1); });
+    return v;
+  }
+  /* Čtečka zápisu dat, jak je Okoun (SvelteKit) vkládá do stránky:
+     {a:1,b:"x",c:[…],d:new Date(…)} i s parametry obalové funkce
+     (function(a,b){return {…}}(…)). Nic se nespouští, jen se čte. */
+  function jsCti(s, i) {
+    function ws() { while (i < s.length && /[\s]/.test(s.charAt(i))) i++; }
+    function retezec() {
+      var q = s.charAt(i++), out = '';
+      while (i < s.length) {
+        var c = s.charAt(i++);
+        if (c === q) return out;
+        if (c !== '\\') { out += c; continue; }
+        var e = s.charAt(i++);
+        if (e === 'n') out += '\n'; else if (e === 't') out += '\t'; else if (e === 'r') out += '\r';
+        else if (e === 'b') out += '\b'; else if (e === 'f') out += '\f'; else if (e === 'v') out += '\v'; else if (e === '0') out += '\0';
+        else if (e === 'u') {
+          if (s.charAt(i) === '{') { var z = s.indexOf('}', i); out += String.fromCodePoint(parseInt(s.slice(i + 1, z), 16)); i = z + 1; }
+          else { out += String.fromCharCode(parseInt(s.substr(i, 4), 16)); i += 4; }
+        } else if (e === 'x') { out += String.fromCharCode(parseInt(s.substr(i, 2), 16)); i += 2; }
+        else if (e === '\n') { /* pokračování řádku */ } else out += e;
+      }
+      throw new Error('neukončený řetězec');
+    }
+    function hodnota() {
+      ws();
+      var c = s.charAt(i);
+      if (c === '"' || c === "'") return retezec();
+      if (c === '{') {
+        i++; var o = {};
+        for (;;) {
+          ws();
+          if (s.charAt(i) === '}') { i++; return o; }
+          var k;
+          if (s.charAt(i) === '"' || s.charAt(i) === "'") k = retezec();
+          else { var mk = /^[\w$]+/.exec(s.slice(i, i + 200)); if (!mk) throw new Error('klíč'); k = mk[0]; i += k.length; }
+          ws();
+          if (s.charAt(i) !== ':') throw new Error('čekám :');
+          i++;
+          o[k] = hodnota();
+          ws();
+          if (s.charAt(i) === ',') i++;
+        }
+      }
+      if (c === '[') {
+        i++; var a = [];
+        for (;;) {
+          ws();
+          if (s.charAt(i) === ']') { i++; return a; }
+          if (s.charAt(i) === ',') { i++; a.push(undefined); continue; }
+          a.push(hodnota());
+          ws();
+          if (s.charAt(i) === ',') i++;
+        }
+      }
+      var mn = /^-?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(s.slice(i, i + 40));
+      if (mn) { i += mn[0].length; return Number(mn[0]); }
+      var mi = /^[A-Za-z_$][\w$]*/.exec(s.slice(i, i + 60));
+      if (!mi) throw new Error('neznámý znak ' + c);
+      var slovo = mi[0];
+      i += slovo.length;
+      if (slovo === 'true') return true;
+      if (slovo === 'false') return false;
+      if (slovo === 'null') return null;
+      if (slovo === 'undefined') return undefined;
+      if (slovo === 'NaN' || slovo === 'Infinity') return null;
+      if (slovo === 'void') { hodnota(); return undefined; }
+      if (slovo === 'new') {
+        ws();
+        var mt = /^[\w$]+/.exec(s.slice(i, i + 40)); i += mt ? mt[0].length : 0; ws();
+        if (s.charAt(i) !== '(') return null;
+        i++; ws();
+        var arg = s.charAt(i) === ')' ? undefined : hodnota(); ws();
+        if (s.charAt(i) === ')') i++;
+        return mt && mt[0] === 'Date' ? (typeof arg === 'number' ? new Date(arg).toISOString() : String(arg)) : (mt && /^(Set|Map)$/.test(mt[0]) ? arg || [] : null);
+      }
+      return { __hbxRef: slovo };
+    }
+    var v = hodnota();
+    return { v: v, i: i };
+  }
+  function jsDosad(v, env, hl) {
+    if (!v || typeof v !== 'object' || hl > 60) return v;
+    if ('__hbxRef' in v) return env && v.__hbxRef in env ? env[v.__hbxRef] : null;
+    if (Array.isArray(v)) { for (var i = 0; i < v.length; i++) v[i] = jsDosad(v[i], env, hl + 1); return v; }
+    Object.keys(v).forEach(function (k) { v[k] = jsDosad(v[k], env, hl + 1); });
+    return v;
+  }
+  /* Data uzlu, ve kterém leží postsPage (i streamovaná __sveltekit_….resolve). */
+  function stranaDataZeSkriptu(text) {
+    var idx = text.indexOf('postsPage:');
+    if (idx < 0) return null;
+    var f = text.lastIndexOf('(function(', idx);
+    if (f >= 0 && idx - f < 3000000) {
+      try {
+        var mp = /^\(function\(([^)]*)\)\s*\{\s*return\s*/.exec(text.slice(f, f + 400));
+        if (mp) {
+          var r = jsCti(text, f + mp[0].length);
+          if (r.i > idx) {
+            var j = r.i;
+            while (/[\s;}]/.test(text.charAt(j)) && text.charAt(j) !== '(') j++;
+            var env = {}, jmena = mp[1].split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+            if (text.charAt(j) === '(') {
+              j++;
+              for (var n = 0; n < jmena.length; n++) {
+                var a = jsCti(text, j); env[jmena[n]] = jsDosad(a.v, {}, 0); j = a.i;
+                while (/[\s,]/.test(text.charAt(j))) j++;
+              }
+            }
+            var v = jsDosad(r.v, env, 0);
+            return v && v.data ? v.data : v;
+          }
+        }
+      } catch (e) { /* zkusit jen příspěvky */ }
+    }
+    try { return { postsPage: jsDosad(jsCti(text, idx + 'postsPage:'.length).v, {}, 0) }; } catch (e2) { return null; }
+  }
+  /* Stránka bez <article class="post">, ale s daty v skriptu (Okoun
+     dosílá příspěvky až skriptem) → doplnit příspěvky z dat. */
+  function strankaDoplnZDat(text) {
+    if (/<article[^>]*class="[^"]*\bpost\b/.test(text) || text.indexOf('postsPage:') < 0) return text;
+    var d = stranaDataZeSkriptu(text);
+    if (!d) return text;
+    var umele = dataNaHtml([d], '');
+    var telo = umele.slice(umele.indexOf('<body'), umele.lastIndexOf('</body>'));
+    telo = telo.slice(telo.indexOf('>') + 1);
+    var k = text.lastIndexOf('</body>');
+    return k > 0 ? text.slice(0, k) + '<div class="hbx-z-dat" hidden>' + telo + '</div>' + text.slice(k) : text + telo;
   }
   function dataNaHtml(uzly, url) {
     var skript = uzly.map(function (d) { return '{type:"data",data:' + jsLiteral(d) + '}'; }).join(',\n');
@@ -326,6 +461,12 @@
       if (hlava.type === 'redirect') throw new Error('přesměrování');
       if (hlava.type !== 'data' || !Array.isArray(hlava.nodes)) throw new Error('data: ' + (hlava.type || '?'));
       var uzly = hlava.nodes.filter(function (n) { return n && n.type === 'data' && Array.isArray(n.data); }).map(function (n) { return devalueRozbal(n.data); });
+      // streamovaná data (příspěvky posílá Okoun až za hlavičkou jako „chunk“)
+      var sliby = {};
+      radky.slice(1).forEach(function (r) {
+        try { var c = JSON.parse(r); if (c && c.type === 'chunk' && c.data) sliby[c.id] = devalueRozbal(c.data); } catch (e) { /* nic */ }
+      });
+      uzly = uzly.map(function (u) { return dataDosadSliby(u, sliby, 0); });
       return dataNaHtml(uzly, url);
     });
   }
@@ -371,8 +512,9 @@
       return r.text().then(function (t) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         if (strankaJeOvereni(t)) throw new Error('ověření Cloudflare');
-        var d = new DOMParser().parseFromString(t, 'text/html');
-        return 'HTTP ' + r.status + ', ' + $$('article.post', d).length + ' příspěvků';
+        var hned = (t.match(/<article[^>]*class="[^"]*\bpost\b/g) || []).length;
+        var d = new DOMParser().parseFromString(strankaDoplnZDat(t), 'text/html');
+        return 'HTTP ' + r.status + ', ' + $$('article.post', d).length + ' příspěvků' + (hned ? '' : ' (z dat)') + (t.indexOf('postsPage:') < 0 ? ', bez dat' : '');
       });
     }
     var hlavicky = { credentials: 'include', cache: 'no-store', headers: { 'Accept': 'text/html,application/xhtml+xml' } };
@@ -398,7 +540,10 @@
     }, function (e) { strankaDiag.chyby++; strankaDiag.posledni = url.replace(/^\/boards\//, '') + ': ' + (e && e.message || e); throw e; });
   }
   function strankaJadro(url, volby) {
-    function obal(text) { return { ok: true, status: 200, cesta: strankaRezim, text: function () { return Promise.resolve(text); } }; }
+    function obal(text) {
+      try { text = strankaDoplnZDat(text); } catch (e) { /* nic */ }
+      return { ok: true, status: 200, cesta: strankaRezim, text: function () { return Promise.resolve(text); } };
+    }
     function zaloha(status, jinak) {
       // nejdřív datová cesta (jako aplikace), pak skrytý rám
       return strankaData(url).then(function (t) { strankaRezim = 'data'; return obal(t); }, function (e1) {
