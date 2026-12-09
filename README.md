@@ -2,19 +2,24 @@
 
 Uživatelský styl pro novou verzi Okouna (kapybara.okoun.cz). Styl mění jen vzhled, nic neukládá a nic nikam neposílá. Volitelný skript přidává plovoucí okna a další funkce.
 
-**Verze 1.3** · soubory:
-- `okoun-kapybara.css` – samotný styl (jediné, co je potřeba)
-- `okoun-kapybara-plus.user.js` – volitelný doplněk se skriptem: plovoucí okna, plovoucí video, rozepsané odpovědi, paleta příkazů (viz níže)
+**Verze 1.8** · soubory:
+- `okoun-kapybara.user.css` – styl pro Stylus s **automatickými aktualizacemi** (doporučeno)
+- `okoun-kapybara.css` – stejný styl jako prostý CSS (pro ruční vložení jinam)
+- `okoun-kapybara-plus.user.js` – volitelný doplněk se skriptem: plovoucí okna, plovoucí video, rozepsané odpovědi, paleta příkazů, opu (viz níže)
 - `nahled/` – náhledy jednotlivých stránek
 
-## Instalace
+## Instalace (aktualizuje se sám)
 1. Do prohlížeče nainstaluj rozšíření **Stylus** (Chrome, Edge, Firefox).
-2. Ikona Stylusu → **Spravovat** → **Napsat nový styl**.
-3. Vlož celý obsah `okoun-kapybara.css`.
-4. Dole nastav „Použít na“ → **URL začínající na** → `https://kapybara.okoun.cz/` a ulož (Ctrl+S).
-5. Obnov Okouna (F5). Aktualizace = obsah stylu nahradit novým a uložit.
+2. Otevři odkaz https://raw.githubusercontent.com/trendspotter/okoun-cz/main/okoun-kapybara.user.css – Stylus sám nabídne instalaci. Klikni **Instalovat styl**.
+3. Obnov Okouna (F5).
 
-Pokud by Okoun jednou nabídl vlastní pole pro CSS (Nastavení → Zobrazení), stačí obsah vložit tam. Styl funguje i tehdy, když se načte dřív než styly Okouna.
+Hotovo. Stylus si nové verze stahuje sám (zhruba jednou denně). Hned teď: ikona Stylusu → **Spravovat** → **Zkontrolovat aktualizace** (nebo u stylu ikona ↻).
+
+**Přecházíš ze staršího, ručně vloženého stylu?** Ten se sám neaktualizuje. Ve Stylusu → **Spravovat** u starého stylu „Okoun…“ klikni **Smazat** a pak nainstaluj podle kroku 2. (Oba najednou zapnuté nenechávej, styl by se uplatnil dvakrát.)
+
+Pokud se místo nabídky jen zobrazí text stylu, zkontroluj, že je Stylus zapnutý, a stránku s odkazem obnov (F5).
+
+Pokud by Okoun jednou nabídl vlastní pole pro CSS (Nastavení → Zobrazení), stačí tam vložit obsah `okoun-kapybara.css`. Styl funguje i tehdy, když se načte dřív než styly Okouna.
 
 ## Prohlížeče
 - **Aktuální Chrome, Edge, Firefox, Safari:** všechno.
@@ -190,7 +195,7 @@ Plovoucí okna jsou jen na okně prohlížeče širokém aspoň 900 px. Na telef
 2. Otevři v prohlížeči soubor skriptu přímo z GitHubu: <https://raw.githubusercontent.com/trendspotter/okoun-cz/main/okoun-kapybara-plus.user.js>. Správce skriptů sám nabídne instalaci → **Instalovat**.
    (Jinak: správce → *Nový skript* → smazat předvyplněný text → vložit celý obsah souboru → uložit.)
 3. Načti Okoun znovu (F5). Na `<html>` se objeví `data-hbx="0.5"` a u vláken 📌.
-4. Styl `okoun-kapybara.css` měj dál ve Stylusu jako dosud.
+4. Styl (`okoun-kapybara.user.css`) měj dál ve Stylusu jako dosud.
 
 Aktualizace: když skript nainstaluješ z odkazu na GitHub, správce sám hlídá nové verze.
 
@@ -234,7 +239,7 @@ Skrývání a tlumení jednotlivých příspěvků i uživatelů má Okoun vlast
 Styl je rozdělený do 45 číslovaných částí, jejich seznam je na začátku `okoun-kapybara.css`. Části 1–10 jsou základ (barvy, typografie, hlavní prvky), 11–43 jednotlivé stránky a funkce, 36 a 44 vzhled prvků skriptu. Každou funkční část jde smazat samostatně, zbytek bude fungovat dál.
 
 ## Historie
-- **1.8** – skript 0.10: panel *Obrázky z opu* přímo pod polem pro psaní (nahrát a vložit, nedávné, moje galerie); v okně psaní větší tlačítka s popisky, bez nástrojů skriptu.
+- **1.8** – nový soubor `okoun-kapybara.user.css`: instalace do Stylusu jedním odkazem a automatické aktualizace. Skript 0.10: panel *Obrázky z opu* přímo pod polem pro psaní (nahrát a vložit, nedávné, moje galerie); v okně psaní větší tlačítka s popisky, bez nástrojů skriptu.
 - **1.7.2** – úprava na novou verzi Okouna: pole „Hledat v klubu“ v levém pruhu se už nerozpadá (lupa a pole v jednom řádku), nový lepkavý název klubu v hlavičce je skrytý, protože jeho lupa překrývala hlavní hledání.
 - **1.7.1** – oprava: okamžitá nabídka výsledků hledání se opět ukazuje pod hledacím polem.
 - **1.7** – skript 0.9: okno opu umí velikost a formát, nahrání z adresy, vkládání jako náhled/odkaz, hromadné vložení a kartu *Moje galerie*. Oprava: hledací pole na úvodní stránce se v Toru/Firefoxu rozpadalo na pilulku a samostatné pole.
