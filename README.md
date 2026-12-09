@@ -6,6 +6,7 @@ Uživatelský styl pro novou verzi Okouna (kapybara.okoun.cz). Styl mění jen v
 - `okoun-kapybara.user.css` – styl pro Stylus s **automatickými aktualizacemi** (doporučeno)
 - `okoun-kapybara.css` – stejný styl jako prostý CSS (pro ruční vložení jinam)
 - `okoun-kapybara-plus.user.js` – volitelný doplněk se skriptem: plovoucí okna, plovoucí video, rozepsané odpovědi, paleta příkazů, opu (viz níže)
+- `okoun-kapybara-site.user.js` – samostatný skript 📡 Sítě: čtečka Mastodonu, Bluesky, Lemmy a RSS v plovoucím okně (viz níže)
 - `okoun-kapybara-ai.user.js` – samostatný doplněk **AI agent** v plovoucím okně (viz níže)
 - `nahled/` – náhledy jednotlivých stránek
 
@@ -222,6 +223,49 @@ Skript na Okounu nic nemění a nic tam sám neodesílá. Jediné spojení ven j
 - **Skok na první nepřečtený příspěvek** a návrat tam, kde jsi skončil.
 
 Skrývání a tlumení jednotlivých příspěvků i uživatelů má Okoun vlastní (× u příspěvku → Utlumit / Ignorovat / Blokovat), skript ho proto neduplikuje.
+
+## 📡 Sítě – čtečka českých a slovenských sítí (samostatný skript, verze 0.1)
+Samostatný skript `okoun-kapybara-site.user.js` (nezávisí na `okoun-kapybara-plus`, jde mít jen jeden z nich nebo oba). Přidá vpravo dole tlačítko **📡 Sítě** s počtem novinek. Otevře plovoucí okno s novinkami z dalších sítí: **jen čtení**, každá položka má odkaz **originál ↗**, odpovídá se na původní službě.
+
+![Okno Sítě v tmavém tématu (ukázková data)](nahled/site/site-tmave.png)
+
+| Funkce | Jak se ovládá |
+|---|---|
+| **Okno** | Chytíš za záhlaví a přesuneš, za pravý dolní roh zvětšíš, ▁ (nebo dvojklik na záhlaví) sbalí do lišty, × zavře. Poloha a velikost se pamatují. **📌** = okno zůstane otevřené i po obnovení stránky. **Shift+N** otevře / zavře. Na telefonu je okno list ze spodu obrazovky. |
+| **Záložky** | *Vše* (všechno podle času, stejný příspěvek ze dvou kanálů jen jednou) a záložka pro každý zdroj. Číslo = nové od posledního pohledu. Nové položky mají barevný proužek. Čárkovaný okraj záložky = zdroj teď nejde načíst (najetím uvidíš proč). |
+| **Hledat v načtených** | Pole nad seznamem filtruje text, autora i účet. |
+| **⟳** | Zkontrolovat všechno hned. Jinak skript kontroluje sám (výchozí každých 10 minut, jde 5–60 min nebo jen ručně), jen když je karta Okouna vidět, a po dvou zdrojích najednou, aby nezahltil ani Tor. |
+| **⚙ Zdroje** | Zapnout / vypnout, ↑ přesunout, 🗑 odebrat, **Přidat zdroj** = vlož adresu a skript pozná, o co jde (Mastodon instance, štítek nebo účet, Bluesky kanál, účet nebo hledání `bsky: slovo`, Lemmy komunita, jinak RSS/Atom). Před přidáním zdroj zkusí načíst. Náhledy obrázků jdou vypnout, tlačítko 📡 taky (pak jen Shift+N; při novinkách se samo ukáže). |
+
+![Zdroje a nastavení](nahled/site/site-zdroje.png)
+
+### Které sítě jdou a proč (ověřeno 9. 12. 2026)
+| Síť | Jde? | Jak | Výchozí zdroje |
+|---|---|---|---|
+| **Mastodon** (české instance) | ✅ | Veřejné API `timelines/public?local=true`, štítky `timelines/tag/…`, účty přes jejich RSS `…/@nick.rss`. Bez přihlášení, pokud správce instance anonymní čtení nevypnul. | MastodonCzech (mastodonczech.cz, ~5 800 účtů), Witter (witter.cz, ~1 900) |
+| **Bluesky** | ✅ (kanály a účty) / ⚠ (hledání) | Veřejné API `public.api.bsky.app`: kanály (`getFeed`) a účty (`getAuthorFeed`) jdou bez přihlášení. Hledání (`searchPosts`) Bluesky kvůli zátěži bez přihlášení občas blokuje (HTTP 403) – skript to řekne. | CZ+SK média, Slovakia; vypnuté: SK bez politiky, noví Češi |
+| **Lemmy** | ✅ | Veřejné API `api/v3/post/list`. Česká scéna je malá. | lemmy.world c/czech |
+| **AbcLinuxu, Root.cz, Lupa.cz, Novinky, …** | ✅ přes RSS | Diskuse/poradna AbcLinuxu má vlastní RSS, ostatní weby RSS článků. Komentáře pod články RSS většinou nemají. | AbcLinuxu diskuse; vypnuté: Root.cz zprávičky, Novinky.cz |
+| **Reddit** (r/czech, r/Slovakia) | ❌ | Reddit 13. 11. 2026 vypnul RSS a veřejné API bez registrace ukončuje (leden–březen 2027). | – |
+| **X / Twitter** | ❌ | Čtení přes API je jen placené, veřejné zrcadlo (Nitter) skončilo. | – |
+| **Facebook, Instagram, Threads, TikTok** | ❌ | Bez přihlášení a schválené aplikace nic nevydají; čtení stránek by byl scraping, který podmínky zakazují. | – |
+| **Diskuse Seznam/Novinky, iDNES, Aktuality.sk, Pravda.sk, Pokec.sk** | ❌ (diskuse) | Komentáře nemají veřejné API ani RSS, číst by je šlo jen stahováním stránek (scraping), což podmínky webů nedovolují. Články přes RSS jdou přidat ručně (⚙ → vložit adresu RSS). | – |
+| **Nyx.cz** | ⏸ později | Má oficiální API pro mobilní aplikace, ale jen s přihlášením tvým účtem (token). Šlo by přidat jako volitelný zdroj, kde se přihlásíš sám. | – |
+
+### Instalace
+Stejně jako hlavní skript: v Tampermonkey/Violentmonkey otevři <https://raw.githubusercontent.com/trendspotter/okoun-cz/main/okoun-kapybara-site.user.js> → **Instalovat** (nebo *Nový skript* → vložit celý obsah souboru → uložit) a načti Okoun znovu. Správce se zeptá na povolení přístupu k serverům zdrojů (`@connect`) – potvrď. Bez povolení `GM_xmlhttpRequest` jdou jen Mastodon, Bluesky a Lemmy, RSS ne.
+
+### Soukromí a podmínky služeb
+- Jen veřejná rozhraní, která služby samy nabízejí ke čtení bez přihlášení. Žádné čtení stránek za přihlášením.
+- Požadavky jdou bez tvých cookies (`anonymous`), skript nic neodesílá, nic nepublikuje a do Okouna nic nepíše.
+- Text z cizích služeb se vkládá jen jako čistý text, odkazy se otevírají v nové kartě bez předání adresy Okouna (`noreferrer`). Citlivé obrázky (NSFW) jsou rozmazané, dokud na ně nenajedeš.
+- Seznam zdrojů, nastavení a poslední novinky (nejvýš 40 na zdroj) jsou jen v tomto prohlížeči (localStorage, klíče `hbx-site-…`).
+
+### Co by šlo dál
+- Nyx.cz s vlastním přihlášením (oficiální API).
+- Upozornění, když se ve zdroji objeví slovo nebo jméno, které sleduješ.
+- Vlákno z Mastodonu / Bluesky rozbalit přímo v okně (odpovědi pod příspěvkem).
+- Tlačítko 📡 v levém panelu doplňku kapybara+ místo rohu obrazovky.
 
 ## AI agent (samostatný doplněk) – verze 0.1
 Plovoucí okno s umělou inteligencí přímo v Okounu. Je to **samostatný skript** `okoun-kapybara-ai.user.js`: funguje s Hlubinou i bez ní, s doplňkem kapybara+ i bez něj. S Hlubinou převezme její barvy a vypadá jako ostatní plovoucí okna.
