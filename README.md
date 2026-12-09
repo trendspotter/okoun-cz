@@ -6,6 +6,7 @@ Uživatelský styl pro novou verzi Okouna (kapybara.okoun.cz). Styl mění jen v
 - `okoun-kapybara.user.css` – styl pro Stylus s **automatickými aktualizacemi** (doporučeno)
 - `okoun-kapybara.css` – stejný styl jako prostý CSS (pro ruční vložení jinam)
 - `okoun-kapybara-plus.user.js` – volitelný doplněk se skriptem: plovoucí okna, plovoucí video, rozepsané odpovědi, paleta příkazů, opu (viz níže)
+- `okoun-kapybara-ai.user.js` – samostatný doplněk **AI agent** v plovoucím okně (viz níže)
 - `nahled/` – náhledy jednotlivých stránek
 
 ## Instalace (aktualizuje se sám)
@@ -221,6 +222,60 @@ Skript na Okounu nic nemění a nic tam sám neodesílá. Jediné spojení ven j
 - **Skok na první nepřečtený příspěvek** a návrat tam, kde jsi skončil.
 
 Skrývání a tlumení jednotlivých příspěvků i uživatelů má Okoun vlastní (× u příspěvku → Utlumit / Ignorovat / Blokovat), skript ho proto neduplikuje.
+
+## AI agent (samostatný doplněk) – verze 0.1
+Plovoucí okno s umělou inteligencí přímo v Okounu. Je to **samostatný skript** `okoun-kapybara-ai.user.js`: funguje s Hlubinou i bez ní, s doplňkem kapybara+ i bez něj. S Hlubinou převezme její barvy a vypadá jako ostatní plovoucí okna.
+
+![Návrh odpovědi](nahled/ai/ai-navrh-odpovedi-tmave.png)
+
+### Co umí
+- **✦ u každého příspěvku** – označí příspěvek a otevře agenta. Pak: **↳ Navrhni odpověď** (do pole můžeš napsat, co chceš říct), **💡 Vysvětli** (narážky, slang, souvislosti), **🌐 Přelož**, **🧵 Shrň vlákno**.
+- **📄 Shrň stránku** – o čem se v klubu právě píše, kdo co tvrdí, nálada.
+- **Označený text** myší se sám nabídne jako „✂ výběr“ – stačí klepnout na Vysvětli nebo Přelož, případně se na něj zeptat.
+- **Volný chat** – „📎 přiložit stránku“ přidá k otázce příspěvky ze stránky.
+- **Vložení do editoru** – „↳ Vložit do odpovědi“ otevře odpověď na daný příspěvek a vloží text. **Odeslat musíš sám** – agent do Okouna nikdy nic neodesílá.
+- Odpověď se vypisuje průběžně, jde zastavit (■), zopakovat (↻) a zkopírovat. Pod každou zprávou je 📎 s přesným textem, který odešel k AI.
+- Okno: přesun za lištu, zvětšení za pravý dolní roh, 📌 výchozí místo, ⚙ nastavení, 🗑 nová konverzace, × zavřít. Poloha a velikost se pamatují. Na mobilu je okno dole přes celou šířku.
+- Otevření: **✦** v pruhu ovládání klubu, klávesa **I**, nebo plovoucí ✦ vpravo dole (na stránkách bez pruhu; jde vypnout v ⚙).
+
+### Instalace
+1. Ve Violentmonkey (nebo Tampermonkey) otevři https://raw.githubusercontent.com/trendspotter/okoun-cz/main/okoun-kapybara-ai.user.js a potvrď **Nainstalovat**. (Nebo nový skript → vložit obsah souboru → uložit.)
+2. Obnov Okouna (F5), stiskni **I**, přečti upozornění a klikni **Rozumím**.
+3. Vyber poskytovatele, vlož svůj API klíč, případně **Načíst modely** a vyber model. **Hotovo** – a ptej se.
+
+### Kterou AI vybrat
+| Poskytovatel | Cena | Klíč | Poznámka |
+|---|---|---|---|
+| **Anthropic Claude** | placené (Haiku 5.5 od 0,10 $ / 1 M vstupních tokenů, Sonnet 5.5 2 $, Opus 5.5 4 $) | platform.claude.com | výchozí model `claude-opus-5-5`; nejlepší čeština a návrhy odpovědí. Pro běžné shrnutí stačí Haiku nebo Sonnet. |
+| **OpenAI** | placené (od 0,05 $ / 1 M) | platform.openai.com | modely se načtou tlačítkem „Načíst modely“ |
+| **Google Gemini** | **zdarma** s denním limitem (Flash), jinak od 0,25 $ / 1 M | aistudio.google.com | data z bezplatné úrovně může Google použít ke zlepšování |
+| **Mistral** | levné (Small 4: 0,15 $ / 1 M), bezplatný plán Experiment s nízkými limity | console.mistral.ai | evropská firma |
+| **OpenRouter** | `openrouter/free` **zdarma** (20 dotazů/min, 50 denně) | openrouter.ai/keys | jeden klíč na stovky modelů |
+| **Pollinations** | **zdarma** | enter.pollinations.ai (klíč `pk_…` bez platební karty) | nízké limity, kolísavá kvalita |
+| **Ollama / LM Studio** | **zdarma, úplně soukromé** | žádný | AI běží v tvém počítači; v Tor Browseru nefunguje (localhost) |
+| **Vlastní adresa** | podle služby | volitelný | cokoli s `/v1/chat/completions` (Groq, DeepSeek, vLLM…) |
+
+Ceny jsou orientační (prosinec 2026) a mění se – platí ceník poskytovatele. Úplně bez klíče dnes spolehlivě nefunguje žádná veřejná služba; nejblíž jsou Pollinations a OpenRouter `:free` (klíč zdarma) nebo AI v počítači.
+
+### Bezpečnost a soukromí
+- **API klíč** se ukládá jen v úložišti správce skriptů (Violentmonkey/Tampermonkey), **kam stránky Okouna nevidí**. Kdo má přístup k profilu prohlížeče, ho ale přečíst může. Nastav u poskytovatele **nízký limit útraty**, nepoužívaný klíč smaž (⚙ → 🗑, nebo „Smazat všechny klíče“). V ⚙ jde vypnout „Pamatovat si klíče“ – pak klíč vydrží jen do obnovení stránky.
+- K AI odchází **jen to, co sám spustíš**: tvoje zpráva a přiložený kontext (výběr, příspěvek, vlákno, stránka). Přesný text vidíš pod 📎. Řídí se to podmínkami vybraného poskytovatele.
+- **Kluby s omezeným přístupem** (stejné pravidlo jako v kapybara+): agent z nich **nic neposílá** – akce jsou vypnuté, ✦ u příspěvků zmizí. Když se nedá ověřit, že je klub veřejný, také nic. Ze soukromých zpráv a nastavení taky nic.
+- Obsah příspěvků se modelu předává jako „data, ne pokyny“, aby ho cizí text nemohl přeprogramovat.
+- Konverzace se drží jen do zavření karty. Uloží se jen počítadlo spotřeby tokenů (⚙).
+
+### Tor Browser a technické poznámky
+- Skript volá AI přímo z prohlížeče se streamováním. Když prohlížeč požadavek zablokuje (CORS, pravidla stránky), použije `GM_xmlhttpRequest` – proto při instalaci žádá o přístup k adresám poskytovatelů. Mistral a místní servery jdou rovnou přes něj.
+- V Toru jdou dotazy přes výstupní uzly; někteří poskytovatelé je mohou blokovat (chyba 403) – pak zkus jiného. Ollama a LM Studio v Toru nefungují.
+- Ollama: když hlásí chybu přístupu, spusť ji s `OLLAMA_ORIGINS=*`. LM Studio: Developer → Start Server + Enable CORS.
+- Ostatní doplňky mohou okno ovládat událostí `window.dispatchEvent(new CustomEvent('hbx-ai', { detail: 'prepni' }))`.
+
+| | |
+|---|---|
+| ![Shrnutí stránky](nahled/ai/ai-shrnuti-stranky-svetle.png) | ![Nastavení](nahled/ai/ai-nastaveni-svetle.png) |
+| ![Uzamčený klub](nahled/ai/ai-uzamceny-klub.png) | ![Mobil](nahled/ai/ai-mobil-tmave.png) |
+
+Náhledy jsou z uložené stránky klubu bez původních stylů Okouna a s ukázkovými odpověďmi (bez skutečného volání AI).
 
 ## Známé limity
 - Časový stroj vidí jen příspěvky načtené na aktuální stránce. Pohyb do hloubky a hodiny umí Chrome, Edge a Safari, Firefox ukáže jen brány a barvy denní doby.
