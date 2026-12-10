@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara · Paměť (hledání podle významu)
 // @namespace    okoun-kapybara-pamet
-// @version      0.4.3
+// @version      0.4.4
 // @description  Osobní paměť čtenáře Okouna: veřejné kluby, které si přečteš, si prohlížeč pamatuje podle významu – souvislosti napříč kluby, dlouhé memy, synonyma okounštiny. Jen pro tebe, nic nesdílí. chytré hledání ve veřejných klubech uložených v tvém prohlížeči. Navenek obyčejné pole, uvnitř význam (volitelně neuronový model v prohlížeči), okounština z Okopædie a sdělení obrázků. ≈ podobné, ⟿ proměny v čase. Nic neodesílá, kluby s omezeným přístupem vynechává.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -108,7 +108,7 @@
   if (!/^(localhost$|127\.)/.test(location.hostname) && !document.documentElement.hasAttribute('data-ui-mode')) return;
   window.__hbxPamet = true;
 
-  var VERZE = '0.4.3';
+  var VERZE = '0.4.4';
   var KLIC = 'hbx-pamet-';
   var html = document.documentElement;
   var D = 128;                  // rozměr otisku (vektoru) slova a příspěvku
@@ -3193,12 +3193,14 @@
       }).observe(okno);
     }
   }
+  function pravyPruh() { var v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hb-pravy-pruh')); return isFinite(v) ? v : 0; }
   function umisti() {
     var w = Math.min(stav.w || 560, window.innerWidth - 16);
     var h = Math.min(stav.h || 640, window.innerHeight - 16);
-    var x = stav.x == null ? window.innerWidth - w - 16 : stav.x;
+    var pruh = pravyPruh();   // pruh nástrojů u pravé hrany – okno se otevírá vlevo od něj
+    var x = stav.x == null ? window.innerWidth - w - 16 - pruh : stav.x;
     var y = stav.y == null ? Math.max(8, Math.round((window.innerHeight - h) / 2)) : stav.y;
-    x = Math.min(Math.max(x, 8 - w + 120), window.innerWidth - 120);
+    x = Math.max(Math.min(x, window.innerWidth - pruh - 8 - w), 8 - w + 120);
     y = Math.min(Math.max(y, 8), window.innerHeight - 40);
     okno.style.width = w + 'px'; okno.style.height = h + 'px';
     okno.style.left = x + 'px'; okno.style.top = y + 'px';

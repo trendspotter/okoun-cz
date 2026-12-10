@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.60
+// @version      0.61
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -148,7 +148,7 @@
   }
   var BEZ_LIDI = DISKRETNI || ANONYM;   // nic o konkrétních lidech
 
-  var VERZE = '0.60';
+  var VERZE = '0.61';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
   if (DISKRETNI) html.setAttribute('data-hbx-diskretni', '');
@@ -192,8 +192,12 @@
      ====================================================================== */
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  /* Prvky, které vyrobil tento skript – hlídač změn stránky na jejich
+     vnitřní změny nereaguje (jinak se sám roztáčí dokola). */
+  var naseUzly = typeof WeakSet === 'function' ? new WeakSet() : null;
   function el(tag, cls, text) {
     var e = document.createElement(tag);
+    if (naseUzly) naseUzly.add(e);
     if (cls) e.className = cls;
     if (text === '📌') e.appendChild(ikonaPin());   // jeden špendlík všude – stejný jako u Okouna
     else if (text != null) e.textContent = text;   // vždy jen text, nikdy HTML z cizích příspěvků
@@ -262,6 +266,13 @@
     b.setAttribute('aria-label', popis);
     b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); fn(e); });
     return b;
+  }
+  /* Zapisuje jen při skutečné změně – zbytečný zápis = přepočet stylů
+     a nové kolo hlídače změn. */
+  function nastavText(e, t) { if (e.textContent !== t) e.textContent = t; }
+  function nastavPopis(e, t) {
+    if (e.title !== t) e.title = t;
+    if (e.getAttribute('aria-label') !== t) e.setAttribute('aria-label', t);
   }
   function zkrat(t, n) {
     t = (t || '').replace(/\s+/g, ' ').trim();
@@ -1190,13 +1201,12 @@
   }
   function pouzijSbaleni(sec, id) {
     var ano = jeSbalene(id) && !sec.classList.contains('hbx-okno');
-    sec.classList.toggle('hbx-sbaleno', ano);
+    if (sec.classList.contains('hbx-sbaleno') !== ano) sec.classList.toggle('hbx-sbaleno', ano);
     var b = $(':scope > .hbx-sbal', sec);
     if (b) {
-      b.textContent = ano ? '▣' : '▁';
-      b.title = ano ? 'Rozbalit vlákno' : 'Sbalit vlákno do lišty (L = všechna)';
-      b.setAttribute('aria-label', b.title);
-      b.setAttribute('aria-expanded', String(!ano));
+      nastavText(b, ano ? '▣' : '▁');
+      nastavPopis(b, ano ? 'Rozbalit vlákno' : 'Sbalit vlákno do lišty (L = všechna)');
+      if (b.getAttribute('aria-expanded') !== String(!ano)) b.setAttribute('aria-expanded', String(!ano));
     }
   }
   function pripravSbaleni(sec, id) {
@@ -2104,25 +2114,23 @@
   function pouzijPanel() {
     var st = stavPanelu();
     if (!mqPanel.matches) { html.removeAttribute('data-hbx-panel-rezim'); return st; }
-    html.setAttribute('data-hbx-panel-rezim', st.rezim);
+    if (html.getAttribute('data-hbx-panel-rezim') !== st.rezim) html.setAttribute('data-hbx-panel-rezim', st.rezim);
     var h = Math.max(520, Math.min(st.h, window.innerHeight - 28));
     var x = Math.max(4, Math.min(st.x, window.innerWidth - 160));
     var y = Math.max(14, Math.min(st.y, window.innerHeight - h - 8));
-    html.style.setProperty('--hbx-px', x + 'px');
-    html.style.setProperty('--hbx-py', y + 'px');
-    html.style.setProperty('--hbx-ph', h + 'px');
+    [['--hbx-px', x], ['--hbx-py', y], ['--hbx-ph', h]].forEach(function (p) {
+      if (html.style.getPropertyValue(p[0]) !== p[1] + 'px') html.style.setProperty(p[0], p[1] + 'px');
+    });
     var b = $('.hbx-panel-ovl__rezim');
     if (b) {
-      b.textContent = '';
-      if (st.rezim === 'plovouci') b.appendChild(ikonaPin()); else b.textContent = '⧉';
-      b.title = st.rezim === 'plovouci' ? 'Připnout panel k okraji' : 'Uvolnit panel (plovoucí, jde přesouvat)';
-      b.setAttribute('aria-label', b.title);
+      if (st.rezim === 'plovouci') { if (!$('.hbx-ikona-pin', b)) { b.textContent = ''; b.appendChild(ikonaPin()); } }
+      else nastavText(b, '⧉');
+      nastavPopis(b, st.rezim === 'plovouci' ? 'Připnout panel k okraji' : 'Uvolnit panel (plovoucí, jde přesouvat)');
     }
     var c = $('.hbx-panel-ovl__sbal');
     if (c) {
-      c.textContent = st.rezim === 'sbaleny' ? '›' : '‹';
-      c.title = st.rezim === 'sbaleny' ? 'Rozbalit panel (B)' : 'Sbalit panel k okraji (B)';
-      c.setAttribute('aria-label', c.title);
+      nastavText(c, st.rezim === 'sbaleny' ? '›' : '‹');
+      nastavPopis(c, st.rezim === 'sbaleny' ? 'Rozbalit panel (B)' : 'Sbalit panel k okraji (B)');
     }
     return st;
   }
@@ -6409,6 +6417,12 @@
     nastavAtr(html, 'data-hbx-klub', tl ? tl.getAttribute('href').slice(8) : null);
     $$('article.post, .active-users li').forEach(faktaOsoba);
     $$('.posts > article.post').forEach(faktaCas);
+    // vlákna se 3+ / 4+ příspěvky – pomocná třída místo drahého :has() (jen kde :has je; Firefox 115 beze změny)
+    if (umiHas) prepniTridu(html, 'hbx-f-posty', !!$('.posts > article.post'));
+    if (umiHas) $$('.threads > section.thread').forEach(function (sec) {
+      prepniTridu(sec, 'hbx-f-3', !!$(':scope > article.post:nth-of-type(3)', sec));
+      prepniTridu(sec, 'hbx-f-4', !!$(':scope > article.post:nth-of-type(4)', sec));
+    });
     $$('.board-toolbar').forEach(function (b) { prepniTridu(b, 'hbx-psani--otevrene', $$('textarea, [contenteditable="true"]', b).some(function (x) { return editorPsani(x, b); })); });
     modulFavSeznamy();
   }
@@ -7368,17 +7382,34 @@
   if (NASTAVENI.zen && localStorage.getItem('hbx2-zen')) html.classList.add('hbx-zen');
 
   try { fakta(); odlehciHas(); } catch (e) { console.warn('[okoun-kapybara+] fakta', e); }
-  var cekani = null;
+  /* Hlídač změn stránky. Reaguje jen na změny od Okouna (ne na naše
+     vlastní prvky), fakta přepočítá nejvýš jednou za snímek a moduly
+     spustí s malým zpožděním, ať se dávka změn slije do jednoho kola. */
+  var NASE_OBLASTI = '.hbx-dok, .hbx-koncept, .hbx-paleta, .hbx-panel-ovl, .hbx-hledani-ovl, .hbx-opu, .hbx-opu-pruh, .hbx-psani-lista, .hbx-toast, .hbx-okno__lista, .hbx-cas, .hbx-cas-pruh, .hbx-tvare, .hbx-sit, .hbx-sit-sonda, .hbx-pritomni, .hbx-emo, .hbx-emo-panel, .hbx-akv, .hbx-akv-karta, .hbx-akv-panel';
+  function jeNas(n) {
+    if (!naseUzly) return false;
+    for (var i = 0; n && i < 6; i++, n = n.parentNode) if (naseUzly.has(n)) return true;
+    return false;
+  }
+  function jeNasUzel(n) { return n.nodeType !== 1 ? false : (naseUzly ? naseUzly.has(n) : false) || (n.classList && n.classList.contains('hbx-ram')); }
+  var cekani = null, cekaniFakta = false;
+  var snimek = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
   new MutationObserver(function (zmeny) {
-    try { fakta(); } catch (e) { /* nic */ }
-    // naše vlastní prvky stránku „nemění“ – nereagovat na ně
-    var cizi = zmeny.some(function (z) {
-      var t = z.target;
+    var cizi = false;
+    for (var i = 0; i < zmeny.length && !cizi; i++) {
+      var z = zmeny[i], t = z.target;
+      if (jeNas(t)) continue;
       var uzly = Array.prototype.slice.call(z.addedNodes).concat(Array.prototype.slice.call(z.removedNodes));
-      if (uzly.length && uzly.every(function (n) { return n.classList && n.classList.contains('hbx-ram'); })) return false;   // skrytý rám pro stahování
-      return !(t.closest && t.closest('.hbx-dok, .hbx-koncept, .hbx-paleta, .hbx-panel-ovl, .hbx-hledani-ovl, .hbx-opu, .hbx-opu-pruh, .hbx-psani-lista, .hbx-toast, .hbx-okno__lista, .hbx-cas, .hbx-cas-pruh, .hbx-tvare, .hbx-sit, .hbx-sit-sonda, .hbx-pritomni, .hbx-emo, .hbx-emo-panel, .hbx-akv, .hbx-akv-karta, .hbx-akv-panel'));
-    });
-    if (!cizi || cekani) return;
+      if (uzly.length && uzly.every(jeNasUzel)) continue;
+      if (t.closest && t.closest(NASE_OBLASTI)) continue;
+      cizi = true;
+    }
+    if (!cizi) return;
+    if (!cekaniFakta) {
+      cekaniFakta = true;
+      snimek(function () { cekaniFakta = false; try { fakta(); } catch (e) { /* nic */ } });
+    }
+    if (cekani) return;
     cekani = setTimeout(function () { cekani = null; spustModuly(); }, 250);
   }).observe(document.body, { childList: true, subtree: true });
 

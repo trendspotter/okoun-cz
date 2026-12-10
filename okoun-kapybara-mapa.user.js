@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara · Mapa (místa z diskusí na OpenStreetMap)
 // @namespace    okoun-kapybara-mapa
-// @version      0.1.3
+// @version      0.1.4
 // @description  Plovoucí mapa přímo v Okounovi: ukáže místa, která okouni sami vložili do příspěvků (📍 značky, souřadnice, odkazy na Mapy.com, OpenStreetMap, Google…), i s fotkou z příspěvku. Místo do svého příspěvku označíš klepnutím do mapy. Nikdy nezjišťuje polohu sám, kluby s omezeným přístupem nezobrazuje.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -780,12 +780,14 @@
     }
   }
 
+  function pravyPruh() { var v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hb-pravy-pruh')); return isFinite(v) ? v : 0; }
   function umisti() {
     var w = Math.min(stav.w || 620, window.innerWidth - 16);
     var h = Math.min(stav.h || 560, window.innerHeight - 16);
-    var x = stav.x == null ? window.innerWidth - w - 16 : stav.x;
+    var pruh = pravyPruh();   // pruh nástrojů u pravé hrany – okno se otevírá vlevo od něj
+    var x = stav.x == null ? window.innerWidth - w - 16 - pruh : stav.x;
     var y = stav.y == null ? Math.max(8, window.innerHeight - h - 120) : stav.y;
-    x = Math.min(Math.max(x, 8 - w + 120), window.innerWidth - 120);
+    x = Math.max(Math.min(x, window.innerWidth - pruh - 8 - w), 8 - w + 120);
     y = Math.min(Math.max(y, 8), window.innerHeight - 40);
     okno.style.width = w + 'px'; okno.style.height = h + 'px';
     okno.style.left = x + 'px'; okno.style.top = y + 'px';
