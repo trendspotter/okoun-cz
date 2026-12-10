@@ -4,11 +4,11 @@ Klidnější a modernější vzhled pro nového Okouna (kapybara.okoun.cz, po p�
 
 | Soubor | Co to je | Verze |
 |---|---|---|
-| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.49 |
-| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.49 |
-| `okoun-kapybara-plus.user.js` | **kapybara+**: plovoucí okna, paleta, stroj času, emoce, síť klubů, Magické oko… | 0.56 |
+| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.50 |
+| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.50 |
+| `okoun-kapybara-plus.user.js` | **kapybara+**: plovoucí okna, paleta, stroj času, emoce, síť klubů, Magické oko… | 0.57 |
 | `okoun-kapybara-site.user.js` | **📡 Sítě**: čtečka Mastodonu, Bluesky, Lemmy, Bílých myší a RSS | 0.2.1 |
-| `okoun-kapybara-mapa.user.js` | **🗺 Mapa**: místa z příspěvků na mapě přímo v Okounovi | 0.1.2 |
+| `okoun-kapybara-mapa.user.js` | **🗺 Mapa**: místa z příspěvků na mapě přímo v Okounovi | 0.1.3 |
 | `okoun-kapybara-ai.user.js` | **✦ AI agent**: shrnutí, vysvětlení, návrh odpovědi | 0.1.2 |
 
 ![Klub ve světlém vzhledu](nahled/klub-svetle.png)
@@ -99,6 +99,7 @@ Barvy: `tyrkys`, `modra`, `fialova`, `ruzova`, `cervena`, `oranzova`, `zlata`, `
 - Vše se počítá jen v tvém prohlížeči (localStorage). Skripty čtou stránky Okouna stejně jako ty při čtení a do Okouna nic neodesílají. Ven jde něco jen tím, co sám spustíš: obrázek na opu, akvárium, dotaz na AI.
 - Emoce patří příspěvku, ne člověku. Nálady klubů jsou součty za 24 h po klubech, bez jmen.
 - Z klubů s omezeným vstupem (🔒) skripty nic neukazují ani neukládají.
+- **Nepřihlášený nevidí nic navíc.** Bez přihlášení skripty nestahují žádné jiné stránky Okouna (tváře, výstřižky, síť klubů), nic si nepamatují a smažou mezipaměti, které v prohlížeči zůstaly z dřívějška. Tvoje okna, koncepty, kluby v paletě a místa na mapě se ukážou až po přihlášení. Samotný styl (CSS) nic nestahuje, jen mění vzhled toho, co Okoun ukáže.
 - **🕶 Diskrétní režim** vypne vše, co se týká konkrétních lidí. Nápověda **?** ukazuje v sekci *Soukromí*, co se kde počítá.
 
 ## Doplňky
@@ -123,6 +124,7 @@ Když někdo v příspěvku ukáže místo (odkaz na Mapy.com, Google, OSM nebo 
 - Když Okoun přejmenuje své třídy, část stylu přestane působit, ale nic se nerozbije.
 
 ## Poslední změny
+- **1.50 / skript 0.57, Mapa 0.1.3** – nepřihlášený nevidí nic, co patří jen přihlášeným: skripty bez přihlášení nestahují jiné stránky Okouna (tváře, výstřižky na rubu ikon, síť, hledání příspěvku), nic si nepamatují a smažou mezipaměti z dřívějška; okna, koncepty, kolečka, tvoje kluby v paletě a zapamatovaná místa na mapě se ukážou až po přihlášení.
 - **1.49** – oprava hledání v levém panelu: filtr „Hledat klub“ v seznamu Moje kluby je zase vidět (styl ho dřív schválně skrýval) a hledání v klubu (🔍 v pruhu) se otevře klikem kamkoli na lupu.
 - **1.48 / skript 0.56** – levý panel s jasnou hierarchií: Kam · Moje · Strana, pruh nástrojů Klub · Čtení · Doplňky, nic se neopakuje (záložky titulky, odkazy nahoře v seznamu klubů, dvojí vzkazník a ikona účtu).
 - **1.47 / skript 0.55** – připraveno na přechod Okouna na www.okoun.cz: styl i všechny skripty běží na obou adresách (na starém Okounovi ne), kapybara+ přenese nastavení doplňků na novou adresu.

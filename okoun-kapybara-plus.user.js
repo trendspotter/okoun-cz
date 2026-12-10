@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.56
+// @version      0.57
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -122,10 +122,37 @@
   }
   try { localStorage.removeItem('hbx2-emo-denik'); } catch (e) { /* starý deník po lidech (0.47–0.50) */ }
 
-  var VERZE = '0.56';
+  /* NEPŘIHLÁŠENÝ (1.50): skript nesmí ukázat nic, co vidí jen přihlášení.
+     Bez přihlášení proto nestahuje žádné stránky klubů (tváře, výstřižky
+     a záře Magického oka, síť klubů, hledání posledního příspěvku), nic
+     o lidech si nepamatuje a smaže mezipaměti s obsahem z Okouna, které
+     tu zůstaly z dřívějška (třeba po odhlášení na sdíleném počítači).
+     Okna, rozepsané odpovědi a kolečka v doku se neukazují (zůstanou
+     uložené pro tvé další přihlášení). Přihlášení se pozná podle tvé
+     ikony v hlavičce nebo údajů přihlášeného ve stránce; když to nejde
+     poznat, platí „nepřihlášený“. */
+  function jePrihlasen() {
+    if (document.querySelector('.🐟-header .avatar-button, .avatar-button.ea-desktop-avatar, .ea-phone-avatar')) return true;
+    var t = '';
+    try { t = Array.prototype.map.call(document.querySelectorAll('script:not([src])'), function (x) { var c = x.textContent || ''; return /__sveltekit|kit\.start/.test(c) && c.indexOf('hbx') < 0 ? c : ''; }).join('\n'); } catch (e) { t = ''; }   // jen data aplikace, ne kód doplňků
+    if (/initialAuthUser:\s*\{/.test(t)) return true;
+    return Array.prototype.some.call(document.querySelectorAll('a, button'), function (x) { return /^\s*Odhlásit( se)?\s*$/i.test(x.textContent || ''); });
+  }
+  var ANONYM = !jePrihlasen();
+  var MEZIPAMETI_OBSAHU = OSOBNI_KLICE.concat(['hbx2-emo-denik2', 'hbx2-sit', 'hbx2-tvare', 'hbx2-tvare2', 'hbx2-tvare3']);
+  if (ANONYM) {
+    NASTAVENI.tvare = false;
+    NASTAVENI.sit = false;
+    NASTAVENI.koncepty = false;
+    try { MEZIPAMETI_OBSAHU.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* nic */ }
+  }
+  var BEZ_LIDI = DISKRETNI || ANONYM;   // nic o konkrétních lidech
+
+  var VERZE = '0.57';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
   if (DISKRETNI) html.setAttribute('data-hbx-diskretni', '');
+  if (ANONYM) html.setAttribute('data-hbx-anonym', '');
 
   /* Přechod adresy (kapybara.okoun.cz → www.okoun.cz): nastavení doplňků
      v prohlížeči (localStorage) patří jen jedné adrese. Skript si proto
@@ -207,6 +234,7 @@
   }
   function uloz(klic, hodnota) {
     if (DISKRETNI && OSOBNI_KLICE.indexOf(klic) >= 0) return;   // o lidech nic na disk
+    if (ANONYM && MEZIPAMETI_OBSAHU.indexOf(klic) >= 0) return;   // nepřihlášený: žádný obsah z Okouna na disk
     try { localStorage.setItem(klic, JSON.stringify(hodnota)); } catch (e) { /* plné nebo zakázané úložiště */ }
   }
   /* Stažení stránky Okouna (tváře, Magické oko, síť).
@@ -590,6 +618,10 @@
   }
   function strankaCesta() { return strankaRezim === 'ram' ? 'skrytým rámem' : strankaRezim === 'data' ? 'daty aplikace' : 'přímo'; }
   function stahniStranku(url, volby) {
+    // nepřihlášený: žádné jiné stránky Okouna (jen obnova té, na které právě je)
+    if (ANONYM && url !== location.pathname + location.search) {
+      return Promise.resolve({ ok: false, status: 0, chyba: 'nepřihlášený', text: function () { return Promise.resolve(''); } });
+    }
     return Promise.resolve().then(function () { return strankaJadro(url, volby); }).then(function (r) {
       if (r && r.ok) strankaDiag.ok++; else { strankaDiag.chyby++; strankaDiag.posledni = url.replace(/^\/boards\//, '') + ': HTTP ' + (r ? r.status : '?') + (r && r.chyba ? ' · ' + r.chyba : ''); }
       strankaDiag.cesta = strankaRezim;
@@ -821,6 +853,7 @@
      Pevně u pravé hrany okna vpravo dole (od 1200 px), jinak dole.
      ====================================================================== */
   function vykresliDok() {
+    if (ANONYM) { var d0 = $('.hbx-dok'); if (d0) d0.remove(); return; }   // nepřihlášený: kolečka (názvy vláken) neukazovat
     var polozky = [];
     var okna = nacti('hbx2-okna', {});
     var zmena = false;
@@ -1467,6 +1500,7 @@
      MODUL: PALETA PŘÍKAZŮ (Ctrl+K)
      ====================================================================== */
   function zapamatujKluby() {
+    if (ANONYM) return;   // nepřihlášený: nic si nezapisovat
     var kluby = nacti('hbx2-kluby', {});
     var zmena = false;
     $$('a[href^="/boards/"]').forEach(function (a) {
@@ -1508,15 +1542,15 @@
       videno[href] = 1;
       seznam.push({ ikona: '→', text: t, popis: 'stránka', akce: function () { jdiNa(href); } });
     });
-    var kluby = nacti('hbx2-kluby', {});
+    var kluby = ANONYM ? {} : nacti('hbx2-kluby', {});   // nepřihlášený: žádné tvé kluby, okna ani koncepty
     Object.keys(kluby).forEach(function (s) {
       seznam.push({ ikona: '#', text: kluby[s].n, popis: 'klub', vaha: Math.min(kluby[s].v || 0, 30), akce: function () { jdiNa('/boards/' + s); } });
     });
-    var okna = nacti('hbx2-okna', {});
+    var okna = ANONYM ? {} : nacti('hbx2-okna', {});
     Object.keys(okna).forEach(function (k) {
       seznam.push({ ikona: '📌', text: (okna[k].autor ? okna[k].autor + ': ' : '') + okna[k].titul, popis: 'připnuté vlákno', vaha: 20, akce: function () { obnovVlakno(k); } });
     });
-    var konc = nacti('hbx2-koncepty', {});
+    var konc = ANONYM ? {} : nacti('hbx2-koncepty', {});
     Object.keys(konc).forEach(function (k) {
       seznam.push({ ikona: '✎', text: (konc[k].autor ? 'pro ' + konc[k].autor + ': ' : '') + (zkrat(konc[k].text, 50) || 'prázdný koncept'), popis: 'koncept', vaha: 20, akce: function () { otevriKoncept(k); } });
     });
@@ -2331,6 +2365,7 @@
     ['💻', 'vše se počítá jen v tvém prohlížeči; skript jen načítá stránky Okouna jako ty při čtení. Ven jde něco jen tím, co sám spustíš: 🐟 akvárium (Jitsi), 🖼 nahrání na opu, doplněk ✦ AI'],
     ['😄', 'emoce patří příspěvku, ne člověku; nálady klubů = součty za 24 h po klubech, bez jmen'],
     ['👁', 'Magické oko ukazuje, kdo je právě na Okounu (to ukazuje i Okoun); emoce lidí si pamatuje nejvýš 6 h'],
+    ['🔓', 'nepřihlášenému skript nestahuje žádné jiné stránky Okouna (tváře, výstřižky, síť) a smaže, co v prohlížeči zůstalo; okna, koncepty a kolečka ukáže až po přihlášení'],
     ['🔒', 'kluby s omezeným vstupem: jen název, žádný obsah, nic se neukládá']
   ];
   function vyplnNapovedu() {
@@ -4566,7 +4601,7 @@
     sitOkno.style.top = (geo.y != null ? geo.y : Math.max(12, Math.round((window.innerHeight - h) / 2))) + 'px';
 
     var stavDat = nacti('hbx2-sit-volby', { odkazy: true, temata: true }) || {};
-    sitStav = { stred: slug, odkazy: stavDat.odkazy !== false, temata: stavDat.temata !== false, lide: !DISKRETNI && stavDat.lide === true, okouni: !DISKRETNI && stavDat.okouni === true, weby: stavDat.weby !== false, v: { k: 1, x: 0, y: 0 }, teplota: 1, hybal: false };
+    sitStav = { stred: slug, odkazy: stavDat.odkazy !== false, temata: stavDat.temata !== false, lide: !BEZ_LIDI && stavDat.lide === true, okouni: !BEZ_LIDI && stavDat.okouni === true, weby: stavDat.weby !== false, v: { k: 1, x: 0, y: 0 }, teplota: 1, hybal: false };
 
     var lista = el('div', 'hbx-okno__lista hbx-sit__lista');
     lista.appendChild(el('span', 'hbx-okno__titul', '🕸 Síť klubů'));
@@ -4828,6 +4863,7 @@
     var zn = pritPosledni(o);
     if (zn) { pritJdi(pritOdkaz(zn.slug, zn.x), novy); return; }
     if (o.kde.druh !== 'klub' || !o.kde.slug) { pritKotva(o, t); return; }
+    if (ANONYM) { pritJdi('/boards/' + encodeURIComponent(o.kde.slug), novy); return; }   // nepřihlášený: nic nestahovat
     var slug = o.kde.slug, klub = '/boards/' + encodeURIComponent(slug);
     t.classList.add('hbx-prit--hleda');
     oznam('Hledám poslední příspěvek – ' + o.n + ' v klubu ' + o.kde.n + '…');
@@ -5028,6 +5064,7 @@
     if (!s) return;
     var vsech = $$('.hbx-prit__tvar', box).length;
     var zari = $$('.hbx-prit__tvar[data-hbx-emo-sila]', box).length;
+    if (ANONYM) { s.textContent = 'Nejsi přihlášený: Oko ukazuje jen to, co je na této stránce, žádné výstřižky ani emoce.'; return; }
     if (DISKRETNI) { s.textContent = '🕶 Diskrétní režim: Oko neukazuje emoce ani příspěvky konkrétních lidí.'; return; }
     var znamo = $$('.hbx-prit__tvar[data-hbx-n]', box).filter(function (t) { return emoPamet()[t.getAttribute('data-hbx-n')]; }).length;
     s.textContent = zari
@@ -5036,7 +5073,7 @@
     if (NASTAVENI.ladeni) s.textContent += ' · skript ' + VERZE + ' · stahuji ' + strankaCesta() + ' · klubů ' + pritDiag.ok + ' · v paměti ' + Object.keys(emoPamet()).length + (pritDiag.chyba ? ' · ⚠ ' + pritDiag.chyba : '');
   }
   function pritDoplnRuby(lide) {
-    if (DISKRETNI) return;
+    if (BEZ_LIDI) return;
     $$('.hbx-prit__tvar[data-hbx-jmeno]').forEach(function (t, i) {
       var o = lide.filter(function (x) { return x.n === t.getAttribute('data-hbx-jmeno'); })[0];
       if (o) pritRub(t, o, i);
@@ -5639,7 +5676,7 @@
   function emoZapamatuj(n, v, t, slug) {
     if (!n || (slug && jeOmezeny(slug))) return;
     emoDoDeniku(n, v, t, slug);
-    if (DISKRETNI) return;
+    if (BEZ_LIDI) return;
     t = t || Date.now();
     var p = emoPamet(), z = p[n];
     if (z && z.t > t) return;
@@ -5815,7 +5852,7 @@
     if (typeof udelejTahatelne === 'function') udelejTahatelne(o, hlava);
   }
   function emoZPameti(n) {
-    if (DISKRETNI) return null;
+    if (BEZ_LIDI) return null;
     var z = emoPamet()[n];
     return z && z.k && EMO_MAPA[z.k] && Date.now() - z.t < EMO_PAMET_TTL ? { k: z.k, sila: z.s || 1 } : null;
   }
@@ -6104,7 +6141,7 @@
     if (okounLogin.v != null) return okounLogin.v;
     var v = '';
     try {
-      var t = $$('script').map(function (s) { return s.textContent; }).join('\n');
+      var t = $$('script:not([src])').map(function (s) { var c = s.textContent || ''; return c.indexOf('hbx') < 0 ? c : ''; }).join('\n');   // ne kód doplňků
       var i = t.indexOf('initialAuthUser:{');
       if (i >= 0) { var x = sitKlic(t, 'login', i, i + 800); if (typeof x === 'string') v = x; }
     } catch (e) { v = ''; }

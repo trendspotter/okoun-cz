@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara · Mapa (místa z diskusí na OpenStreetMap)
 // @namespace    okoun-kapybara-mapa
-// @version      0.1.2
+// @version      0.1.3
 // @description  Plovoucí mapa přímo v Okounovi: ukáže místa, která okouni sami vložili do příspěvků (📍 značky, souřadnice, odkazy na Mapy.com, OpenStreetMap, Google…), i s fotkou z příspěvku. Místo do svého příspěvku označíš klepnutím do mapy. Nikdy nezjišťuje polohu sám, kluby s omezeným přístupem nezobrazuje.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -104,6 +104,7 @@
     catch (e) { return vychozi; }
   }
   function uloz(k, v) {
+    if (ANONYM && (k === 'sbirka' || k === 'kratke')) return;   // nepřihlášený: nic z Okouna na disk
     try { localStorage.setItem(KLIC + k, JSON.stringify(v)); } catch (e) { /* plné úložiště */ }
   }
   var nast = Object.assign({
@@ -111,7 +112,18 @@
     odkazy: true, cipy: true, exif: true, pamatovat: true
   }, nacti('nastaveni', {}));
   var stav = Object.assign({ otevreno: false, pripnuto: false, rozsah: 'stranka', x: null, y: null, w: 620, h: 560, pas: true }, nacti('okno', {}));
-  var sbirka = nacti('sbirka', {});           // id → místo (jen veřejné kluby)
+  /* Nepřihlášený (0.1.3): mapa ukáže jen místa z právě otevřené stránky.
+     Zapamatovaná místa z dřívějška (i z klubů jen pro přihlášené) se
+     nenačtou ani neuloží. Přihlášení = tvoje ikona v hlavičce nebo
+     údaje přihlášeného ve stránce; když to nejde poznat, platí „nepřihlášený“. */
+  var ANONYM = (function () {
+    if (document.querySelector('.🐟-header .avatar-button, .avatar-button.ea-desktop-avatar, .ea-phone-avatar')) return false;
+    var t = '';
+    try { t = Array.prototype.map.call(document.querySelectorAll('script:not([src])'), function (x) { var c = x.textContent || ''; return /__sveltekit|kit\.start/.test(c) && c.indexOf('hbx') < 0 ? c : ''; }).join('\n'); } catch (e) { t = ''; }   // jen data aplikace, ne kód doplňků
+    if (/initialAuthUser:\s*\{/.test(t)) return false;
+    return !Array.prototype.some.call(document.querySelectorAll('a, button'), function (x) { return /^\s*Odhlásit( se)?\s*$/i.test(x.textContent || ''); });
+  })();
+  var sbirka = ANONYM ? {} : nacti('sbirka', {});           // id → místo (jen veřejné kluby)
   var kratke = nacti('kratke', {});           // zkrácený odkaz → {lat, lon} | {chyba}
 
   /* ----------------------------- pomocníci ----------------------------- */
