@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.53
+// @version      0.54
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -114,7 +114,7 @@
   }
   try { localStorage.removeItem('hbx2-emo-denik'); } catch (e) { /* starý deník po lidech (0.47–0.50) */ }
 
-  var VERZE = '0.53';
+  var VERZE = '0.54';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
   if (DISKRETNI) html.setAttribute('data-hbx-diskretni', '');
@@ -2217,7 +2217,17 @@
     if (typ === 'post') return f.matches('article.post') ? f : $$('article.post', f).pop();
     return f;
   }
+  /* Vlákno otevřené v panelu Okouna (odkaz „Vlákno“) nebo jiný jeho dialog
+     s příspěvky: J/K chodí po příspěvcích v něm, ne po stránce pod ním. */
+  function panelOkouna() {
+    return $$('[role="dialog"], [aria-modal="true"], dialog[open]').filter(function (d) {
+      for (var x = d; x && x !== document.body && x !== html; x = x.parentElement) { if (/(^|\s)hbx-/.test(typeof x.className === 'string' ? x.className : '')) return false; }
+      return d.getClientRects().length > 0 && !!$('article.post', d);
+    }).pop() || null;
+  }
   function cile() {
+    var panel = panelOkouna();
+    if (panel) return $$('article.post', panel);
     var chrono = $$('.posts > article.post');
     if (chrono.length) return chrono;
     var vlakna = $$('.threads > section.thread:not(.hbx-okno)');
@@ -3038,8 +3048,11 @@
      OKNO PSANÍ: přesun za lištu, změna velikosti (roh), 📌 zpět na místo.
      Poloha a velikost se pamatují; po zavření psaní se pruh vrátí.
      ====================================================================== */
+  /* Editor ve výsledcích hledání (Okoun: „Odpovědět“ přímo z výsledku)
+     není psaní nového příspěvku → panel nástrojů se kvůli němu nemění v okno. */
+  function editorPsani(x, tb) { var c = x.closest && x.closest('[class*="result"], [class*="search"]'); return !(c && tb.contains(c)); }
   function psaniOtevrene(tb) {
-    return $$('textarea, [contenteditable="true"]', tb).some(function (x) { return x.getClientRects().length > 0; });
+    return $$('textarea, [contenteditable="true"]', tb).some(function (x) { return editorPsani(x, tb) && x.getClientRects().length > 0; });
   }
   function modulPsani() {
     var tb = $('.chrome-desktop .board-toolbar') || $('.board-toolbar');
@@ -6257,7 +6270,7 @@
     nastavAtr(html, 'data-hbx-klub', tl ? tl.getAttribute('href').slice(8) : null);
     $$('article.post, .active-users li').forEach(faktaOsoba);
     $$('.posts > article.post').forEach(faktaCas);
-    $$('.board-toolbar').forEach(function (b) { prepniTridu(b, 'hbx-psani--otevrene', !!b.querySelector('textarea, [contenteditable="true"]')); });
+    $$('.board-toolbar').forEach(function (b) { prepniTridu(b, 'hbx-psani--otevrene', $$('textarea, [contenteditable="true"]', b).some(function (x) { return editorPsani(x, b); })); });
     modulFavSeznamy();
   }
   /* Selektor: ze seznamů :is()/:not()/:where(), kde je pomocná alternativa,

@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.45.1
+   verze 1.46
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -4163,7 +4163,7 @@ html[data-ui-mode="standard"] .avatar > img {
   /* Psaní příspěvku: jakmile je v pruhu editor (pole pro text), celý pruh
      se promění v široký plovoucí panel vedle panelu; hledání a přepínač
      se po dobu psaní schovají. Po odeslání / Zrušit je pruh zpět. */
-  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]), .hbx-psani--otevrene) {
+  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) {
     position: fixed;
     left: 160px;
     top: 84px;
@@ -4178,7 +4178,7 @@ html[data-ui-mode="standard"] .avatar > img {
   }
   /* Okno psaní: nad vším (i nad hledáním), roztahovatelné za pravý dolní roh.
      Přesun za lištu „✎ Nový příspěvek“ a zapamatování dělá skript. */
-  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar:is(:has(textarea, [contenteditable="true"]), .hbx-psani--otevrene) {
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) {
     z-index: 2600 !important; /* !important: přesun okna (skript) mu dává inline z-index plovoucích oken; psaní má být nad vším */
     resize: both;
     min-width: 520px;
@@ -4187,16 +4187,16 @@ html[data-ui-mode="standard"] .avatar > img {
     max-height: calc(100vh - 24px);
     padding-top: 0;
   }
-  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar:is(:has(textarea, [contenteditable="true"]), .hbx-psani--otevrene) .narrow-row1 { display: block; width: 100%; }
-  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar:is(:has(textarea, [contenteditable="true"]), .hbx-psani--otevrene) :is(.narrow-search, .pager-view-row, .view-slot, .hbx-cas-btn) { display: none; }
-  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar:is(:has(textarea, [contenteditable="true"]), .hbx-psani--otevrene) .composer-slot { min-width: 0; width: 100%; }
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) .narrow-row1 { display: block; width: 100%; }
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) :is(.narrow-search, .pager-view-row, .view-slot, .hbx-cas-btn) { display: none; }
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) .composer-slot { min-width: 0; width: 100%; }
   /* Okno psaní využije celou výšku: pole pro text roste s oknem (skript
      posílá výšku okna v --hbx-psani-h), galerie opu se zalamuje do mřížky
      a dostane zbytek místa. Pevná výška = výchozí okno bez skriptu. */
-  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]), .hbx-psani--otevrene) :is(textarea, [contenteditable="true"]):not(.hbx-opu-pruh *) {
+  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) :is(textarea, [contenteditable="true"]):not(.hbx-opu-pruh *) {
     min-height: max(160px, calc(var(--hbx-psani-h, 640px) * .45));
   }
-  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar:is(:has(textarea, [contenteditable="true"]), .hbx-psani--otevrene) .hbx-opu-pruh__rada {
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) .hbx-opu-pruh__rada {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
     grid-auto-rows: 96px;
@@ -4206,20 +4206,20 @@ html[data-ui-mode="standard"] .avatar > img {
     max-height: max(110px, calc(var(--hbx-psani-h, 640px) - 640px));
     min-height: 96px;
   }
-  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar:is(:has(textarea, [contenteditable="true"]), .hbx-psani--otevrene) .hbx-opu-pruh__dlazdice { width: auto; height: 100%; }
-  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]), .hbx-psani--otevrene) :is(.wide-row1, .composer-slot, .composer-entry) {
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) .hbx-opu-pruh__dlazdice { width: auto; height: 100%; }
+  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) :is(.wide-row1, .composer-slot, .composer-entry) {
     display: block;
     width: 100%;
     max-width: none;
   }
-  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]), .hbx-psani--otevrene) :is(.search-group, .hairline, .pager-view-row) { display: none; }
-  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]), .hbx-psani--otevrene) textarea {
+  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) :is(.search-group, .hairline, .pager-view-row) { display: none; }
+  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) textarea {
     width: 100%;
     min-height: 180px;
     writing-mode: horizontal-tb;
   }
-  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]), .hbx-psani--otevrene) :is(.entry-prispet, .entry-placeholder) { display: none; }
-  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]), .hbx-psani--otevrene) button { width: auto; }
+  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) :is(.entry-prispet, .entry-placeholder) { display: none; }
+  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) button { width: auto; }
 
   html[data-ui-mode="standard"] .board-toolbar.hbx-psani--otevrene .hbx-psani-lista { margin: 0 -18px 12px; }
   html[data-ui-mode="standard"] .board-toolbar .hbx-opu-pruh__rada > .hbx-opu-pruh__info { grid-column: 1 / -1; align-self: center; }
@@ -6180,7 +6180,7 @@ html[data-ui-mode="standard"] :is(.hbx-panel-ovl, .hbx-panel-vyska, .hbx-panel-j
     visibility: hidden;
   }
   /* rozepsaný příspěvek (plovoucí panel z části 35) se nikdy neschová */
-  html[data-ui-mode="standard"][data-hbx-panel-rezim="sbaleny"]:not(.hbx-panel-nahled):not(#hbx-nic) .board-toolbar:is(:has(textarea, [contenteditable="true"]), .hbx-psani--otevrene) {
+  html[data-ui-mode="standard"][data-hbx-panel-rezim="sbaleny"]:not(.hbx-panel-nahled):not(#hbx-nic) .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) {
     left: 40px;
     visibility: visible;
   }
@@ -6683,8 +6683,8 @@ html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-opu-pruh__info 
    do editoru nepatří – opu je v pruhu výše. Ovládání editoru Okouna
    (formátování, Zrušit, Odeslat) větší a s popisky. */
 @supports selector(:has(a)) {
-  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]), .hbx-psani--otevrene) .hbx-cas-btn { display: none; }
-  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]), .hbx-psani--otevrene) :is(button, a).🐟-icon-button[aria-label]:not(.hbx-opu-pruh *) {
+  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) .hbx-cas-btn { display: none; }
+  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) :is(button, a).🐟-icon-button[aria-label]:not(.hbx-opu-pruh *) {
     --ib-size: 40px;
     --ib-icon: 22px;
     display: inline-flex;
@@ -6698,13 +6698,13 @@ html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-opu-pruh__info 
     border-radius: 999px;
     background: var(--hb-surface);
   }
-  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]), .hbx-psani--otevrene) :is(button, a).🐟-icon-button[aria-label]:not(.hbx-opu-pruh *)::after {
+  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) :is(button, a).🐟-icon-button[aria-label]:not(.hbx-opu-pruh *)::after {
     content: attr(aria-label);
     font-size: .85rem;
     font-weight: 600;
     white-space: nowrap;
   }
-  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]), .hbx-psani--otevrene) .🐟-button { min-height: 42px; padding-inline: 20px; font-size: .95rem; }
+  html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) .🐟-button { min-height: 42px; padding-inline: 20px; font-size: .95rem; }
 }
 @media print { html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-opu-pruh { display: none !important; } } /* !important: dtto jako část 45 */
 
