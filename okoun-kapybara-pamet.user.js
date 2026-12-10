@@ -104,13 +104,8 @@
 
   if (window.__hbxPamet) return;
   // www.okoun.cz je zatím ještě starý Okoun; Paměť patří jen nové aplikaci (SvelteKit)
-  if (!/^(kapybara\.|localhost$|127\.)/.test(location.hostname) && !jeNovyOkoun()) return;
-  function jeNovyOkoun() {
-    if (document.querySelector('[data-sveltekit-preload-data],[data-sveltekit-reload],[class*="🐟-"]')) return true;
-    var sk = document.querySelectorAll('script:not([src])');
-    for (var i = 0; i < sk.length; i++) if (/__sveltekit_|kit\.start\(/.test(sk[i].textContent)) return true;
-    return false;
-  }
+  // (stejná stráž jako kapybara+ a ostatní doplňky: nový Okoun má html[data-ui-mode])
+  if (!/^(localhost$|127\.)/.test(location.hostname) && !document.documentElement.hasAttribute('data-ui-mode')) return;
   window.__hbxPamet = true;
 
   var VERZE = '0.4.2';
