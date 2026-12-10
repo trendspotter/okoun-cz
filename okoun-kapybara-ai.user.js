@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara AI agent
 // @namespace    okoun-kapybara-ai
-// @version      0.1.3
+// @version      0.1.4
 // @description  Plovoucí okno s AI agentem pro nový Okoun: shrnutí klubu a vlákna, návrh odpovědi, vysvětlení, překlad, volný chat. Vlastní API klíč (Claude, OpenAI, Gemini, Mistral, OpenRouter, Pollinations) nebo AI v počítači (Ollama, LM Studio). Nic neodesílá do Okouna sám a z uzamčených klubů nic neposílá.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -1293,6 +1293,7 @@
      plovoucí spouštěč, výběr textu, klávesa I
      ====================================================================== */
   function pridejTlacitka() {
+    if (!prihlasenBezi()) { $$('.hbx-ai-akce, .hbx-ai-btn, .hbx-ai-spoustec').forEach(function (x) { x.parentNode.removeChild(x); }); return; }
     var s = stavStranky();
     var smi = !s.omezeny && !soukromaStranka();
     $$('article.post .actions').forEach(function (akce) {
@@ -1367,7 +1368,7 @@
     }, 250);
   });
   document.addEventListener('keydown', function (e) {
-    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || piseSe(e)) return;
+    if (!prihlasenBezi() || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || piseSe(e)) return;
     if ((e.key === 'i' || e.key === 'I') && !e.shiftKey) { e.preventDefault(); prepni(); }
   });
   window.addEventListener('resize', function () { if (okno && !okno.hidden) omez(); });
@@ -1548,9 +1549,48 @@
   styl.textContent = CSS;
   (document.head || html).appendChild(styl);
 
-  pridejTlacitka();
+  /* ======================================================================
+     JEN PRO PŘIHLÁŠENÉ (stejně jako Paměť): nepřihlášenému se doplněk
+     nespustí – žádné tlačítko, okno ani práce na pozadí. Po odhlášení
+     se zavře a skryje. Nejisté = nepřihlášený.
+     ====================================================================== */
+  function jePrihlasen() {
+    if (/^(localhost|127\.)/.test(location.hostname)) return localStorage.getItem('hbx-test-odhlasen') !== '1';
+    if (document.querySelector('.🐟-header .avatar-button, header .avatar-button')) return true;
+    if (document.querySelector('.🐟-header a[href^="/login"], header a[href^="/login"], .🐟-header a[href*="prihlas"], header a[href*="prihlas"]')) return false;
+    try {
+      var sk = document.querySelectorAll('script:not([src])');
+      for (var i = 0; i < sk.length; i++) {
+        var t = sk[i].textContent, j = t.indexOf('initialAuthUser:{');
+        if (j >= 0 && /\blogin:"[^"]+"/.test(t.slice(j, j + 800))) return true;
+      }
+    } catch (e) { /* nic */ }
+    return false;
+  }
+  var branaBezi = false, branaZamceno = false;
+  function brana() {
+    var ok = false;
+    try { ok = jePrihlasen(); } catch (e) { ok = false; }
+    if (ok) {
+      if (branaZamceno) { branaZamceno = false; html.removeAttribute('data-hbx-odhlaseno-hbx-ai'); }
+      if (!branaBezi) { branaBezi = true; pridejTlacitka(); }
+    } else if (branaBezi && !branaZamceno) {
+      branaZamceno = true;
+      html.setAttribute('data-hbx-odhlaseno-hbx-ai', '');
+      try { if (okno && !okno.hidden) zavri(); pridejTlacitka(); } catch (e) { /* nic */ }
+    }
+  }
+  (function () {
+    var st = document.createElement('style');
+    st.textContent = 'html[data-hbx-odhlaseno-hbx-ai] [class^="hbx-ai"],html[data-hbx-odhlaseno-hbx-ai] [class*=" hbx-ai"]{display:none!important}';
+    (document.head || document.documentElement).appendChild(st);
+  })();
+  function prihlasenBezi() { return branaBezi && !branaZamceno; }
+  function spustBranu() { brana(); setInterval(brana, 3000); }
+  spustBranu();
   // API pro ostatní doplňky (např. paleta příkazů v kapybara+)
   window.addEventListener('hbx-ai', function (e) {
+    if (!prihlasenBezi()) return;
     var d = e && e.detail;
     if (d === 'prepni' || !d) prepni(); else if (d === 'otevri') otevri(); else if (d === 'zavri') zavri();
   });

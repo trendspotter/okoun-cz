@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara · Mapa (místa z diskusí na OpenStreetMap)
 // @namespace    okoun-kapybara-mapa
-// @version      0.1.4
+// @version      0.1.5
 // @description  Plovoucí mapa přímo v Okounovi: ukáže místa, která okouni sami vložili do příspěvků (📍 značky, souřadnice, odkazy na Mapy.com, OpenStreetMap, Google…), i s fotkou z příspěvku. Místo do svého příspěvku označíš klepnutím do mapy. Nikdy nezjišťuje polohu sám, kluby s omezeným přístupem nezobrazuje.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -566,6 +566,7 @@
 
   var cestaSkenu = '';
   function skenuj() {
+    if (!prihlasenBezi()) return;               // po odhlášení nic nečíst
     if (location.pathname !== cestaSkenu) { cestaSkenu = location.pathname; naStrance = []; stavStranky = 'nic'; }
     if (soukromaStranka()) { stavStranky = 'soukrome'; naStrance = []; return prekresli(); }
     var slug = slugKlubu();
@@ -1529,6 +1530,7 @@
 
   /* ------------------------------ klávesy ------------------------------ */
   window.addEventListener('keydown', function (e) {
+    if (!prihlasenBezi()) return;               // jen pro přihlášené
     var t = e.target;
     var piseSe = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
     if (e.key === 'Escape' && okno && !okno.hidden && (vyberAktivni || !nastPanel.hidden) && (!piseSe || okno.contains(t))) {
@@ -1543,6 +1545,7 @@
 
   // Pro ostatní doplňky: window.dispatchEvent(new CustomEvent('hbx-mapa', { detail: { akce: 'ukaz', lat, lon, nazev } }))
   window.addEventListener('hbx-mapa', function (e) {
+    if (!prihlasenBezi()) return;
     var d = (e && e.detail) || {};
     if (d.akce === 'otevri') otevri();
     else if (d.akce === 'zavri') zavri();
@@ -1620,6 +1623,44 @@
     setInterval(hlidej, 2000);
   }
 
-  if (document.body) start();
-  else document.addEventListener('DOMContentLoaded', start);
+  /* ======================================================================
+     JEN PRO PŘIHLÁŠENÉ (stejně jako Paměť): nepřihlášenému se doplněk
+     nespustí – žádné tlačítko, okno ani práce na pozadí. Po odhlášení
+     se zavře a skryje. Nejisté = nepřihlášený.
+     ====================================================================== */
+  function jePrihlasen() {
+    if (/^(localhost|127\.)/.test(location.hostname)) return localStorage.getItem('hbx-test-odhlasen') !== '1';
+    if (document.querySelector('.🐟-header .avatar-button, header .avatar-button')) return true;
+    if (document.querySelector('.🐟-header a[href^="/login"], header a[href^="/login"], .🐟-header a[href*="prihlas"], header a[href*="prihlas"]')) return false;
+    try {
+      var sk = document.querySelectorAll('script:not([src])');
+      for (var i = 0; i < sk.length; i++) {
+        var t = sk[i].textContent, j = t.indexOf('initialAuthUser:{');
+        if (j >= 0 && /\blogin:"[^"]+"/.test(t.slice(j, j + 800))) return true;
+      }
+    } catch (e) { /* nic */ }
+    return false;
+  }
+  var branaBezi = false, branaZamceno = false;
+  function brana() {
+    var ok = false;
+    try { ok = jePrihlasen(); } catch (e) { ok = false; }
+    if (ok) {
+      if (branaZamceno) { branaZamceno = false; html.removeAttribute('data-hbx-odhlaseno-hbm'); }
+      if (!branaBezi) { branaBezi = true; start(); }
+    } else if (branaBezi && !branaZamceno) {
+      branaZamceno = true;
+      html.setAttribute('data-hbx-odhlaseno-hbm', '');
+      try { if (okno && !okno.hidden) zavri(); if (edTl) edTl.hidden = true; } catch (e) { /* nic */ }
+    }
+  }
+  (function () {
+    var st = document.createElement('style');
+    st.textContent = 'html[data-hbx-odhlaseno-hbm] [class^="hbm"],html[data-hbx-odhlaseno-hbm] [class*=" hbm"]{display:none!important}';
+    (document.head || document.documentElement).appendChild(st);
+  })();
+  function prihlasenBezi() { return branaBezi && !branaZamceno; }
+  function spustBranu() { brana(); setInterval(brana, 3000); }
+  if (document.body) spustBranu();
+  else document.addEventListener('DOMContentLoaded', spustBranu);
 })();
