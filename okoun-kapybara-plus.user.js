@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.57
+// @version      0.58
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -148,7 +148,7 @@
   }
   var BEZ_LIDI = DISKRETNI || ANONYM;   // nic o konkrétních lidech
 
-  var VERZE = '0.57';
+  var VERZE = '0.58';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
   if (DISKRETNI) html.setAttribute('data-hbx-diskretni', '');
@@ -2358,7 +2358,7 @@
     ['záře u jména', 'emoce příspěvku ze smajlíků, emoji, srdíček, vykřičníků a slov. Série (😂😂😂) přidá, co autor píše pořád, ubere'],
     ['☀ ⛈ 🌧 u klubu', 'nálada klubu za 24 h s nadsázkou jako počasí; víc v předpovědi (W)'],
     ['tečka u data', 'najetím myší přesný čas; v chronologickém čtení brány po hodinách a dnech'],
-    ['levý panel', 'zleva: KAM jdu (Aktivní, Nové, Témata, Přítomní, Novinky) · MOJE (★ Moje kluby otevře seznam vedle, ✍ Moje příspěvky, ✉ Vzkazník) · STRANA; vedle pruh nástrojů KLUB · ČTENÍ · DOPLŇKY; ‹ sbalí (B), ⧉ uvolní jako plovoucí'],
+    ['levý panel', 'zleva: KAM jdu (Aktivní, Nové, Témata, Přítomní, Novinky) · MOJE (★ Moje kluby otevře seznam vedle, ✍ Moje příspěvky, ✉ Vzkazník) · STRANA; pruh nástrojů KLUB · ČTENÍ · DOPLŇKY je u pravé hrany, odložená vlákna (kolečka) dole vlevo od něj; ‹ sbalí (B), ⧉ uvolní jako plovoucí'],
     ['🩺', 'když se něco nenačítá: Ctrl+K → „test“ a výsledek pošli']
   ];
   var NAPOVEDA_SOUKROMI = [

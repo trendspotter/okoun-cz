@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro nový Okoun (kapybara.okoun.cz, od přechodu www.okoun.cz)
-   verze 1.50
+   verze 1.51
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -68,6 +68,7 @@
   48. ČITELNOST IKON
   49. STARÝ VZHLED („Zapškle konzervativní“) – jen prvky skriptu
   50. LEVÝ PANEL – JASNÁ HIERARCHIE (KAM · MOJE · STRANA, KLUB · ČTENÍ · DOPLŇKY)
+  51. PRUH NÁSTROJŮ A DOPLŇKŮ U PRAVÉ HRANY, ODLOŽENÁ VLÁKNA DOLE
    ========================================================================== */
 
 
@@ -9303,3 +9304,81 @@ html[data-ui-mode="standard"] .board-toolbar > .hbx-sit-btn { order: 13; }
 html[data-ui-mode="standard"] .board-toolbar > .hbx-akv-btn { order: 14; }
 html[data-ui-mode="standard"] .board-toolbar > .hbx-opu-btn { order: 56; }
 html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-nav > [hidden] { display: none; }
+
+
+/* ==========================================================================
+   51. PRUH NÁSTROJŮ A DOPLŇKŮ U PRAVÉ HRANY (1.51)
+   Vlevo je jen „kam jdu“ (panel) a seznam Moje kluby, vpravo „co dělám“:
+   pruh nástrojů klubu a doplňků. Popisky ikon levého panelu tak nic
+   nepřekrývá. Odložená vlákna (kolečka) leží v řadě podél spodní hrany,
+   hned vlevo od pruhu – navzájem si nepřekážejí.
+   ========================================================================== */
+@media (width >= 1200px) and (hover: hover) and (pointer: fine) {
+  html[data-ui-mode="standard"] { --hb-pravy-pruh: 0px; }
+  html.hbx-ma-dok[data-ui-mode="standard"],
+  html.hbx-ma-radu[data-ui-mode="standard"] { --hb-pravy-pruh: 66px; }
+  /* doplňky mimo klub (#hbx-dok-doplnku si skripty doplňků stylují samy – tady přebito) */
+  html.hbx-ma-dok[data-ui-mode="standard"]:not(#hbx-nic) body { padding-left: 96px; padding-right: 80px; }
+  html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]):not(#hbx-nic) #hbx-dok-doplnku {
+    left: auto;
+    right: 14px;
+    top: 14px;
+    max-height: calc(100vh - 28px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  /* hledání nahoře vpravo uhne pruhu */
+  html[data-ui-mode="standard"]:not(#hbx-nic):not([data-hbx-hledani="plovouci"]) .🐟-header .search-slot:not(.board-sticky-name *) { right: calc(22px + var(--hb-pravy-pruh)); }
+  /* stroj času se otevírá u svého tlačítka v pruhu vpravo */
+  html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]):not(#hbx-nic) .hbx-cas { left: auto; right: calc(14px + var(--hb-pravy-pruh, 0px)); }
+  html[data-ui-mode="legacy"]:not(#hbx-nic) .hbx-cas { left: 156px; right: auto; }
+  /* odložená vlákna: řada podél spodní hrany, vlevo od pruhu; popisek nad kolečkem */
+  html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]):not(#hbx-nic) .hbx-dok {
+    right: calc(14px + var(--hb-pravy-pruh, 0px));
+    bottom: 14px;
+    flex-direction: row-reverse;
+    align-items: flex-end;
+    width: auto;
+    max-width: calc(100vw - 420px);
+    overflow: visible;
+  }
+  html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]):not(#hbx-nic) .hbx-dok__text {
+    right: 0;
+    top: auto;
+    bottom: calc(100% + 10px);
+    translate: none;
+  }
+}
+@supports selector(:has(a)) {
+@media (width >= 1200px) and (height >= 560px) and (hover: hover) and (pointer: fine) {
+  html[data-ui-mode="standard"]:has(.board-toolbar) { --hb-pravy-pruh: 66px; }
+  html[data-ui-mode="standard"]:has(.board-toolbar):not(#hbx-nic) body { padding-left: 96px; padding-right: 80px; }
+  html[data-ui-mode="standard"] .board-toolbar { left: auto; right: 14px; }
+  /* plovoucí levý panel s sebou pruh nebere – ten zůstává vpravo */
+  html[data-ui-mode="standard"][data-hbx-panel-rezim="plovouci"]:not(#hbx-nic) .board-toolbar { left: auto; right: 14px; top: 14px; }
+  /* sbalený levý panel: pruh vpravo zůstává (je úzký a drží nástroje) */
+  html[data-ui-mode="standard"][data-hbx-panel-rezim="sbaleny"]:not(.hbx-panel-nahled):not(#hbx-nic) .board-toolbar { left: auto; visibility: visible; }
+  html[data-ui-mode="standard"][data-hbx-panel-rezim="sbaleny"]:not(.hbx-panel-nahled):not(#hbx-nic) .board-toolbar .pager.desktop-only { left: -170px; visibility: hidden; }
+  /* hledání v klubu se rozbaluje doleva, nápovědy vyjíždějí doleva */
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar .bsf-pill { inset: 0 0 auto auto; }
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar :is(.🐟-view-toggle__option, .entry-prispet)::after {
+    left: auto;
+    right: calc(100% + 10px);
+  }
+  /* lišta klubu po odrolování: končí před pruhem */
+  html[data-ui-mode="standard"]:has(.board-toolbar) .🐟-header :is(.title-row, [data-drawer-bar="sticky"]) { left: 110px !important; right: 90px !important; } /* !important: navazuje na část 33 */
+}
+}
+/* Firefox 115 (bez :has): řada tlačítek skriptu také vpravo */
+@media (width >= 1200px) and (height >= 560px) and (hover: hover) and (pointer: fine) {
+  html[data-ui-mode="standard"].hbx-bez-has.hbx-ma-radu:not(#hbx-nic) body { padding-left: 96px; padding-right: 80px; }
+  html[data-ui-mode="standard"].hbx-bez-has:not(#hbx-nic) .hbx-tlacitka-rada { left: auto; right: 14px; }
+}
+/* nižší okna (třeba 1366×768): tlačítka levého panelu hustší, ať zbyde místo na STRANU */
+@media (width >= 1200px) and (height < 820px) and (hover: hover) and (pointer: fine) {
+  html.hbx-ma-nav[data-ui-mode="standard"] .🐟-header :is(.hbx-nav__btn, .nav-links a, .create-board-link) { height: 31px; border-radius: 10px; }
+  html.hbx-ma-nav[data-ui-mode="standard"] .🐟-header :is(.hbx-nav__skupina) { margin: 3px auto 1px; padding-top: 4px; }
+  html.hbx-ma-nav[data-ui-mode="standard"] .🐟-header .🐟-toolbar { gap: 4px; padding-block: 10px; }
+  html.hbx-ma-nav[data-ui-mode="standard"] .🐟-header .board-sticky-name .pill > button { --ib-size: 36px; width: 36px; height: 36px; }
+}

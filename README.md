@@ -4,9 +4,9 @@ Klidnější a modernější vzhled pro nového Okouna (kapybara.okoun.cz, po p�
 
 | Soubor | Co to je | Verze |
 |---|---|---|
-| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.50 |
-| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.50 |
-| `okoun-kapybara-plus.user.js` | **kapybara+**: plovoucí okna, paleta, stroj času, emoce, síť klubů, Magické oko… | 0.57 |
+| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.51 |
+| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.51 |
+| `okoun-kapybara-plus.user.js` | **kapybara+**: plovoucí okna, paleta, stroj času, emoce, síť klubů, Magické oko… | 0.58 |
 | `okoun-kapybara-site.user.js` | **📡 Sítě**: čtečka Mastodonu, Bluesky, Lemmy, Bílých myší a RSS | 0.2.1 |
 | `okoun-kapybara-mapa.user.js` | **🗺 Mapa**: místa z příspěvků na mapě přímo v Okounovi | 0.1.3 |
 | `okoun-kapybara-ai.user.js` | **✦ AI agent**: shrnutí, vysvětlení, návrh odpovědi | 0.1.2 |
@@ -39,10 +39,11 @@ Ve správci skriptů nech zapnuté automatické aktualizace. Verzi skriptu zjist
 
 ## Jak to vypadá a kde co je
 - **Témata** přepínáš v Okounu (ikona palety). *Tmavé* = **Hlubina**, *Světlé* a *Tradiční* = **Mělčina** (klidná, „kancelářská“). *Zapškle konzervativní* (starý vzhled) styl nechává po staru. Jen prvky skriptů dostanou střídmé barvy a tlačítka stojí v jedné řadě pod stránkováním.
-- **Ovládání je vlevo a nemizí.** Na počítači (od 1200 px, s myší) jsou vlevo tři sloupce, každý s jednou rolí:
+- **Ovládání je po stranách a nemizí.** Na počítači (od 1200 px, s myší) má každý pruh jednu roli:
   1. **Kam jdu** (úzký panel): *Kam* – 🏠 Aktivní, 🌱 Nové, 🗂 Témata, 👁 Přítomní, 📣 Novinky · *Moje* – ★ Moje kluby (otevře seznam vedle), ✍ Moje příspěvky, ✉ Vzkazník · *Strana* – stránkování · dole tvůj účet. (Kam/Moje přidává kapybara+, bez něj zůstává menu Okouna.)
-  2. **Co dělám** (pruh nástrojů): *Klub* – hledání, zobrazení, stroj času · *Čtení* – tisk, nálada, síť, akvárium · *Doplňky* – AI, Sítě, Mapa, Paměť, Ozvěny, opu.
-  3. **Moje kluby**: seznam klubů od Okouna. Záložky titulky a odkazy nahoře v seznamu se už neopakují.
+  2. **Co dělám** (pruh nástrojů **u pravé hrany okna**, aby nezakrýval popisky levého panelu): *Klub* – hledání, zobrazení, stroj času · *Čtení* – tisk, nálada, síť, akvárium · *Doplňky* – AI, Sítě, Mapa, Paměť, Ozvěny, opu.
+  3. **Moje kluby** (vlevo vedle panelu): seznam klubů od Okouna. Záložky titulky a odkazy nahoře v seznamu se už neopakují.
+  **Odložená vlákna** (kolečka) se řadí v řádku podél spodní hrany, vlevo od pruhu nástrojů. Okna můžeš kdykoli uvolnit jako plovoucí, ale nemusíš.
   Všechna tlačítka jsou stejná: šedá ikona, barevné je jen to, kde právě jsi, popisek se ukáže po najetí myší.
 - **Úvodní strana** je mozaika dlaždic. Nejčerstvější klub je největší, tenký proužek nahoře ukazuje, jak je klub „teplý“.
 - **Klub:** vlákna jsou okna v mřížce. Samostatné příspěvky jsou malé, vlákna s odpověďmi široká, dlouhá vlákna jsou balíček karet („⋯ +N“, klik rozbalí). Stránkování je svislý sloupec čísel v levém panelu.
@@ -124,6 +125,7 @@ Když někdo v příspěvku ukáže místo (odkaz na Mapy.com, Google, OSM nebo 
 - Když Okoun přejmenuje své třídy, část stylu přestane působit, ale nic se nerozbije.
 
 ## Poslední změny
+- **1.51 / skript 0.58** – pruh nástrojů a doplňků se přestěhoval k pravé hraně okna, takže popisky ikon levého panelu už nic nezakrývá. Odložená vlákna (kolečka) jsou v řádku dole vlevo od pruhu, hledání a stroj času se otevírají vedle něj. Na nižších obrazovkách (pod 820 px) jsou tlačítka levého panelu hustší, aby se vešlo i stránkování.
 - **1.50 / skript 0.57, Mapa 0.1.3** – nepřihlášený nevidí nic, co patří jen přihlášeným: skripty bez přihlášení nestahují jiné stránky Okouna (tváře, výstřižky na rubu ikon, síť, hledání příspěvku), nic si nepamatují a smažou mezipaměti z dřívějška; okna, koncepty, kolečka, tvoje kluby v paletě a zapamatovaná místa na mapě se ukážou až po přihlášení.
 - **1.49** – oprava hledání v levém panelu: filtr „Hledat klub“ v seznamu Moje kluby je zase vidět (styl ho dřív schválně skrýval) a hledání v klubu (🔍 v pruhu) se otevře klikem kamkoli na lupu.
 - **1.48 / skript 0.56** – levý panel s jasnou hierarchií: Kam · Moje · Strana, pruh nástrojů Klub · Čtení · Doplňky, nic se neopakuje (záložky titulky, odkazy nahoře v seznamu klubů, dvojí vzkazník a ikona účtu).
