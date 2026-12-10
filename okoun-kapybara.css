@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro nový Okoun (kapybara.okoun.cz, od přechodu www.okoun.cz)
-   verze 1.54
+   verze 1.55
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -71,6 +71,7 @@
   51. PRUH NÁSTROJŮ A DOPLŇKŮ U PRAVÉ HRANY, ODLOŽENÁ VLÁKNA DOLE
   52. HUTNÝ PRUH OBRÁZKŮ Z OPU U EDITORU
   53. PRUH VPRAVO: PANELY DOLEVA, ✎ V PRUHU, POPISKY, JEDEN ŠPENDLÍK, OBSAH BEZ PŘEKRYTÍ
+  54. PRUH VPRAVO PLOVOUCÍ, OVLÁDÁNÍ KLUBU, NASTAVENÍ KLUBU
    ========================================================================== */
 
 
@@ -9173,9 +9174,10 @@ html[data-ui-mode="legacy"][data-hbx] .hbx-tvare__patro--2 { --g: 3px; }
   /* odkazy nahoře v seznamu klubů a záložky na titulce jsou teď v panelu */
   html.hbx-ma-nav[data-ui-mode="standard"] .drawer-nav > .items,
   html.hbx-ma-nav[data-ui-mode="standard"] .drawer-nav > .items + .separator { display: none; }
-  /* z řady záložek titulky zůstane jen nadpis právě otevřené stránky */
-  html.hbx-ma-nav[data-ui-mode="standard"] .🐟-tabs__strip > .🐟-tab:not(.active) { display: none; }
-  html.hbx-ma-nav[data-ui-mode="standard"] .🐟-tabs__strip > .🐟-tab.active {
+  /* z řady záložek titulky zůstane jen nadpis právě otevřené stránky (jen záložky titulky – jiné stránky,
+     třeba Nastavení klubu, mají záložky dál) */
+  html.hbx-ma-nav[data-ui-mode="standard"] .🐟-tabs__strip > a.🐟-tab:is([href="/"], [href$="okoun.cz/"], [href$="/new-boards"], [href$="/topics"], [href$="/active-users"], [href$="/novinky"]):not(.active) { display: none; }
+  html.hbx-ma-nav[data-ui-mode="standard"] .🐟-tabs__strip > a.🐟-tab:is([href="/"], [href$="okoun.cz/"], [href$="/new-boards"], [href$="/topics"], [href$="/active-users"], [href$="/novinky"]).active {
     padding: 0;
     background: none;
     box-shadow: none;
@@ -9186,8 +9188,8 @@ html[data-ui-mode="legacy"][data-hbx] .hbx-tvare__patro--2 { --g: 3px; }
     letter-spacing: -.01em;
     pointer-events: none;
   }
-  html.hbx-ma-nav[data-ui-mode="standard"] .🐟-tabs__strip > .🐟-tab.active .short { display: none; }
-  html.hbx-ma-nav[data-ui-mode="standard"] .🐟-tabs__strip > .🐟-tab.active .long { display: inline; }
+  html.hbx-ma-nav[data-ui-mode="standard"] .🐟-tabs__strip > a.🐟-tab:is([href="/"], [href$="okoun.cz/"], [href$="/new-boards"], [href$="/topics"], [href$="/active-users"], [href$="/novinky"]).active .short { display: none; }
+  html.hbx-ma-nav[data-ui-mode="standard"] .🐟-tabs__strip > a.🐟-tab:is([href="/"], [href$="okoun.cz/"], [href$="/new-boards"], [href$="/topics"], [href$="/active-users"], [href$="/novinky"]).active .long { display: inline; }
   html.hbx-ma-nav[data-ui-mode="standard"] .🐟-tabs,
   html.hbx-ma-nav[data-ui-mode="standard"] .🐟-tabs__strip { background: none; border: 0; box-shadow: none; padding-inline: 0; }
 
@@ -9325,7 +9327,7 @@ html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-nav > [hidden] 
   html.hbx-ma-dok[data-ui-mode="standard"],
   html.hbx-ma-radu[data-ui-mode="standard"] { --hb-pravy-pruh: 66px; }
   /* doplňky mimo klub (#hbx-dok-doplnku si skripty doplňků stylují samy – tady přebito) */
-  html.hbx-ma-dok[data-ui-mode="standard"]:not(#hbx-nic) body { padding-left: 96px; padding-right: 80px; }
+  html.hbx-ma-dok[data-ui-mode="standard"]:not(#hbx-nic) body { padding-left: 96px; padding-right: 80px !important; } /* !important: Okoun má body{padding-right:0!important} */
   html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]):not(#hbx-nic) #hbx-dok-doplnku {
     left: auto;
     right: 14px;
@@ -9360,7 +9362,7 @@ html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-nav > [hidden] 
 @supports selector(:has(a)) {
 @media (width >= 1200px) and (height >= 560px) and (hover: hover) and (pointer: fine) {
   html[data-ui-mode="standard"]:has(.board-toolbar) { --hb-pravy-pruh: 66px; }
-  html[data-ui-mode="standard"]:has(.board-toolbar):not(#hbx-nic) body { padding-left: 96px; padding-right: 80px; }
+  html[data-ui-mode="standard"]:has(.board-toolbar):not(#hbx-nic) body { padding-left: 96px; padding-right: 80px !important; } /* !important: dtto */
   html[data-ui-mode="standard"] .board-toolbar { left: auto; right: 14px; }
   /* plovoucí levý panel s sebou pruh nebere – ten zůstává vpravo */
   html[data-ui-mode="standard"][data-hbx-panel-rezim="plovouci"]:not(#hbx-nic) .board-toolbar { left: auto; right: 14px; top: 14px; }
@@ -9379,7 +9381,7 @@ html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-nav > [hidden] 
 }
 /* Firefox 115 (bez :has): řada tlačítek skriptu také vpravo */
 @media (width >= 1200px) and (height >= 560px) and (hover: hover) and (pointer: fine) {
-  html[data-ui-mode="standard"].hbx-bez-has.hbx-ma-radu:not(#hbx-nic) body { padding-left: 96px; padding-right: 80px; }
+  html[data-ui-mode="standard"].hbx-bez-has.hbx-ma-radu:not(#hbx-nic) body { padding-left: 96px; padding-right: 80px !important; } /* !important: dtto */
   html[data-ui-mode="standard"].hbx-bez-has:not(#hbx-nic) .hbx-tlacitka-rada { left: auto; right: 14px; }
 }
 /* nižší okna (třeba 1366×768): tlačítka levého panelu hustší, ať zbyde místo na STRANU */
@@ -9483,5 +9485,211 @@ html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-dok__ikona .hbx
   /* obsah: smí se jen smrštit (flex/grid potomci jinak drží šířku obsahu a lezou pod pruh) */
   html[data-ui-mode="standard"] :is(.🐟-page-body, .🐟-page-column, .🐟-main, .🐟-main > .🐟-shell) { min-width: 0; max-width: 100%; box-sizing: border-box; }
   html[data-ui-mode="standard"] .🐟-page-column { flex: 1 1 0; }
+}
+
+/* ==========================================================================
+   54. PRUH VPRAVO PLOVOUCÍ · OVLÁDÁNÍ KLUBU · NASTAVENÍ KLUBU (1.55)
+   Koncept ovládání klubu – každý prvek tam, kam patří:
+   - Pruh vpravo = co dělám S ČTENÍM: ✎ napsat, 🔍 hledat, ⏳ stroj času
+     (Klub); zobrazení vlákna / chronologicky, tisk, nálada… (Čtení).
+   - Záhlaví klubu = co dělám S KLUBEM: ☆ oblíbit a ⋯ možnosti klubu
+     (nastavení, upozornění…) stojí hned za názvem, s popiskem.
+   Pruh jde nahoře za ⠿ přetáhnout (uvolní se) a ⧉ / špendlíkem připnout.
+   ========================================================================== */
+@media (width >= 1200px) and (hover: hover) and (pointer: fine) {
+  /* obsah: o něco užší okraje kolem obsahu (Okoun 32 px z každé strany) */
+  html[data-ui-mode="standard"] { --🐟-space-shell-margin-wide: 16px; }
+
+  /* --- ovládání pruhu: úchyt + uvolnit / připnout --- */
+  html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-pruh-ovl {
+    order: -5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+    margin: -4px 0 2px;
+    flex: none;
+  }
+  html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-pruh-ovl__uchyt {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 22px;
+    border-radius: 6px;
+    color: var(--hb-ink-3);
+    font-size: .9rem;
+    line-height: 1;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+  html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]).hbx-tahani .hbx-pruh-ovl__uchyt { cursor: grabbing; }
+  html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-pruh-ovl__rezim {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--hb-ink-3);
+    font-size: .8rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) :is(.hbx-pruh-ovl__uchyt, .hbx-pruh-ovl__rezim):hover { background: var(--hb-surface-2); color: var(--hb-ink); }
+  /* okno psaní (pruh se v něj promění) ovládání pruhu nepotřebuje */
+  html[data-ui-mode="standard"] .board-toolbar.hbx-psani--otevrene > .hbx-pruh-ovl { display: none; }
+
+  /* --- plovoucí pruh: stojí tam, kam ho uživatel odnesl, obsah má celou šířku --- */
+  html:is([data-ui-mode="standard"], [data-ui-mode="legacy"])[data-hbx-pruh="plovouci"]:not(#hbx-nic):not(#hbx-nic2) { --hb-pravy-pruh: 0px; }
+  html[data-ui-mode="standard"][data-hbx-pruh="plovouci"]:not(#hbx-nic):not(#hbx-nic2) body { padding-right: 14px !important; } /* !important: přebíjí odsazení připnutého pruhu (také !important) */
+  html[data-ui-mode="standard"][data-hbx-pruh="plovouci"]:not(#hbx-nic):not(#hbx-nic2) :is(.board-toolbar:not(.hbx-psani--otevrene), .hbx-tlacitka-rada, #hbx-dok-doplnku) {
+    left: var(--hbx-rx, auto);
+    top: var(--hbx-ry, 14px);
+    right: auto;
+    z-index: 1320;
+    box-shadow: 0 18px 44px -14px rgb(0 0 0 / .5);
+  }
+}
+
+@supports selector(:has(a)) {
+@media (width >= 1200px) and (height >= 560px) and (hover: hover) and (pointer: fine) {
+  /* Přepínač vlákna / chronologicky patří ke čtení → skupina ČTENÍ */
+  html[data-ui-mode="standard"] .board-toolbar .pager-view-row { display: contents; }
+  html[data-ui-mode="standard"] .board-toolbar .view-slot { order: 11; }
+  /* ✎ v pruhu jen tam, kde pruh nemá vlastní „Přispět“ od Okouna */
+  html[data-ui-mode="standard"] .board-toolbar:has(.entry-prispet) > .hbx-psat-btn { display: none; }
+}
+}
+
+/* --- Záhlaví klubu: ☆ oblíbit a ⋯ možnosti klubu hned za názvem, s popiskem --- */
+@media (width >= 900px) {
+  html[data-ui-mode="standard"] .board-header > .title-row { display: flex; align-items: center; flex-wrap: wrap; row-gap: 6px; }
+  html[data-ui-mode="standard"] .board-header > .title-row > .title-link { flex: 0 1 auto; min-width: 0; }
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-header > .title-row > .title-actions {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    margin: 0 auto 0 10px;
+    vertical-align: middle;
+    flex: none;
+  }
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-header > .title-row > .title-actions > :is(button[aria-label*="oblíben"], button[data-dropdown-menu-trigger]) {
+    display: inline-flex;
+    align-items: center;
+    width: auto;
+    height: 30px;
+    min-width: 0;
+    gap: 5px;
+    padding: 0 11px 0 8px;
+    border: 1px solid var(--hb-line-strong);
+    border-radius: 999px;
+    background: var(--hb-surface);
+    color: var(--hb-ink-2) !important; /* !important: Okoun barví ikonu inline stylem (color: primary) */
+    font: 600 .8rem/1 var(--hb-font-ui, inherit);
+  }
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-header > .title-row > .title-actions > :is(button[aria-label*="oblíben"], button[data-dropdown-menu-trigger]) svg { width: 18px; height: 18px; flex: none; }
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-header > .title-row > .title-actions > :is(button[aria-label*="oblíben"], button[data-dropdown-menu-trigger]):hover { border-color: var(--hb-primary); color: var(--hb-ink) !important; } /* !important: dtto */
+  html[data-ui-mode="standard"] .board-header > .title-row > .title-actions > button[aria-label*="oblíben"]::after { content: "Oblíbit"; }
+  html[data-ui-mode="standard"] .board-header > .title-row > .title-actions > button[aria-label*="oblíben"][aria-pressed="true"]::after { content: "Oblíbený"; }
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-header > .title-row > .title-actions > button[aria-label*="oblíben"][aria-pressed="true"] { border-color: var(--hb-warm, #c9902a); color: var(--hb-ink) !important; } /* !important: dtto */
+  html[data-ui-mode="standard"] .board-header > .title-row > .title-actions > button[data-dropdown-menu-trigger]::after { content: "Klub"; }
+  html[data-ui-mode="standard"] .board-header > .title-row > .title-actions > button[data-dropdown-menu-trigger] .dots-vertical { display: none; }
+  html[data-ui-mode="standard"] .board-header > .title-row > .title-actions > button[data-dropdown-menu-trigger] .dots-horizontal { display: block; }
+}
+
+/* --- Nastavení klubu (/boards/…/admin): stejná řeč jako zbytek stylu --- */
+html[data-ui-mode="standard"] .board-admin { max-width: 920px; margin: 0 auto; }
+html[data-ui-mode="standard"] .board-admin > .header { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
+html[data-ui-mode="standard"] .board-admin > .header .user-name {
+  margin: 0;
+  font: 700 1.5rem/1.2 var(--hb-font-display, inherit);
+  letter-spacing: -.01em;
+  color: var(--hb-ink);
+}
+html[data-ui-mode="standard"] .board-admin > .header .back-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--hb-line);
+  border-radius: 12px;
+  color: var(--hb-ink-2);
+}
+html[data-ui-mode="standard"] .board-admin > .header .back-button:hover { border-color: var(--hb-primary); color: var(--hb-ink); }
+html[data-ui-mode="standard"] .board-admin > .header .back-button svg { width: 20px; height: 20px; }
+html[data-ui-mode="standard"] .board-admin .tabs-gap { margin: 0 0 16px; }
+html[data-ui-mode="standard"] .board-admin .🐟-tabs__strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px;
+  border: 1px solid var(--hb-line);
+  border-radius: 14px;
+  background: var(--hb-surface);
+}
+html[data-ui-mode="standard"] .board-admin .🐟-tab {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--hb-ink-2);
+  font: 600 .85rem/1 var(--hb-font-ui, inherit);
+}
+html[data-ui-mode="standard"] .board-admin .🐟-tab:hover { background: var(--hb-surface-2); color: var(--hb-ink); }
+html[data-ui-mode="standard"] .board-admin .🐟-tab:is(.active, [aria-selected="true"]) { background: var(--hb-primary); color: var(--hb-primary-ink, #fff); }
+html[data-ui-mode="standard"] .board-admin .🐟-tab::after { display: none; } /* podtržení záložky Okouna – aktivní je vybarvená */
+html[data-ui-mode="standard"] .board-admin .tab-content > * {
+  padding: 18px 22px 22px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r-l, 18px);
+  background: var(--hb-surface);
+  box-shadow: var(--hb-shadow);
+}
+html[data-ui-mode="standard"] .board-admin .tab-content :is(h2, h3) { margin: 22px 0 6px; font-family: var(--hb-font-display, inherit); color: var(--hb-ink); }
+html[data-ui-mode="standard"] .board-admin .tab-content h2 { margin-top: 0; font-size: 1.15rem; }
+html[data-ui-mode="standard"] .board-admin .tab-content h3 { font-size: 1rem; }
+html[data-ui-mode="standard"] .board-admin :is(.muted, .helper, .board-url-preview) { color: var(--hb-ink-3); font-size: .82rem; line-height: 1.45; }
+html[data-ui-mode="standard"] .board-admin .board-url-preview { margin: 4px 0 14px; font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+html[data-ui-mode="standard"] .board-admin .🐟-field { display: block; margin: 0 0 6px; }
+html[data-ui-mode="standard"] .board-admin .field-gap { margin-top: 12px; }
+html[data-ui-mode="standard"] .board-admin .🐟-field-control { border-radius: 12px; color: var(--hb-ink); }
+html[data-ui-mode="standard"] .board-admin .🐟-field-control:focus { outline: 2px solid var(--hb-primary); outline-offset: 1px; border-color: var(--hb-primary); }
+/* uvítací zpráva: editor s náhledem vedle sebe, na užší obrazovce pod sebou */
+html[data-ui-mode="standard"] .board-admin .html-composer { margin-top: 8px; border: 1px solid var(--hb-line); border-radius: 14px; overflow: hidden; background: var(--hb-surface-2); }
+html[data-ui-mode="standard"] .board-admin .tag-bar { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 6px 8px; border-bottom: 1px solid var(--hb-line); background: var(--hb-surface); }
+html[data-ui-mode="standard"] .board-admin .tag-bar .group { display: flex; gap: 2px; }
+html[data-ui-mode="standard"] .board-admin .tag-bar button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--hb-ink-2); cursor: pointer; }
+html[data-ui-mode="standard"] .board-admin .tag-bar button:hover { background: var(--hb-surface-2); color: var(--hb-ink); }
+html[data-ui-mode="standard"] .board-admin .tag-bar svg { width: 18px; height: 18px; }
+html[data-ui-mode="standard"] .board-admin .panes.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+html[data-ui-mode="standard"] .board-admin .pane { min-width: 0; padding: 8px 12px 12px; }
+html[data-ui-mode="standard"] .board-admin .pane + .pane { border-left: 1px solid var(--hb-line); }
+html[data-ui-mode="standard"] .board-admin .tab-content .pane > .pane-title { margin: 0 0 6px; font: 700 .7rem/1 var(--hb-font-ui, inherit); letter-spacing: .08em; text-transform: uppercase; color: var(--hb-ink-3); }
+html[data-ui-mode="standard"] .board-admin .preview { min-height: 120px; color: var(--hb-ink); }
+html[data-ui-mode="standard"] .board-admin .preview img { max-width: 100%; height: auto; border-radius: 10px; }
+html[data-ui-mode="standard"] .board-admin .tos-alert { margin: 12px 0; padding: 10px 14px; border: 1px solid var(--hb-line); border-left: 3px solid var(--hb-primary); border-radius: 12px; background: var(--hb-surface-2); font-size: .85rem; }
+html[data-ui-mode="standard"] .board-admin .tos-title { margin: 0 0 6px; font-weight: 700; color: var(--hb-ink); }
+html[data-ui-mode="standard"] .board-admin .tos-check { display: flex; align-items: flex-start; gap: 8px; color: var(--hb-ink-2); }
+html[data-ui-mode="standard"] .board-admin .tos-always-note { display: block; color: var(--hb-ink-3); font-size: .78rem; }
+html[data-ui-mode="standard"] .board-admin .tos-divider { height: 1px; margin: 8px 0; background: var(--hb-line); }
+html[data-ui-mode="standard"] .board-admin .mode-row { display: flex; justify-content: flex-end; margin: 6px 0 12px; }
+html[data-ui-mode="standard"] .board-admin form > .🐟-primary-action { margin-top: 8px; border-radius: 999px; }
+/* nebezpečná zóna: oddělená, klidná, ale jasná */
+html[data-ui-mode="standard"] .board-admin .divider { margin: 26px 0 0; border: 0; border-top: 1px dashed var(--hb-line-strong); }
+html[data-ui-mode="standard"] .board-admin h2.danger { margin-top: 18px; color: var(--hb-hot, #b8432f); font-size: 1rem; }
+html[data-ui-mode="standard"] .board-admin .🐟-button--error { border-radius: 999px; }
+@media (width < 700px) {
+  html[data-ui-mode="standard"] .board-admin .tab-content > * { padding: 14px; border-radius: 14px; }
+  html[data-ui-mode="standard"] .board-admin .pane + .pane { border-left: 0; border-top: 1px solid var(--hb-line); }
 }
 

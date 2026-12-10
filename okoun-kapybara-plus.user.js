@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.61
+// @version      0.62
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -79,7 +79,7 @@
   if (!document.documentElement.hasAttribute('data-ui-mode')) return;
 
   var NASTAVENI = {
-    navigace: true,         // levý panel: KAM (Aktivní, Nové, Témata, Přítomní, Novinky) + MOJE (★ Moje kluby, ✍ Moje příspěvky); skupiny KLUB / ČTENÍ / DOPLŇKY v pruhu
+    navigace: true,         // levý panel: KAM (Aktivní, Nové, Témata, Přítomní, Novinky) + MOJE (☰ Moje kluby, ✍ Moje příspěvky); skupiny KLUB / ČTENÍ / DOPLŇKY v pruhu
     okna: true,
     video: true,
     autoVideo: true,        // rozehrané video se při odrolování samo zmenší do rohu
@@ -148,7 +148,7 @@
   }
   var BEZ_LIDI = DISKRETNI || ANONYM;   // nic o konkrétních lidech
 
-  var VERZE = '0.61';
+  var VERZE = '0.62';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
   if (DISKRETNI) html.setAttribute('data-hbx-diskretni', '');
@@ -213,6 +213,19 @@
     var c = document.createElementNS(ns, 'path');
     c.setAttribute('fill', 'currentColor');
     c.setAttribute('d', 'M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z');
+    svg.appendChild(c);
+    return svg;
+  }
+  /* Moje kluby = seznam (★ je jen pro oblíbené) */
+  function ikonaSeznam() {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', 'hbx-ikona-seznam');
+    var c = document.createElementNS(ns, 'path');
+    c.setAttribute('fill', 'currentColor');
+    c.setAttribute('d', 'M4 10.5c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5m0-6c-.83 0-1.5.67-1.5 1.5S3.17 7.5 4 7.5 5.5 6.83 5.5 6 4.83 4.5 4 4.5m0 12c-.83 0-1.5.68-1.5 1.5s.68 1.5 1.5 1.5 1.5-.68 1.5-1.5-.67-1.5-1.5-1.5M7 19h14v-2H7zm0-6h14v-2H7zm0-8v2h14V5z');
     svg.appendChild(c);
     return svg;
   }
@@ -2434,7 +2447,7 @@
     ['záře u jména', 'emoce příspěvku ze smajlíků, emoji, srdíček, vykřičníků a slov. Série (😂😂😂) přidá, co autor píše pořád, ubere'],
     ['☀ ⛈ 🌧 u klubu', 'nálada klubu za 24 h s nadsázkou jako počasí; víc v předpovědi (W)'],
     ['tečka u data', 'najetím myší přesný čas; v chronologickém čtení brány po hodinách a dnech'],
-    ['levý panel', 'zleva: KAM jdu (Aktivní, Nové, Témata, Přítomní, Novinky) · MOJE (★ Moje kluby otevře seznam vedle, ✍ Moje příspěvky, ✉ Vzkazník) · STRANA; pruh nástrojů KLUB · ČTENÍ · DOPLŇKY je u pravé hrany, odložená vlákna (kolečka) dole vlevo od něj; ‹ sbalí (B), ⧉ uvolní jako plovoucí'],
+    ['levý panel', 'zleva: KAM jdu (Aktivní, Nové, Témata, Přítomní, Novinky) · MOJE (☰ Moje kluby otevře seznam vedle, ✍ Moje příspěvky, ✉ Vzkazník) · STRANA; ‹ sbalí (B), ⧉ uvolní jako plovoucí'], ['pruh vpravo', 'nástroje KLUB · ČTENÍ · DOPLŇKY u pravé hrany; nahoře ⠿ = přetáhnout kamkoli, ⧉ uvolnit / špendlík připnout zpět; odložená vlákna (kolečka) dole vlevo od něj'],
     ['🩺', 'když se něco nenačítá: Ctrl+K → „test“ a výsledek pošli']
   ];
   var NAPOVEDA_SOUKROMI = [
@@ -2462,7 +2475,7 @@
     }
     NAPOVEDA_TADY.forEach(function (c) { try { if (c.kde()) sekce('Tady: ' + c.titul, c.body, 'hbx-help-card__sekce--tady'); } catch (e) { /* nic */ } });
     var stary = html.getAttribute('data-ui-mode') === 'legacy';
-    sekce('Co je co', NAPOVEDA_CO.filter(function (r) { return !stary || r[0] !== 'levý panel'; }), 'hbx-help-card__sekce--co');
+    sekce('Co je co', NAPOVEDA_CO.filter(function (r) { return !stary || (r[0] !== 'levý panel' && r[0] !== 'pruh vpravo'); }), 'hbx-help-card__sekce--co');
     sekce('Všechny klávesy (když nepíšeš do pole)', ZKRATKY, 'hbx-help-card__sekce--klavesy');
     sekce('Soukromí – co se kde počítá', NAPOVEDA_SOUKROMI.concat([['🕶', DISKRETNI ? 'diskrétní režim je ZAPNUTÝ: žádné tváře, emoce lidí ani výstřižky; v síti jen kluby, témata a weby (vypnout: Ctrl+K → „diskrétní“)' : 'diskrétní režim vypne vše, co pracuje s konkrétními lidmi, a smaže, co o nich skript má (Ctrl+K → „diskrétní“)']]), 'hbx-help-card__sekce--soukromi');
     karta.appendChild(el('p', 'hbx-help-card__pata', 'okoun-kapybara · skript ' + VERZE + ' · klik kamkoli = zavřít'));
@@ -7267,7 +7280,8 @@
       nav.appendChild(el('span', 'hbx-nav__skupina', 'Kam'));
       NAV_KAM.forEach(function (k) { nav.appendChild(navPrvek('a', k[0], k[1], k[2])); });
       nav.appendChild(el('span', 'hbx-nav__skupina hbx-nav__moje', 'Moje'));
-      var kluby = navPrvek('button', '', '★', 'Moje kluby – seznam vedle (otevřít / zavřít)');
+      var kluby = navPrvek('button', '', '', 'Moje kluby – seznam vedle (otevřít / zavřít)');
+      $('.hbx-nav__ikona', kluby).appendChild(ikonaSeznam());
       kluby.classList.add('hbx-nav__kluby', 'hbx-nav__moje');
       kluby.addEventListener('click', function (e) {
         e.preventDefault();
@@ -7343,6 +7357,86 @@
     window.addEventListener('resize', function () { clearTimeout(navStrankovac.t); navStrankovac.t = setTimeout(navStrankovac, 200); });
   }
 
+  /* ======================================================================
+     PRUH NÁSTROJŮ VPRAVO – připnutý u pravé hrany, nebo plovoucí
+     Nahoře v pruhu je úchyt ⠿ (táhni = pruh se uvolní a jde kamkoli)
+     a tlačítko ⧉ uvolnit / špendlík připnout zpět k pravé hraně.
+     Připnutý pruh si bere místo (obsah končí před ním), plovoucí ne.
+     ====================================================================== */
+  function stavPruhu() { return nacti('hbx2-pruh', { rezim: 'pripnuty', x: 0, y: 0 }); }
+  function pruhy() {
+    var tb = $('.chrome-desktop .board-toolbar') || $('.board-toolbar');
+    var rada = $('.hbx-tlacitka-rada');
+    return [html.classList.contains('hbx-bez-has') ? rada : tb, document.getElementById('hbx-dok-doplnku')].filter(Boolean);
+  }
+  function pouzijPruh() {
+    var st = stavPruhu();
+    var chci = mqPanel.matches && st.rezim === 'plovouci' ? 'plovouci' : null;
+    if (chci) { if (html.getAttribute('data-hbx-pruh') !== chci) html.setAttribute('data-hbx-pruh', chci); }
+    else if (html.hasAttribute('data-hbx-pruh')) html.removeAttribute('data-hbx-pruh');
+    var x = Math.max(4, Math.min(st.x, window.innerWidth - 64));
+    var vys = Math.max.apply(null, pruhy().map(function (e) { return e.offsetHeight; }).concat([120]));
+    var y = Math.max(4, Math.min(st.y, window.innerHeight - vys - 14));
+    [['--hbx-rx', x], ['--hbx-ry', y]].forEach(function (v) {
+      if (html.style.getPropertyValue(v[0]) !== v[1] + 'px') html.style.setProperty(v[0], v[1] + 'px');
+    });
+    $$('.hbx-pruh-ovl__rezim').forEach(function (b) {
+      if (st.rezim === 'plovouci') { if (!$('.hbx-ikona-pin', b)) { b.textContent = ''; b.appendChild(ikonaPin()); } }
+      else nastavText(b, '⧉');
+      nastavPopis(b, st.rezim === 'plovouci' ? 'Připnout pruh zpět k pravé hraně' : 'Uvolnit pruh (plovoucí, jde přesouvat)');
+    });
+  }
+  function nastavPruh(zmena) {
+    var st = stavPruhu();
+    for (var k in zmena) st[k] = zmena[k];
+    uloz('hbx2-pruh', st);
+    pouzijPruh();
+  }
+  function prepniPruh(e) {
+    var st = stavPruhu();
+    if (st.rezim === 'plovouci') { nastavPruh({ rezim: 'pripnuty' }); return; }
+    var ovl = e && e.target && e.target.closest ? e.target.closest('.hbx-pruh-ovl') : null;
+    var r = (ovl && ovl.parentNode ? ovl.parentNode : pruhy()[0] || document.body).getBoundingClientRect();
+    nastavPruh({ rezim: 'plovouci', x: Math.round(r.left - 120), y: Math.round(r.top + 40) });
+  }
+  function modulPruh() {
+    pouzijPruh();
+    if (!mqPanel.matches) return;
+    pruhy().forEach(function (lista) {
+      if ($(':scope > .hbx-pruh-ovl', lista)) return;
+      var ovl = el('div', 'hbx-pruh-ovl');
+      ovl.setAttribute('role', 'toolbar');
+      ovl.setAttribute('aria-label', 'Pruh nástrojů');
+      var uchyt = el('span', 'hbx-pruh-ovl__uchyt', '⠿');
+      uchyt.title = 'Táhni: pruh se uvolní a jde přesunout kamkoli';
+      ovl.appendChild(uchyt);
+      ovl.appendChild(tlacitko('hbx-pruh-ovl__rezim', '⧉', 'Uvolnit pruh (plovoucí, jde přesouvat)', prepniPruh));
+      lista.insertBefore(ovl, lista.firstChild);
+      uchyt.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        var r = lista.getBoundingClientRect();
+        var sx = e.clientX - r.left, sy = e.clientY - r.top;
+        var st = stavPruhu();
+        html.classList.add('hbx-tahani');
+        try { uchyt.setPointerCapture(e.pointerId); } catch (err) { /* nic */ }
+        function pohyb(ev) {
+          st.rezim = 'plovouci';
+          st.x = Math.round(ev.clientX - sx); st.y = Math.round(ev.clientY - sy);
+          uloz('hbx2-pruh', st); pouzijPruh();
+        }
+        function konec() {
+          uchyt.removeEventListener('pointermove', pohyb); uchyt.removeEventListener('pointerup', konec);
+          html.classList.remove('hbx-tahani');
+          clearTimeout(navStrankovac.t); navStrankovac.t = setTimeout(navStrankovac, 50);
+        }
+        uchyt.addEventListener('pointermove', pohyb);
+        uchyt.addEventListener('pointerup', konec);
+      });
+    });
+  }
+  window.addEventListener('resize', function () { clearTimeout(pouzijPruh.t); pouzijPruh.t = setTimeout(pouzijPruh, 200); });
+
   function spustModuly() {
     if (bezi) return;
     bezi = true;
@@ -7373,6 +7467,7 @@
       if (NASTAVENI.navigace && !stary) { try { modulNavigace(); } catch (e) { /* nic */ } }
       try { modulCilPrispevku(); } catch (e) { /* nic */ }
       try { modulRadekTlacitek(); } catch (e) { /* nic */ }
+      if (NASTAVENI.panel && !stary) { try { modulPruh(); } catch (e) { /* nic */ } }
       try { odlehciHas(); } catch (e) { /* nic */ }
       vykresliDok();
     } catch (err) { console.warn('[okoun-kapybara+]', err); }
@@ -7385,7 +7480,7 @@
   /* Hlídač změn stránky. Reaguje jen na změny od Okouna (ne na naše
      vlastní prvky), fakta přepočítá nejvýš jednou za snímek a moduly
      spustí s malým zpožděním, ať se dávka změn slije do jednoho kola. */
-  var NASE_OBLASTI = '.hbx-dok, .hbx-koncept, .hbx-paleta, .hbx-panel-ovl, .hbx-hledani-ovl, .hbx-opu, .hbx-opu-pruh, .hbx-psani-lista, .hbx-toast, .hbx-okno__lista, .hbx-cas, .hbx-cas-pruh, .hbx-tvare, .hbx-sit, .hbx-sit-sonda, .hbx-pritomni, .hbx-emo, .hbx-emo-panel, .hbx-akv, .hbx-akv-karta, .hbx-akv-panel';
+  var NASE_OBLASTI = '.hbx-dok, .hbx-koncept, .hbx-paleta, .hbx-panel-ovl, .hbx-pruh-ovl, .hbx-hledani-ovl, .hbx-opu, .hbx-opu-pruh, .hbx-psani-lista, .hbx-toast, .hbx-okno__lista, .hbx-cas, .hbx-cas-pruh, .hbx-tvare, .hbx-sit, .hbx-sit-sonda, .hbx-pritomni, .hbx-emo, .hbx-emo-panel, .hbx-akv, .hbx-akv-karta, .hbx-akv-panel';
   function jeNas(n) {
     if (!naseUzly) return false;
     for (var i = 0; n && i < 6; i++, n = n.parentNode) if (naseUzly.has(n)) return true;
