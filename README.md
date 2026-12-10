@@ -4,9 +4,9 @@ Klidnější a modernější vzhled pro nového Okouna (kapybara.okoun.cz, po p�
 
 | Soubor | Co to je | Verze |
 |---|---|---|
-| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.51 |
-| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.51 |
-| `okoun-kapybara-plus.user.js` | **kapybara+**: plovoucí okna, paleta, stroj času, emoce, síť klubů, Magické oko… | 0.58 |
+| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.52 |
+| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.52 |
+| `okoun-kapybara-plus.user.js` | **kapybara+**: plovoucí okna, paleta, stroj času, emoce, síť klubů, Magické oko… | 0.59 |
 | `okoun-kapybara-site.user.js` | **📡 Sítě**: čtečka Mastodonu, Bluesky, Lemmy, Bílých myší a RSS | 0.2.1 |
 | `okoun-kapybara-mapa.user.js` | **🗺 Mapa**: místa z příspěvků na mapě přímo v Okounovi | 0.1.3 |
 | `okoun-kapybara-ai.user.js` | **✦ AI agent**: shrnutí, vysvětlení, návrh odpovědi | 0.1.2 |
@@ -125,6 +125,7 @@ Když někdo v příspěvku ukáže místo (odkaz na Mapy.com, Google, OSM nebo 
 - Když Okoun přejmenuje své třídy, část stylu přestane působit, ale nic se nerozbije.
 
 ## Poslední změny
+- **1.52 / skript 0.59** – okno psaní příspěvku je nižší a vejde se i na malý monitor (1366×768), Odeslat je vidět bez posouvání. Pruh obrázků z opu u editoru je jedna řádka tlačítek (⬆ Nahrát · Nedávné · Galerie · jako · ⧉ velké okno · ▾ skrýt) a jedna řada menších náhledů, místo asi 250 px zabírá asi 100 px.
 - **1.51 / skript 0.58** – pruh nástrojů a doplňků se přestěhoval k pravé hraně okna, takže popisky ikon levého panelu už nic nezakrývá. Odložená vlákna (kolečka) jsou v řádku dole vlevo od pruhu, hledání a stroj času se otevírají vedle něj. Na nižších obrazovkách (pod 820 px) jsou tlačítka levého panelu hustší, aby se vešlo i stránkování.
 - **1.50 / skript 0.57, Mapa 0.1.3** – nepřihlášený nevidí nic, co patří jen přihlášeným: skripty bez přihlášení nestahují jiné stránky Okouna (tváře, výstřižky na rubu ikon, síť, hledání příspěvku), nic si nepamatují a smažou mezipaměti z dřívějška; okna, koncepty, kolečka, tvoje kluby v paletě a zapamatovaná místa na mapě se ukážou až po přihlášení.
 - **1.49** – oprava hledání v levém panelu: filtr „Hledat klub“ v seznamu Moje kluby je zase vidět (styl ho dřív schválně skrýval) a hledání v klubu (🔍 v pruhu) se otevře klikem kamkoli na lupu.

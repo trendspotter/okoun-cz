@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro nový Okoun (kapybara.okoun.cz, od přechodu www.okoun.cz)
-   verze 1.51
+   verze 1.52
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -69,6 +69,7 @@
   49. STARÝ VZHLED („Zapškle konzervativní“) – jen prvky skriptu
   50. LEVÝ PANEL – JASNÁ HIERARCHIE (KAM · MOJE · STRANA, KLUB · ČTENÍ · DOPLŇKY)
   51. PRUH NÁSTROJŮ A DOPLŇKŮ U PRAVÉ HRANY, ODLOŽENÁ VLÁKNA DOLE
+  52. HUTNÝ PRUH OBRÁZKŮ Z OPU U EDITORU
    ========================================================================== */
 
 
@@ -4200,17 +4201,17 @@ html[data-ui-mode="standard"] .avatar > img {
      posílá výšku okna v --hbx-psani-h), galerie opu se zalamuje do mřížky
      a dostane zbytek místa. Pevná výška = výchozí okno bez skriptu. */
   html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) :is(textarea, [contenteditable="true"]):not(.hbx-opu-pruh *) {
-    min-height: max(160px, calc(var(--hbx-psani-h, 640px) * .45));
+    min-height: max(130px, calc(var(--hbx-psani-h, 640px) * .36));
   }
   html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) .hbx-opu-pruh__rada {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-    grid-auto-rows: 96px;
+    grid-template-columns: repeat(auto-fill, minmax(calc(var(--hbx-opu-n, 64px) + 6px), 1fr));
+    grid-auto-rows: var(--hbx-opu-n, 64px);
     align-content: start;
     overflow-x: hidden;
     overflow-y: auto;
-    max-height: max(110px, calc(var(--hbx-psani-h, 640px) - 640px));
-    min-height: 96px;
+    max-height: max(calc(var(--hbx-opu-n, 64px) + 10px), calc(var(--hbx-psani-h, 640px) - 600px));
+    min-height: var(--hbx-opu-n, 64px);
   }
   html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) .hbx-opu-pruh__dlazdice { width: auto; height: 100%; }
   html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) :is(.wide-row1, .composer-slot, .composer-entry) {
@@ -4221,7 +4222,7 @@ html[data-ui-mode="standard"] .avatar > img {
   html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) :is(.search-group, .hairline, .pager-view-row) { display: none; }
   html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) textarea {
     width: 100%;
-    min-height: 180px;
+    min-height: 130px;
     writing-mode: horizontal-tb;
   }
   html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) :is(.entry-prispet, .entry-placeholder) { display: none; }
@@ -9382,3 +9383,44 @@ html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-nav > [hidden] 
   html.hbx-ma-nav[data-ui-mode="standard"] .🐟-header .🐟-toolbar { gap: 4px; padding-block: 10px; }
   html.hbx-ma-nav[data-ui-mode="standard"] .🐟-header .board-sticky-name .pill > button { --ib-size: 36px; width: 36px; height: 36px; }
 }
+
+/* ==========================================================================
+   52. HUTNÝ PRUH OBRÁZKŮ Z OPU U EDITORU
+   Pruh pod polem pro psaní zabíral kolem 250 px výšky, takže na malém
+   monitoru (1366×768) bylo Odeslat až pod okrajem. Teď je to jedna řádka
+   tlačítek a jedna řada menších náhledů (asi 110 px, na nízké obrazovce
+   asi 90 px). Plné okno opu je dál na ⧉ (U).
+   ========================================================================== */
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-opu-pruh {
+  --hbx-opu-n: 64px;
+  gap: 6px;
+  margin: 6px 0;
+  padding: 6px 8px 6px 10px;
+  border-width: 1px;
+  border-radius: 12px;
+  font-size: .85rem;
+}
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-opu-pruh__hlava { gap: 6px; row-gap: 4px; min-width: 0; }
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-opu-pruh__nazev { margin-right: 0; font-size: .85rem; white-space: nowrap; }
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) :is(.hbx-opu-pruh__btn, .hbx-opu-pruh__karta) { flex: none; min-height: 28px; padding: 0 10px; gap: 4px; font-size: .82rem; white-space: nowrap; }
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-opu-pruh__btn--hlavni { font-size: .85rem; }
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) :is(.hbx-opu-pruh__sbal, .hbx-opu-pruh__velke) { width: 28px; min-width: 28px; padding: 0; justify-content: center; }
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-opu-pruh__stav { min-width: 0; }
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-opu-pruh__jako-obal { flex: none; gap: 4px; font-size: .8rem; }
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-opu-pruh__jako { min-height: 28px; padding: 0 6px; border-radius: 10px; font-size: .82rem; }
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-opu-pruh__rada { gap: 6px; min-height: var(--hbx-opu-n); padding: 0 1px 2px; }
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-opu-pruh__dlazdice { width: var(--hbx-opu-n); height: var(--hbx-opu-n); border-radius: 9px; }
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-opu-pruh__dlazdice::after { content: "+"; padding: 1px 0; font-size: .8rem; }
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-opu-pruh__dlazdice:is(:hover, :focus-visible) { translate: none; }
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-opu-pruh__info { font-size: .8rem; }
+/* Úzké místo (odpověď ve vlákně): popisky ustoupí ikonám, nic se nezalomí */
+@container hbx-ed (width < 560px) {
+  html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) :is(.hbx-opu-pruh__nazev, .hbx-opu-pruh__jako-popis) { display: none; }
+}
+/* Nízká obrazovka: ještě menší náhledy */
+@media (height < 820px) {
+  html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-opu-pruh { --hbx-opu-n: 52px; padding-block: 5px; }
+}
+
+/* Okno psaní: nadpisy skupin pruhu (Klub · Čtení · Doplňky) tu nemají co dělat */
+html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) .hbx-skupina { display: none; }

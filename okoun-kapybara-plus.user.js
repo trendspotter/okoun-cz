@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.58
+// @version      0.59
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -148,7 +148,7 @@
   }
   var BEZ_LIDI = DISKRETNI || ANONYM;   // nic o konkrétních lidech
 
-  var VERZE = '0.58';
+  var VERZE = '0.59';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
   if (DISKRETNI) html.setAttribute('data-hbx-diskretni', '');
@@ -2851,7 +2851,7 @@
     rada.textContent = '';
     if (karta === 'nedavne') {
       var h = historieOpu();
-      if (!h.length) { rada.appendChild(el('span', 'hbx-opu-pruh__info', 'Zatím nic nahraného. Klikni na „⬆ Nahrát z počítače“, nebo sem obrázky přetáhni myší.')); return; }
+      if (!h.length) { rada.appendChild(el('span', 'hbx-opu-pruh__info', 'Zatím nic nahraného. Klikni na „⬆ Nahrát“, nebo sem obrázky přetáhni myší.')); return; }
       h.forEach(function (u) { rada.appendChild(dlazdicePruhu(u, null, ed)); });
       return;
     }
@@ -2915,9 +2915,9 @@
     soubor.hidden = true;
     soubor.addEventListener('change', function () { nahrajDoEditoru(pruh, ed, soubor.files); soubor.value = ''; });
     hlava.appendChild(soubor);
-    hlava.appendChild(el('span', 'hbx-opu-pruh__nazev', 'Obrázky z opu'));
-    hlava.appendChild(tlacitko('hbx-opu-pruh__btn hbx-opu-pruh__btn--hlavni', '⬆ Nahrát z počítače', 'Nahrát na opu.peklo.biz a vložit sem (nebo přetáhni soubory na tento pruh)', function () { soubor.click(); }));
-    [['nedavne', '🕘 Nedávné'], ['galerie', '🖼 Moje galerie']].forEach(function (k) {
+    hlava.appendChild(el('span', 'hbx-opu-pruh__nazev', 'opu'));
+    hlava.appendChild(tlacitko('hbx-opu-pruh__btn hbx-opu-pruh__btn--hlavni', '⬆ Nahrát', 'Nahrát z počítače na opu.peklo.biz a vložit sem (nebo přetáhni soubory na tento pruh)', function () { soubor.click(); }));
+    [['nedavne', '🕘 Nedávné'], ['galerie', '🖼 Galerie']].forEach(function (k) {
       var b = tlacitko('hbx-opu-pruh__karta', k[1], k[0] === 'galerie' ? 'Tvoje obrázky na opu (musíš být na opu přihlášený)' : 'Naposledy nahrané obrázky', function () {
         pruh.classList.remove('hbx-opu-pruh--zavreny');
         uloz('hbx2-opu-pruh-zavreny', false);
@@ -2931,7 +2931,7 @@
     });
     hlava.appendChild(el('span', 'hbx-opu-pruh__stav'));
     var jakoObal = el('label', 'hbx-opu-pruh__jako-obal');
-    jakoObal.appendChild(el('span', null, 'Vkládat jako'));
+    jakoObal.appendChild(el('span', 'hbx-opu-pruh__jako-popis', 'jako'));
     var jako = el('select', 'hbx-opu-pruh__jako');
     jako.title = 'Vkládat jako';
     OPU_TVARY.forEach(function (m) { var o = el('option', null, m[1]); o.value = m[0]; jako.appendChild(o); });
@@ -2939,7 +2939,7 @@
     jako.addEventListener('change', function () { uloz('hbx2-opu-jako', jako.value); });
     jakoObal.appendChild(jako);
     hlava.appendChild(jakoObal);
-    hlava.appendChild(tlacitko('hbx-opu-pruh__btn', '⧉ Velké okno', 'Otevřít celé okno opu (U)', function () { otevriOpu(); }));
+    hlava.appendChild(tlacitko('hbx-opu-pruh__btn hbx-opu-pruh__velke', '⧉', 'Otevřít celé okno opu (U)', function () { otevriOpu(); }));
     hlava.appendChild(tlacitko('hbx-opu-pruh__btn hbx-opu-pruh__sbal', '▾', 'Skrýt / ukázat náhledy', function () {
       var z = pruh.classList.toggle('hbx-opu-pruh--zavreny');
       uloz('hbx2-opu-pruh-zavreny', z);
