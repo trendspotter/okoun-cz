@@ -61,6 +61,11 @@
       k Okounu: nejvýš 1 stránka za 2 s, jen v jedné kartě, jen když je
       prohlížeč otevřený, s limitem místa na disku; pak už jen dočítá
       novinky. Kdykoli jde pozastavit ⏸ a paměť smazat.
+  - 0.4.4: rozbité mezery („jduna ve čeři“ = „jdu na večeři“): Paměť si
+    z textů vede slovník tvarů a úseky s mezerami na divných místech
+    znovu rozdělí na běžná slova; opravená slova připíše k příspěvku
+    i k dotazu („čtu i jako …“) a pošle je i modelu. Úlomky slov
+    nenabízí v „hledám i“.
   - 0.4.2: připravená na přestěhování Okouna na www.okoun.cz (běží na
     obou adresách, na starém Okounu se nespustí); ⚙ Přenos na jinou adresu
     = záloha paměti do souboru a nahrání na nové adrese.
@@ -264,6 +269,183 @@
     var h = 2166136261;
     for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
     return h >>> 0;
+  }
+
+  /* ======================================================================
+     MEZERY NA ŠPATNÝCH MÍSTECH – „jduna ve čeři“ = „jdu na večeři“
+     Některé kluby mají zvyk psát mezery uprostřed slov (nebo je mezi
+     slovy vynechat), takže se slova nedají dohledat. Paměť si z textů
+     sama vede slovník tvarů (jak často se které slovo píše, bez háčků
+     i s nimi). Kde v textu potká neznámý nebo vzácný kousek, vezme ho
+     i se sousedy, mezery vyhodí a znovu rozdělí na slova tak, aby šlo
+     o co nejběžnější slova (Viterbi nad slovníkem, cena = −log četnosti).
+     Když nové rozdělení vyjde výrazně líp, přidá k příspěvku (a stejně
+     tak k dotazu) i opravená slova. Původní text zůstává, jen se k němu
+     „připíše“, jak se asi myslel. Slovník se ukládá (IndexedDB 'm',
+     klíč _lex), jen tvary slov a počty – žádné texty.
+     ====================================================================== */
+  var LEX = null, LEXB = null;                // průběžný slovník / uložený z minula
+  var LEX_ZNAME = 2, LEX_PODEZRELE = 3, LEX_MAXDELKA = 20, LEX_PENALE = 0.6, LEX_ROZDIL = 3;
+  var JEDNOPISMENNA = { a: 1, i: 1, k: 1, o: 1, s: 1, u: 1, v: 1, z: 1 };
+  var RE_LEX = /[0-9a-záčďéěíňóřšťúůýžäôĺľŕöü]+/g;
+  function lexNovy() { return { n: new Map(), s: new Map(), tok: 0 }; }
+  function lexPridej(L, text) {
+    var s = String(text || '').toLowerCase(), m;
+    RE_LEX.lastIndex = 0;
+    while ((m = RE_LEX.exec(s))) {
+      var w = m[0];
+      if (w.length > 24 || /\d/.test(w)) continue;
+      var f = bezDiakritiky(w);
+      L.n.set(f, (L.n.get(f) || 0) + 1);
+      if (f !== w) { var su = L.s.get(f); if (!su) L.s.set(f, [w, 1]); else if (su[0] === w) su[1]++; else if (--su[1] <= 0) L.s.set(f, [w, 1]); }
+      L.tok++;
+    }
+    if (L.n.size > 700000) {            // proředit: jednorázové tvary slovníku nepomůžou
+      L.n.forEach(function (c, f) { if (c < 2) { L.n.delete(f); L.s.delete(f); } });
+    }
+  }
+  /* jak se slovo obvykle píše (s háčky a čárkami, když převažují) */
+  function lexPovrch(L, f) {
+    var su = L.s.get(f);
+    if (!su) return f;
+    if (typeof su === 'string') return su;
+    return su[1] * 2 > (L.n.get(f) || 0) * 0.5 && su[1] > 0 ? su[0] : f;
+  }
+  function lexAktivni() { return LEX && LEX.hotovy ? LEX : LEXB && LEXB.tok ? LEXB : null; }
+  function lexPocet(L, f) { return L.n.get(f) || 0; }
+  function lexCena(L, f) {
+    var c = lexPocet(L, f);
+    if (c < LEX_ZNAME) return -1;
+    if (f.length === 1 && !JEDNOPISMENNA[f]) return -1;
+    if (jeSlepenec(L, f, c)) return -1;
+    return -Math.log(c / L.tok) + LEX_PENALE;
+  }
+  /* „jduna“: tvar, který je skoro vždy jen slepením dvou mnohem běžnějších
+     slov (jdu + na), se v rozdělování nepočítá jako slovo */
+  var slepCache = new Map();
+  function jeSlepenec(L, f, c) {
+    if (f.length < 4) return false;
+    var k = slepCache.get(f);
+    if (k !== undefined) return k;
+    k = false;
+    for (var i = 1; i < f.length && !k; i++) {
+      var a = f.slice(0, i), b = f.slice(i);
+      if ((a.length === 1 && !JEDNOPISMENNA[a]) || b.length < 2) continue;
+      var ca = lexPocet(L, a), cb = lexPocet(L, b);
+      if (ca >= LEX_ZNAME && cb >= LEX_ZNAME && c < 0.2 * Math.min(ca, cb)) k = true;
+    }
+    if (slepCache.size > 50000) slepCache = new Map();
+    slepCache.set(f, k);
+    return k;
+  }
+  function lexNeznamaCena(f) { return 9 + 1.6 * f.length; }
+  /* rozdělí řetězec bez mezer na nejběžnější slova; null = nejde jen ze známých */
+  function segmentuj(L, str) {
+    var n = str.length, best = new Float64Array(n + 1), od = new Int32Array(n + 1);
+    for (var i = 1; i <= n; i++) {
+      best[i] = Infinity;
+      for (var j = Math.max(0, i - LEX_MAXDELKA); j < i; j++) {
+        if (best[j] === Infinity) continue;
+        var c = lexCena(L, str.slice(j, i));
+        if (c < 0) continue;
+        if (best[j] + c < best[i]) { best[i] = best[j] + c; od[i] = j; }
+      }
+    }
+    if (best[n] === Infinity) return null;
+    var slova = [];
+    for (var k = n; k > 0; k = od[k]) slova.unshift(str.slice(od[k], k));
+    return { slova: slova, cena: best[n] };
+  }
+  /* najde v textu úseky s rozbitými mezerami; vrátí [{z: 'jduna ve čeři', na: ['jdu','na','večeři']}] */
+  function opravyMezer(text, L) {
+    L = L || lexAktivni();
+    if (!L || !text) return [];
+    var s = String(text).toLowerCase(), m, slova = [];
+    RE_LEX.lastIndex = 0;
+    while ((m = RE_LEX.exec(s))) slova.push({ w: m[0], a: m.index, b: m.index + m[0].length });
+    if (slova.length < 2) return [];
+    // skupiny slov oddělených jen mezerami (interpunkce a nový řádek dělí)
+    var skup = 0;
+    for (var i = 0; i < slova.length; i++) {
+      if (i && !/^[ \t ]+$/.test(s.slice(slova[i - 1].b, slova[i].a))) skup++;
+      var x = slova[i];
+      x.g = skup; x.f = bezDiakritiky(x.w); x.c = /\d/.test(x.w) ? 1e9 : lexPocet(L, x.f);
+    }
+    // spojí se se sousedem (nebo dvěma) do známého slova? („ve“ + „čeři“ = „večeři“)
+    function spojiSe(i) {
+      var x = slova[i], y = slova[i + 1], z = slova[i + 2];
+      if (!y || y.g !== x.g || x.c >= 1e9 || y.c >= 1e9) return false;
+      if (y.f.length === 1 && JEDNOPISMENNA[y.f]) return false;     // „rajčat a“ je v pořádku
+      var f2 = x.f + y.f;
+      if (f2.length >= 4 && f2.length <= LEX_MAXDELKA && lexPocet(L, f2) >= Math.max(LEX_ZNAME, Math.min(x.c, y.c) * 0.5)) return true;
+      if (z && z.g === x.g && z.c < 1e9) { var f3 = f2 + z.f; if (f3.length <= LEX_MAXDELKA && lexPocet(L, f3) >= LEX_ZNAME && Math.min(x.f.length, y.f.length, z.f.length) <= 3) return true; }
+      return false;
+    }
+    var out = [], okna = [], posledniKonec = -1;
+    for (i = 0; i < slova.length && okna.length < 12; i++) {
+      var w = slova[i];
+      var podezrele = w.c < 1e9 && ((w.f.length <= 8 && w.c < LEX_PODEZRELE) || (w.f.length <= 16 && w.c === 0) || (w.f.length === 1 && !JEDNOPISMENNA[w.f]) || spojiSe(i));
+      if (!podezrele || i <= posledniKonec) continue;
+      var a = i, b = i, znaku = w.f.length, kolem = 0;
+      // doleva: dvě slova, dál jen krátké kousky
+      while (a > 0 && slova[a - 1].g === w.g && slova[a - 1].c < 1e9 && b - a < 12 && znaku + slova[a - 1].f.length <= 48 && (kolem < 2 || slova[a - 1].f.length <= 3)) { a--; znaku += slova[a].f.length; kolem++; }
+      kolem = 0;
+      while (b < slova.length - 1 && slova[b + 1].g === w.g && slova[b + 1].c < 1e9 && b - a < 12 && znaku + slova[b + 1].f.length <= 48 && (kolem < 2 || slova[b + 1].f.length <= 3 || slova[b + 1].c < LEX_PODEZRELE || spojiSe(b))) { b++; znaku += slova[b].f.length; kolem++; }
+      if (a === b && w.f.length < 4) continue;
+      if (okna.length && a <= okna[okna.length - 1][1]) okna[okna.length - 1][1] = Math.max(okna[okna.length - 1][1], b);
+      else okna.push([a, b]);
+      posledniKonec = b;
+    }
+    if (slepCache.L !== L) { slepCache = new Map(); slepCache.L = L; }
+    okna.forEach(function (o) {
+      var puv = slova.slice(o[0], o[1] + 1);
+      // samostatné „a“, „i“, „k“, „v“… se nepřilepí k předchozímu slovu (jen k následujícímu)
+      var casti = [[]];
+      puv.forEach(function (x, k) { if (k && x.f.length === 1 && JEDNOPISMENNA[x.f]) casti.push([]); casti[casti.length - 1].push(x); });
+      var na = [], nove = [], zmena = false;
+      casti.forEach(function (cast) {
+        var spoj = '', cenaPuv = 0;
+        cast.forEach(function (x) { spoj += x.f; var c = lexCena(L, x.f); cenaPuv += c < 0 ? lexNeznamaCena(x.f) : c; });
+        var seg = cast.length > 1 || cast[0].c < LEX_PODEZRELE ? segmentuj(L, spoj) : null;
+        var stejne = !seg || seg.cena > cenaPuv - LEX_ROZDIL || (seg.slova.length === cast.length && seg.slova.every(function (x, k) { return x === cast[k].f; }));
+        if (stejne) { cast.forEach(function (x) { na.push(x.w); }); return; }
+        var puvSet = {};
+        cast.forEach(function (x) { puvSet[x.f] = 1; });
+        seg.slova.forEach(function (x) { var su = lexPovrch(L, x); na.push(su); if (!puvSet[x]) { nove.push(su); zmena = true; } });
+      });
+      if (zmena) out.push({ z: s.slice(puv[0].a, puv[puv.length - 1].b), na: na, nove: nove });
+    });
+    return out;
+  }
+  /* opravená slova jako text (pro index, model a dotaz) */
+  function textOprav(text, L) {
+    return opravyMezer(text, L).map(function (o) { return o.na.join(' '); }).join(' · ');
+  }
+  function lexUloz(L) {
+    var pole = [];
+    L.n.forEach(function (c, f) { if (c >= LEX_ZNAME) pole.push([f, c]); });
+    pole.sort(function (a, b) { return b[1] - a[1]; });
+    pole = pole.slice(0, 250000);
+    var txt = pole.map(function (x) { var su = lexPovrch(L, x[0]); return x[0] + '\t' + x[1] + (su !== x[0] ? '\t' + su : ''); }).join('\n');
+    var z = { h: '_lex', tok: L.tok, w: txt, cas: Date.now() };
+    LEXB = lexZeZaznamu(z);
+    return tx('m', 'readwrite', function (t) { if (!t) { dbNahradni.m._lex = z; return; } t.objectStore('m').put(z); }).catch(function () { /* nic */ });
+  }
+  function lexZeZaznamu(z) {
+    var L = lexNovy();
+    if (!z || !z.w) return L;
+    L.tok = z.tok || 0;
+    z.w.split('\n').forEach(function (r) { var c = r.split('\t'); if (c.length < 2) return; L.n.set(c[0], +c[1]); if (c[2]) L.s.set(c[0], c[2]); });
+    return L;
+  }
+  function lexNacti() {
+    if (LEXB) return Promise.resolve(LEXB);
+    return tx('m', 'readonly', function (t) {
+      var o = { v: null };
+      if (!t) { o.v = dbNahradni.m._lex || null; return o; }
+      t.objectStore('m').get('_lex').onsuccess = function (e) { o.v = e.target.result || null; };
+      return o;
+    }).then(function (o) { LEXB = lexZeZaznamu(o && o.v); return LEXB; }, function () { LEXB = lexNovy(); return LEXB; });
   }
 
   /* ======================================================================
@@ -1211,8 +1393,12 @@
   function vlozDokument(X, p) {
     if (X.poId.has(p.id)) return null;
     var tk = tokeny(p.x, X.povrch);
+    if (LEX) lexPridej(LEX, p.x);
+    // rozbité mezery („jduna ve čeři“): připsat, jak se to asi myslelo
+    var opr = lexAktivni() ? textOprav(p.x) : '';
+    if (opr) X.sOpravou = (X.sOpravou || 0) + 1;
     // skrytá vrstva: co znamenají okounské pojmy, co je na obrázku, co na něj řekli ostatní
-    var navic = [okoVyznam(p.x), p.ot || '', p.oh || ''].join(' ');
+    var navic = [opr, okoVyznam(p.x), p.ot || '', p.oh || ''].join(' ');
     if (navic.trim()) tk = tk.concat(tokeny(navic));
     if (tk.length < 1) return null;
     var d = X.N++;
@@ -1224,6 +1410,21 @@
     tf.forEach(function (f, t) { terms[j] = t; tfs[j] = Math.min(f, 65535); j++; X.df[t]++; X.pD[t].push(d); X.pF[t].push(f); });
     X.dTerm.push(terms); X.dTf.push(tfs); X.dLen.push(tk.length); X.sumLen += tk.length;
     return seq;
+  }
+  /* připíše příspěvku další kmeny (opravená slova) */
+  function doplnTermy(X, d, kmeny, seqs) {
+    if (!kmeny.length) return;
+    var terms = X.dTerm[d], tfs = X.dTf[d], ma = new Set(terms), pridat = [];
+    kmeny.forEach(function (k) { var t = termId(X, k); if (!ma.has(t)) { ma.add(t); pridat.push(t); } });
+    if (!pridat.length) return;
+    var nt = new Uint32Array(terms.length + pridat.length), nf = new Uint16Array(terms.length + pridat.length);
+    nt.set(terms); nf.set(tfs);
+    pridat.forEach(function (t, i) { nt[terms.length + i] = t; nf[terms.length + i] = 1; X.df[t]++; X.pD[t].push(d); X.pF[t].push(1); });
+    X.dTerm[d] = nt; X.dTf[d] = nf; X.dLen[d] += pridat.length; X.sumLen += pridat.length;
+    if (seqs) {          // do kontextu slov (otisky slov) jde opravená podoba
+      var i = X.poId && seqs.length > d ? d : -1;
+      if (i >= 0 && seqs[i]) { var ns = new Uint32Array(seqs[i].length + pridat.length); ns.set(seqs[i]); ns.set(pridat, seqs[i].length); seqs[i] = ns; }
+    }
   }
   function idf(X, t) { return Math.log((X.N + 1) / (X.df[t] + 0.5)); }
   /* náhodný řídký podpis slova (pozice a znaménka z hashe kmene) */
@@ -1269,7 +1470,9 @@
     var t0 = Date.now();
     prubeh = prubeh || function () {};
     var omez = omezene();
-    stavba = dbProjdiZive(function (davka) {
+    stavba = lexNacti().then(function () {
+      LEX = lexNovy();                         // slovník tvarů se počítá znovu z živé paměti
+      return dbProjdiZive(function (davka) {
       for (var i = 0; i < davka.length; i++) {
         var p = davka[i];
         if (omez[p.k] || X.N >= MAX_PRISPEVKU) continue;
@@ -1277,7 +1480,24 @@
         if (s) seqs.push(s);
       }
       prubeh('Čtu paměť… ' + cislo(X.N) + ' příspěvků');
+      });
     }).then(function () {
+      LEX.hotovy = true;
+      // poprvé (bez uloženého slovníku) – druhý průchod: opravit mezery teď, když je slovník celý
+      if (LEXB && LEXB.tok) return;
+      return dbProjdiZive(function (davka) {
+        for (var i = 0; i < davka.length; i++) {
+          var p = davka[i], d = X.poId.get(p.id);
+          if (d === undefined) continue;
+          var opr = textOprav(p.x, LEX);
+          if (!opr) continue;
+          X.sOpravou = (X.sOpravou || 0) + 1;
+          doplnTermy(X, d, tokeny(opr), seqs);
+        }
+        prubeh('Hledám slova rozbitá mezerami… ' + cislo(X.sOpravou || 0));
+      });
+    }).then(function () {
+      lexUloz(LEX);
       // které termy dostanou otisk
       var kandidati = [];
       for (var t = 0; t < X.kmeny.length; t++) if (X.df[t] >= 2) kandidati.push(t);
@@ -1414,6 +1634,12 @@
     }
     nej.sort(function (a, b) { return b[1] - a[1]; });
     return nej.slice(0, kolik).filter(function (x) { return x[1] > 0.12; });
+  }
+  /* úlomek slova z klubů s rozbitými mezerami („gu“, „láš“) – nenabízet */
+  function jeUlomek(X, t) {
+    var L = lexAktivni(), w = bezDiakritiky(povrch(X, t));
+    if (!L) return false;
+    return w.length <= 3 && lexPocet(L, w) < 20 || jeSlepenec(L, w, lexPocet(L, w));
   }
   function povrch(X, t) { var p = X.povrch[X.kmeny[t]]; return p ? p[0] : X.kmeny[t]; }
 
@@ -1768,14 +1994,17 @@
   function textProModel(p) {
     if (!p) return '';
     var t = p.x || '';
-    var g = okoGlosy(t);
+    var opr = textOprav(t);
+    if (opr) t += ' (' + opr + ')';
+    var g = okoGlosy(p.x || '');
     if (g) t += ' (okounsky: ' + g + ')';
     if (p.o && p.o.length) t += ' [obrázek' + (p.ot ? ': ' + p.ot : '') + (p.op ? '; na obrázku: ' + p.op : '') + ']';
     if (p.oh) t += ' [ohlasy: ' + p.oh + ']';
     return t.slice(0, 2000);
   }
   function dotazProModel(text) {
-    var g = okoGlosy(text);
+    var g = okoGlosy(text), opr = textOprav(text);
+    if (opr) text += ' (' + opr + ')';
     return g ? text + ' (okounsky: ' + g + ')' : text;
   }
   function chybiOtisk(X, d) { return !X.nvNorm || d >= X.nvKap || !X.nvNorm[d]; }
@@ -3014,6 +3243,7 @@
     '.hbp-priklady{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 12px}',
     '.hbp-priklady .hbp-sl{border:1px solid var(--hb-line,rgba(0,0,0,.1));border-radius:999px;padding:3px 10px}',
     '.hbp-tise{color:var(--hb-ink-3,#888);font-size:.74rem}',
+    '.hbp-mezery{font-size:.8rem;color:var(--hb-ink-2,#555);margin-right:10px}',
     '.hbp-radek-tl{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}',
     '.hbp__vic{display:block;margin:10px auto 0}',
     '.hbp__tl{height:26px;padding:0 9px;border:1px solid var(--hb-line-strong,rgba(0,0,0,.16));border-radius:8px;background:var(--hb-surface,#fff);color:inherit;font:600 .72rem/1 inherit;white-space:nowrap;cursor:pointer}',
@@ -3404,6 +3634,14 @@
         });
       });
     }
+    // dotaz s rozbitými mezerami („jduna ve čeři“) – hledat i opravená slova
+    hq.mezery = [];
+    if (hq.text) {
+      opravyMezer(hq.text).forEach(function (o) {
+        hq.mezery.push(o);
+        tokeny(o.nove.join(' ')).forEach(function (k) { var t = X.slovnik.get(k); if (t !== undefined && !hq.minus.has(t)) stredne.add(t); });
+      });
+    }
     hq.oko.pribuzne.slice(0, 6).forEach(function (h) { termyZ(h.h, true); });
     if (!hq.doplneno) hq.doplneno = rozepsane(X);
     hq.doplneno.forEach(function (t) { stredne.add(t); });
@@ -3420,7 +3658,7 @@
       var kmenyDotazu = {};
       r.terms.forEach(function (t) { kmenyDotazu[X.kmeny[t]] = 1; });
       hq.navrhy = blizkaSlova(X, r.qv, 12, krome).map(function (x) { return x[0]; })
-        .filter(function (t) { return !kmenyDotazu[X.kmeny[t]]; }).slice(0, 10);
+        .filter(function (t) { return !kmenyDotazu[X.kmeny[t]] && !jeUlomek(X, t); }).slice(0, 10);
       lehce = new Set(hq.navrhy.filter(function (t) { return !hq.minus.has(t); }));
       okoT.forEach(function (t) { if (!hq.minus.has(t)) lehce.add(t); });
       if (hq.podobne) hq.podobne.terms.forEach(function (t) { lehce.add(t); });
@@ -3449,6 +3687,13 @@
       a.title = 'Heslo v Okopædii (pixy.cz/okoun) – otevře se v nové kartě';
       a.append(el('b', null, h.h), document.createTextNode(' ' + h.g));
       radekSlov.appendChild(a); nic = false;
+    });
+    // dotaz s rozbitými mezerami: jak ho Paměť přečetla
+    (hq.mezery || []).slice(0, 2).forEach(function (o) {
+      var sp = el('span', 'hbp-mezery');
+      sp.title = 'V dotazu jsou mezery na neobvyklých místech – Paměť hledá i takhle';
+      sp.append(el('span', 'hbp-nap__st', 'čtu i jako'), document.createTextNode(' ' + o.na.join(' ')));
+      radekSlov.appendChild(sp); nic = false;
     });
     // hledám i: doplněná a příbuzná slova (klik = důraz)
     var slova = [];
