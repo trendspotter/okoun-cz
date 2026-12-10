@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara · Hejna myšlenek
 // @namespace    okoun-kapybara-hejna
-// @version      0.1.1
+// @version      0.1.2
 // @description  O čem se teď na Okounu mluví napříč kluby: myšlenky, memy a vracející se spory na mapě klubů. Vrstva 💭 v okně Sítě (kapybara+) nebo samostatné okno. Staví na Paměti (okoun-kapybara-pamet), bez jmen, jen veřejné kluby, nic neodesílá.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -59,7 +59,7 @@
   if (window.__hbxHejna) return;
   window.__hbxHejna = true;
 
-  var VERZE = '0.1.1';
+  var VERZE = '0.1.2';
   var KLIC = 'hbx-hejna-';
   var html = document.documentElement;
   var DEN = 86400000;
@@ -1516,6 +1516,7 @@
 
   /* ------------------------------ klávesy ------------------------------ */
   window.addEventListener('keydown', function (e) {
+    if (!bezi || zamceno) return;               // jen pro přihlášené
     var t = e.target;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     if ((e.key === 'J' || e.key === 'j') && e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); e.stopImmediatePropagation(); prepni(); }
@@ -1523,6 +1524,7 @@
   }, true);
   window.addEventListener('resize', function () { if (okno && !okno.hidden) umisti(); });
   window.addEventListener('hbx-hejna', function (e) {
+    if (!bezi || zamceno) return;               // jen pro přihlášené
     var d = (e && e.detail) || {};
     if (d.akce === 'zavri') { if ($('.hbx-sit')) { nast.vSiti = false; ulozNast(); hlidejSit(); } return zavriOkno(); }
     if (d.akce === 'prepni') return prepni();
@@ -1554,6 +1556,49 @@
     setInterval(hlidej, 1500);
   }
 
-  if (document.body) start();
-  else document.addEventListener('DOMContentLoaded', start);
+  /* ======================================================================
+     JEN PRO PŘIHLÁŠENÉ
+     Nepřihlášenému se doplněk vůbec nespustí: žádné tlačítko, panel,
+     výstřižky ani nic z paměti prohlížeče (na sdíleném počítači by jinak
+     mohl vidět, co si uložil někdo jiný). Když se někdo za běhu odhlásí,
+     všechno se hned skryje a zastaví; znovu až po přihlášení.
+     Přihlášený = v hlavičce je tlačítko s avatarem účtu (stejně jako
+     kapybara+), nebo data stránky říkají přihlášený účet
+     (initialAuthUser s loginem). Odkaz Přihlásit = nepřihlášený.
+     Nejisté = nepřihlášený.
+     ====================================================================== */
+  function jePrihlasen() {
+    if (/^(localhost|127\.)/.test(location.hostname)) return localStorage.getItem('hbx-test-odhlasen') !== '1';
+    if (document.querySelector('.🐟-header .avatar-button, header .avatar-button')) return true;
+    if (document.querySelector('.🐟-header a[href^="/login"], header a[href^="/login"], .🐟-header a[href*="prihlas"], header a[href*="prihlas"]')) return false;
+    try {
+      var sk = document.querySelectorAll('script:not([src])');
+      for (var i = 0; i < sk.length; i++) {
+        var t = sk[i].textContent, j = t.indexOf('initialAuthUser:{');
+        if (j >= 0 && /\blogin:"[^"]+"/.test(t.slice(j, j + 800))) return true;
+      }
+    } catch (e) { /* nic */ }
+    return false;
+  }
+  var bezi = false, zamceno = false;
+  function brana() {
+    var ok = false;
+    try { ok = jePrihlasen(); } catch (e) { ok = false; }
+    if (ok) {
+      if (zamceno) { zamceno = false; html.removeAttribute('data-hbx-odhlaseno-hbh'); }
+      if (!bezi) { bezi = true; start(); }
+    } else if (bezi && !zamceno) {
+      zamceno = true;
+      html.setAttribute('data-hbx-odhlaseno-hbh', '');
+      /* jen skrýt */
+    }
+  }
+  (function () {
+    var st = document.createElement('style');
+    st.textContent = 'html[data-hbx-odhlaseno-hbh] [class^="hbh"],html[data-hbx-odhlaseno-hbh] [class*=" hbh"]{display:none!important}';
+    (document.head || document.documentElement).appendChild(st);
+  })();
+  function spustBranu() { brana(); setInterval(brana, 3000); }
+  if (document.body) spustBranu();
+  else document.addEventListener('DOMContentLoaded', spustBranu);
 })();
