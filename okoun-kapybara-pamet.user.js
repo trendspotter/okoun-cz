@@ -1,9 +1,11 @@
 // ==UserScript==
 // @name         Okoun kapybara · Paměť (hledání podle významu)
 // @namespace    okoun-kapybara-pamet
-// @version      0.4.1
+// @version      0.4.2
 // @description  Osobní paměť čtenáře Okouna: veřejné kluby, které si přečteš, si prohlížeč pamatuje podle významu – souvislosti napříč kluby, dlouhé memy, synonyma okounštiny. Jen pro tebe, nic nesdílí. chytré hledání ve veřejných klubech uložených v tvém prohlížeči. Navenek obyčejné pole, uvnitř význam (volitelně neuronový model v prohlížeči), okounština z Okopædie a sdělení obrázků. ≈ podobné, ⟿ proměny v čase. Nic neodesílá, kluby s omezeným přístupem vynechává.
 // @match        https://kapybara.okoun.cz/*
+// @match        https://www.okoun.cz/*
+// @match        https://okoun.cz/*
 // @run-at       document-idle
 // @grant        none
 // @noframes
@@ -59,6 +61,9 @@
       k Okounu: nejvýš 1 stránka za 2 s, jen v jedné kartě, jen když je
       prohlížeč otevřený, s limitem místa na disku; pak už jen dočítá
       novinky. Kdykoli jde pozastavit ⏸ a paměť smazat.
+  - 0.4.2: připravená na přestěhování Okouna na www.okoun.cz (běží na
+    obou adresách, na starém Okounu se nespustí); ⚙ Přenos na jinou adresu
+    = záloha paměti do souboru a nahrání na nové adrese.
   - 0.4.1: ještě ohleduplnější k Okounu (provozovatelé ladí ochranu před
     boty): na pozadí 6–10 s mezi stránkami (ve skryté kartě dvojnásob),
     nejvýš 2 500 stránek denně, jen lehké dotazy bez skrytého rámu; když
@@ -98,9 +103,17 @@
   'use strict';
 
   if (window.__hbxPamet) return;
+  // www.okoun.cz je zatím ještě starý Okoun; Paměť patří jen nové aplikaci (SvelteKit)
+  if (!/^(kapybara\.|localhost$|127\.)/.test(location.hostname) && !jeNovyOkoun()) return;
+  function jeNovyOkoun() {
+    if (document.querySelector('[data-sveltekit-preload-data],[data-sveltekit-reload],[class*="🐟-"]')) return true;
+    var sk = document.querySelectorAll('script:not([src])');
+    for (var i = 0; i < sk.length; i++) if (/__sveltekit_|kit\.start\(/.test(sk[i].textContent)) return true;
+    return false;
+  }
   window.__hbxPamet = true;
 
-  var VERZE = '0.4.1';
+  var VERZE = '0.4.2';
   var KLIC = 'hbx-pamet-';
   var html = document.documentElement;
   var D = 128;                  // rozměr otisku (vektoru) slova a příspěvku
@@ -723,6 +736,116 @@
       t.objectStore('p').count().onsuccess = function (e) { out.v = e.target.result; };
       return out;
     }).then(function (o) { return o.v; });
+  }
+
+  /* ======================================================================
+     PŘENOS PAMĚTI (záloha do souboru a zpět)
+     Databáze prohlížeče je vázaná na adresu webu: paměť z
+     kapybara.okoun.cz na www.okoun.cz sama nepřejde. Záloha = jeden
+     soubor (řádek = záznam, JSON), zůstává u tebe; nahraje se na nové
+     adrese. Kluby s omezeným přístupem se nezálohují ani nenahrají.
+     ====================================================================== */
+  var PRENOS_STORES = ['k', 'p', 'v', 'm'];      // 'b' (hluboké bloky) se z 'v' postaví znovu
+  var PRENOS_LS = ['nastaveni', 'stred', 'atlas', 'migrace04'];
+  function b64(u8) {
+    var s = '', K = 0x8000;
+    for (var i = 0; i < u8.length; i += K) s += String.fromCharCode.apply(null, u8.subarray(i, i + K));
+    return btoa(s);
+  }
+  function zB64(t) { var s = atob(t), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+  var TYPY = { Int8Array: Int8Array, Uint8Array: Uint8Array, Uint16Array: Uint16Array, Int16Array: Int16Array, Uint32Array: Uint32Array, Int32Array: Int32Array, Float32Array: Float32Array, Float64Array: Float64Array };
+  function nahradTyp(k, v) {
+    if (v && ArrayBuffer.isView(v) && !(v instanceof DataView)) {
+      var jm = v.constructor && v.constructor.name;
+      if (TYPY[jm]) return { __ta: jm, b: b64(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)) };
+    }
+    return v;
+  }
+  function obnovTyp(k, v) {
+    if (v && typeof v === 'object' && v.__ta && TYPY[v.__ta]) { var u = zB64(v.b); return new TYPY[v.__ta](u.buffer, 0, u.byteLength / TYPY[v.__ta].BYTES_PER_ELEMENT); }
+    return v;
+  }
+  function klubZaznamu(st, r) { return st === 'k' ? r.slug : st === 'm' ? null : r.k; }
+  function prenosExport(prubeh) {
+    var casti = [], davka = [], om = omezene(), pocty = {};
+    function dopln(radek) { davka.push(radek); if (davka.length >= 4000) { casti.push(new Blob([davka.join('\n') + '\n'])); davka = []; } }
+    dopln(JSON.stringify({ hbxPamet: 1, verze: VERZE, z: location.host, cas: new Date().toISOString() }));
+    PRENOS_LS.forEach(function (k) { var v = nacti(k, null); if (v != null) dopln(JSON.stringify({ s: 'ls', k: k, v: v })); });
+    return otevriDb().then(function () {
+      if (!db) throw new Error('databáze prohlížeče není dostupná');
+      return PRENOS_STORES.reduce(function (pr, st) {
+        return pr.then(function () {
+          pocty[st] = 0;
+          return new Promise(function (ok, chyba) {
+            var t = db.transaction(st, 'readonly');
+            t.objectStore(st).openCursor().onsuccess = function (e) {
+              var c = e.target.result; if (!c) return;
+              var r = c.value, kl = klubZaznamu(st, r);
+              if (!(kl && om[kl])) {
+                if (st === 'm' && r.kl && r.kl.some(function (x) { return om[x]; })) { /* mem z omezeného klubu vynechat */ }
+                else { dopln(JSON.stringify({ s: st, r: r }, nahradTyp)); pocty[st]++; }
+              }
+              if (pocty[st] % 20000 === 0) prubeh('ukládám zálohu… ' + cislo(pocty.p || 0) + ' příspěvků');
+              c.continue();
+            };
+            t.oncomplete = ok; t.onerror = function () { chyba(t.error); };
+          });
+        });
+      }, Promise.resolve());
+    }).then(function () {
+      if (davka.length) casti.push(new Blob([davka.join('\n') + '\n']));
+      var blob = new Blob(casti, { type: 'application/x-ndjson' });
+      var a = el('a'); a.href = URL.createObjectURL(blob);
+      a.download = 'okoun-pamet-' + new Date().toISOString().slice(0, 10) + '.ndjson';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+      return { pocty: pocty, velikost: blob.size };
+    });
+  }
+  function prenosImport(soubor, prubeh) {
+    var POS = 8 << 20, pos = 0, zbytek = '', hlavicka = null, om = omezene(), pocty = {}, fronty = {};
+    var dec = new TextDecoder();
+    function zapis(st) {
+      var seznam = fronty[st]; fronty[st] = [];
+      if (!seznam || !seznam.length) return Promise.resolve();
+      return tx(st, 'readwrite', function (t) { var o = t.objectStore(st); seznam.forEach(function (r) { o.put(r); }); });
+    }
+    function zpracuj(radek) {
+      if (!radek) return;
+      var z = JSON.parse(radek, obnovTyp);
+      if (!hlavicka) { if (!z.hbxPamet) throw new Error('tohle není záloha Paměti'); hlavicka = z; return; }
+      if (z.s === 'ls') {
+        if (z.k === 'nastaveni') { var n = Object.assign({}, z.v, { sber: false }); Object.keys(n).forEach(function (k) { if (k !== 'sber' && k in nast) nast[k] = n[k]; }); ulozNast(); }
+        else if (nacti(z.k, null) == null) uloz(z.k, z.v);
+        return;
+      }
+      if (PRENOS_STORES.indexOf(z.s) < 0 || !z.r) return;
+      var kl = klubZaznamu(z.s, z.r);
+      if (kl && om[kl]) return;
+      (fronty[z.s] = fronty[z.s] || []).push(z.r);
+      pocty[z.s] = (pocty[z.s] || 0) + 1;
+    }
+    function dalsi() {
+      if (pos >= soubor.size) {
+        zpracuj(zbytek.trim()); zbytek = '';
+        return Promise.all(PRENOS_STORES.map(zapis));
+      }
+      var kus = soubor.slice(pos, pos + POS); pos += POS;
+      return kus.arrayBuffer().then(function (buf) {
+        var text = zbytek + dec.decode(new Uint8Array(buf), { stream: pos < soubor.size });
+        var radky = text.split('\n'); zbytek = radky.pop();
+        radky.forEach(zpracuj);
+        prubeh('nahrávám zálohu… ' + Math.min(100, Math.round(pos / soubor.size * 100)) + ' %');
+        return Promise.all(PRENOS_STORES.map(zapis));
+      }).then(dalsi);
+    }
+    return otevriDb().then(function () {
+      if (!db) throw new Error('databáze prohlížeče není dostupná');
+      return dalsi();
+    }).then(function () {
+      // hluboká paměť se po načtení postaví znovu z otisků
+      return tx('b', 'readwrite', function (t) { t.objectStore('b').clear(); });
+    }).then(function () { hlubokaVynuluj(); uloz('prenos-hotovo', Date.now()); return { pocty: pocty, z: hlavicka && hlavicka.z }; });
   }
 
   /* ======================================================================
@@ -2895,6 +3018,7 @@
     '.hbp-priklady{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 12px}',
     '.hbp-priklady .hbp-sl{border:1px solid var(--hb-line,rgba(0,0,0,.1));border-radius:999px;padding:3px 10px}',
     '.hbp-tise{color:var(--hb-ink-3,#888);font-size:.74rem}',
+    '.hbp-radek-tl{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}',
     '.hbp__vic{display:block;margin:10px auto 0}',
     '.hbp__tl{height:26px;padding:0 9px;border:1px solid var(--hb-line-strong,rgba(0,0,0,.16));border-radius:8px;background:var(--hb-surface,#fff);color:inherit;font:600 .72rem/1 inherit;white-space:nowrap;cursor:pointer}',
     '.hbp__tl:hover{border-color:var(--hb-primary,#3b6fd8)}',
@@ -3434,6 +3558,10 @@
     if (!X || !X.N) {
       box.appendChild(el('h3', null, 'Paměť je zatím prázdná'));
       box.appendChild(el('p', null, 'Pamatuje si veřejné kluby, které čteš – jen v tvém prohlížeči. Celou historii klubu do ní dostaneš tlačítkem „Nasát klub“ dole, další veřejné kluby v záložce Atlas.'));
+      if (!/^kapybara\./.test(location.hostname) && !nacti('prenos-hotovo', null)) {
+        var tipP = el('p', 'hbp-tise', 'Měl(a) jsi paměť na kapybara.okoun.cz? Nepřejde sama – ulož si tam v ⚙ Nastavení zálohu a tady ji nahraj (⚙ → Přenos na jinou adresu).');
+        box.appendChild(tipP);
+      }
     } else {
       box.appendChild(el('p', 'hbp-uvod', 'Piš, jak ti zobák narostl. Paměť rozumí i tomu, co jsi nenapsal přesně, okounštině a obrázkům.'));
       var pr = el('div', 'hbp-priklady');
@@ -4066,6 +4194,28 @@
       dbSmazVse().then(function () { I = null; nazvyKlubu = {}; videno = new Set(); hq.vysledky = []; obnovSeznamKlubu(); prekresliPaticku(); smaz.textContent = '✓ vymazáno'; });
     });
     nastPanel.appendChild(smaz);
+    nastPanel.appendChild(el('h3', null, 'Přenos na jinou adresu'));
+    nastPanel.appendChild(el('p', null, 'Okoun se má koncem prosince 2026 přestěhovat z kapybara.okoun.cz na www.okoun.cz. Paměť je v prohlížeči vázaná na adresu, sama se nepřestěhuje: na staré adrese si ulož zálohu do souboru a na nové ji nahraj. Soubor zůstává jen u tebe; kluby s omezeným přístupem v něm nejsou.'));
+    var prStav = el('p', 'hbp-tise');
+    var exp = tlac('hbp__tl', '⤓ Uložit zálohu paměti', 'Stáhnout celou paměť do souboru (.ndjson)', function () {
+      nas.stop = true; sber.stop = true;
+      prenosExport(function (t) { prStav.textContent = t; }).then(function (v) {
+        prStav.textContent = '✓ Záloha uložena: ' + cislo(v.pocty.p || 0) + ' příspěvků, ' + gb(v.velikost) + '.';
+      }, function (e) { prStav.textContent = '⚠ ' + (e && e.message || e); });
+    });
+    var vstup = el('input'); vstup.type = 'file'; vstup.accept = '.ndjson,application/x-ndjson,.json'; vstup.hidden = true;
+    vstup.addEventListener('change', function () {
+      var f = vstup.files && vstup.files[0]; if (!f) return;
+      nas.stop = true; sber.stop = true;
+      prenosImport(f, function (t) { prStav.textContent = t; }).then(function (v) {
+        prStav.textContent = '✓ Nahráno: ' + cislo(v.pocty.p || 0) + ' příspěvků' + (v.z ? ' (z ' + v.z + ')' : '') + '. Stránka se teď obnoví.';
+        setTimeout(function () { location.reload(); }, 2500);
+      }, function (e) { prStav.textContent = '⚠ ' + (e && e.message || e); });
+      vstup.value = '';
+    });
+    var imp = tlac('hbp__tl', '⤒ Nahrát zálohu', 'Nahrát paměť ze souboru zálohy (přidá se k té, co už tu je)', function () { vstup.click(); });
+    var prRadek = el('div', 'hbp-radek-tl'); prRadek.append(exp, imp, vstup);
+    nastPanel.append(prRadek, prStav);
     nastPanel.appendChild(el('h3', null, 'Okounština'));
     var po = el('p', null, 'Paměť zná ' + SLOVNIK_TXT.length + ' okounských pojmů z ');
     var ao = el('a', null, 'Okopædie'); ao.href = 'https://pixy.cz/okoun/list.php'; ao.target = '_blank'; ao.rel = 'noopener';

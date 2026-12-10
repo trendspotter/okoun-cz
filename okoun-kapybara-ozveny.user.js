@@ -1,9 +1,11 @@
 // ==UserScript==
 // @name         Okoun kapybara · Ozvěny (dlouhá paměť sporů)
 // @namespace    okoun-kapybara-ozveny
-// @version      0.1.0
+// @version      0.1.1
 // @description  Když se rozjede debata, Ozvěny na požádání ukážou, jak stejný spor proběhl v klubu před lety: jak dlouho trval, jak se vyvíjela jeho teplota, co ho obrátilo ke klidu, jak skončil a které myšlenky z něj přežily. Staví na Paměti (okoun-kapybara-pamet), bez jmen, nic neodesílá.
 // @match        https://kapybara.okoun.cz/*
+// @match        https://www.okoun.cz/*
+// @match        https://okoun.cz/*
 // @run-at       document-idle
 // @grant        none
 // @noframes
@@ -59,9 +61,17 @@
   'use strict';
 
   if (window.__hbxOzveny) return;
+  // www.okoun.cz je zatím ještě starý Okoun; Ozvěny patří jen nové aplikaci (SvelteKit)
+  if (!/^(kapybara\.|localhost$|127\.)/.test(location.hostname) && !jeNovyOkoun()) return;
+  function jeNovyOkoun() {
+    if (document.querySelector('[data-sveltekit-preload-data],[data-sveltekit-reload],[class*="🐟-"]')) return true;
+    var sk = document.querySelectorAll('script:not([src])');
+    for (var i = 0; i < sk.length; i++) if (/__sveltekit_|kit\.start\(/.test(sk[i].textContent)) return true;
+    return false;
+  }
   window.__hbxOzveny = true;
 
-  var VERZE = '0.1.0';
+  var VERZE = '0.1.1';
   var KLIC = 'hbx-ozveny-';
   var html = document.documentElement;
   var DEN = 86400000;
