@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.43
+   verze 1.44
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -99,20 +99,20 @@ html[data-ui-mode="standard"][data-theme="dark"] {
   --hb-ink-2: #8ea2ad;
   --hb-ink-3: #5d717c;
   --hb-line: rgb(140 210 230 / .10);
-  --hb-line-strong: rgb(140 210 230 / .22);
-  --hb-primary: #4ff0c9;
+  --hb-line-strong: rgb(140 210 230 / .16);
+  --hb-primary: #62c4ad;
   --hb-primary-ink: #03231c;
-  --hb-hot: #ff6b4a;
-  --hb-warm: #ffb347;
-  --hb-link: #7cc8ff;
-  --hb-visited: #c7a4ff;
+  --hb-hot: #dc7a62;
+  --hb-warm: #d1a462;
+  --hb-link: #8cb9de;
+  --hb-visited: #b3a2d6;
   --hb-glass: rgb(8 13 19 / .72);
   --hb-glass-lehke: rgb(8 13 19 / .45);
   --hb-shadow: 0 18px 50px -20px rgb(0 0 0 / .7);
-  --hb-glow: 0 0 0 1px rgb(79 240 201 / .25), 0 0 28px -6px rgb(79 240 201 / .45);
+  --hb-glow: 0 0 0 1px rgb(98 196 173 / .22), 0 0 18px -8px rgb(98 196 173 / .28);
   --hb-bg-art:
-    radial-gradient(1100px 620px at 92% -8%, rgb(79 240 201 / .13), transparent 62%),
-    radial-gradient(900px 520px at -12% 108%, rgb(255 107 74 / .09), transparent 60%);
+    radial-gradient(1100px 620px at 92% -8%, rgb(98 196 173 / .06), transparent 62%),
+    radial-gradient(900px 520px at -12% 108%, rgb(220 122 98 / .04), transparent 60%);
   --hb-pulse: hb-pulse 1.8s var(--hb-ease) infinite;
 }
 
@@ -129,11 +129,11 @@ html[data-ui-mode="standard"]:not([data-theme]) {
   --hb-ink-2: #5b636a;
   --hb-ink-3: #8b9298;
   --hb-line: rgb(27 31 35 / .08);
-  --hb-line-strong: rgb(27 31 35 / .18);
-  --hb-primary: #2f6f68;
+  --hb-line-strong: rgb(27 31 35 / .13);
+  --hb-primary: #3d716b;
   --hb-primary-ink: #ffffff;
-  --hb-hot: #b8573f;
-  --hb-warm: #a78232;
+  --hb-hot: #a9705f;
+  --hb-warm: #9c8a5e;
   --hb-link: #1f5f9e;
   --hb-visited: #6a4a8c;
   --hb-glass: rgb(255 255 255 / .86);
@@ -367,8 +367,9 @@ html[data-ui-mode="standard"] :is(.boards-section, .topic-boards) a.row::before 
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
-  height: 3px;
+  height: 2px;
   background: var(--heat);
+  opacity: .6;
   z-index: -1;
 }
 html[data-ui-mode="standard"] :is(.boards-section, .topic-boards) a.row:hover {
@@ -608,20 +609,21 @@ html[data-ui-mode="standard"] .threads > section.thread {
 html[data-ui-mode="standard"] .threads > section.thread::before {
   content: "";
   position: sticky;
-  top: -4px;
+  top: -2px;
   z-index: 2;
   display: block;
-  height: 4px;
-  margin: -4px -16px 4px;
+  height: 2px;
+  margin: -2px -16px 6px;
   border-radius: var(--hb-r-l) var(--hb-r-l) 0 0;
   background: var(--heat);
+  opacity: .6;
 }
 html[data-ui-mode="standard"] .threads > section.thread:nth-child(1) {
   --heat: linear-gradient(90deg, var(--hb-hot), var(--hb-warm));
-  border-color: color-mix(in srgb, var(--hb-hot) 40%, transparent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--hb-hot) 20%, transparent), 0 20px 60px -24px color-mix(in srgb, var(--hb-hot) 55%, transparent);
+  border-color: color-mix(in srgb, var(--hb-hot) 26%, var(--hb-line));
+  box-shadow: var(--hb-shadow);
 }
-@supports not (color: color-mix(in srgb, red, blue)) { html[data-ui-mode="standard"] .threads > section.thread:nth-child(1) { border-color: var(--hb-line); box-shadow: 0 0 0 1px transparent, 0 20px 60px -24px var(--hb-hot); } }
+@supports not (color: color-mix(in srgb, red, blue)) { html[data-ui-mode="standard"] .threads > section.thread:nth-child(1) { border-color: var(--hb-line-strong); } }
 html[data-ui-mode="standard"] .threads > section.thread:nth-child(2),
 html[data-ui-mode="standard"] .threads > section.thread:nth-child(3) { --heat: var(--hb-hot); }
 html[data-ui-mode="standard"] .threads > section.thread:nth-child(n+4):nth-child(-n+6) { --heat: var(--hb-warm); }
@@ -676,10 +678,11 @@ html[data-ui-mode="standard"] .body.🐟-content a {
   text-decoration-thickness: 2px;
 }
 @supports not (color: color-mix(in srgb, red, blue)) { html[data-ui-mode="standard"] .body.🐟-content a { text-decoration-color: var(--hb-link); } }
+@supports not (color: color-mix(in srgb, red, blue)) { html[data-ui-mode="standard"] .body.🐟-content blockquote { border-left-color: var(--hb-line-strong); } }
 html[data-ui-mode="standard"] .body.🐟-content blockquote {
   margin-inline: 0;
   padding: 8px 14px;
-  border-left: 3px solid var(--hb-primary);
+  border-left: 2px solid color-mix(in srgb, var(--hb-primary) 60%, transparent);
   border-radius: 0 var(--hb-r-s) var(--hb-r-s) 0;
   background: color-mix(in srgb, var(--hb-primary) 7%, transparent);
   font-style: normal;
@@ -1697,14 +1700,14 @@ html[data-ui-mode="standard"] .threads > section.thread:has(.avatar-trigger:is(
   [aria-label="Profil uživatele spotter"]
 )) {
   --heat: var(--hb-primary);
-  border-color: color-mix(in srgb, var(--hb-primary) 45%, transparent);
+  border-color: color-mix(in srgb, var(--hb-primary) 30%, var(--hb-line));
 }
 @supports not (color: color-mix(in srgb, red, blue)) { html[data-ui-mode="standard"] .threads > section.thread:has(.avatar-trigger:is(
   [aria-label="Profil uživatele spotter"]
 )) { border-color: var(--hb-line); } }
 html[data-ui-mode="standard"] .threads > section.thread:has(.avatar-trigger:is(
   [aria-label="Profil uživatele spotter"]
-))::before { height: 6px; }
+))::before { height: 3px; }
 
 html[data-ui-mode="standard"] .threads > section.thread:not(:has(article.post:not(:is(:has(.avatar-trigger:is(
   [aria-label="Profil uživatele NIKDO_NEZADAN"]
@@ -2003,15 +2006,14 @@ html[data-ui-mode="standard"] .boards-section .list > li:first-child a.row::afte
   border-radius: 50%;
   background: var(--hb-hot);
   box-shadow:
-    0 0 0 12px color-mix(in srgb, var(--hb-hot) 12%, transparent),
-    0 0 0 28px color-mix(in srgb, var(--hb-hot) 7%, transparent),
-    0 0 0 46px color-mix(in srgb, var(--hb-hot) 4%, transparent);
+    0 0 0 8px color-mix(in srgb, var(--hb-hot) 9%, transparent),
+    0 0 0 18px color-mix(in srgb, var(--hb-hot) 4%, transparent);
   animation: var(--hb-sonar, none);
 }
 @supports not (color: color-mix(in srgb, red, blue)) { html[data-ui-mode="standard"] .boards-section .list > li:first-child a.row::after { box-shadow: 0 0 0 12px transparent,
     0 0 0 28px transparent,
     0 0 0 46px transparent; } }
-html[data-ui-mode="standard"][data-theme="dark"] { --hb-sonar: hb-sonar 2.4s var(--hb-ease) infinite; }
+html[data-ui-mode="standard"][data-theme="dark"] { --hb-sonar: none; }
 @keyframes hb-sonar {
   0%   { transform: scale(.85); opacity: 1; }
   70%  { transform: scale(1.15); opacity: .7; }
@@ -2098,13 +2100,15 @@ html[data-ui-mode="standard"]:is(:has(.welcome-section a[href$="#vzhled-seda"]),
 
 /* Když má klub vlastní akcent (z A i z B), převezme ho primární barva
    a pozadí stránky dostane jemný nádech. Ve světlém tématu tlumeněji. */
-html[data-ui-mode="standard"][data-theme="dark"] { --club-tint: 16%; }
-html[data-ui-mode="standard"] { --club-tint: 7%; }
+html[data-ui-mode="standard"][data-theme="dark"] { --club-tint: 8%; }
+html[data-ui-mode="standard"] { --club-tint: 4%; }
+/* akcent klubu ztlumený do šeda (72 %), aby tlačítka a plochy nekřičely */
 html[data-ui-mode="standard"]:is(:has(.board-header), .hbx-f-klub) {
-  --hb-primary: var(--club-accent, var(--hb-primary-base));
+  --hb-primary: color-mix(in srgb, var(--club-accent, var(--hb-primary-base)) 72%, var(--hb-ink-3));
 }
-html[data-ui-mode="standard"][data-theme="dark"] { --hb-primary-base: #4ff0c9; }
-html[data-ui-mode="standard"]:is([data-theme="light"], [data-theme="traditional"], :not([data-theme])) { --hb-primary-base: #2f6f68; }
+@supports not (color: color-mix(in srgb, red, blue)) { html[data-ui-mode="standard"]:is(:has(.board-header), .hbx-f-klub) { --hb-primary: var(--club-accent, var(--hb-primary-base)); } }
+html[data-ui-mode="standard"][data-theme="dark"] { --hb-primary-base: #62c4ad; }
+html[data-ui-mode="standard"]:is([data-theme="light"], [data-theme="traditional"], :not([data-theme])) { --hb-primary-base: #3d716b; }
 html[data-ui-mode="standard"]:is(:has(.board-header), .hbx-f-klub) body {
   background:
     radial-gradient(1200px 700px at 70% -10%, color-mix(in srgb, var(--club-accent, transparent) var(--club-tint), transparent), transparent 65%),
@@ -3463,8 +3467,9 @@ html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-lis
   content: "";
   position: absolute;
   inset: 0 0 auto;
-  height: 3px;
+  height: 2px;
   background: var(--heat, var(--hb-warm));
+  opacity: .6;
 }
 html[data-ui-mode="standard"] .favorites-page :is(ul.list, .legacy-fav-board-list ul, :is(ul, ol):has(> li a.row[href^="/boards/"]), .hbx-fav-seznam):not(details *) > li:nth-child(-n+2) { --heat: var(--hb-hot); }
 @media (width >= 900px) {
@@ -5444,7 +5449,7 @@ html:is([data-ui-mode="standard"], [data-ui-mode="legacy"])[data-hbx] .threads >
 }
 /* teplotní proužek se v okně přesune do záhlaví */
 html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .threads > section.thread.hbx-okno::before { display: none; }
-html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-okno > .hbx-okno__lista { border-top: 3px solid transparent; border-image: var(--heat) 1; border-image-width: 3px 0 0 0; }
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-okno > .hbx-okno__lista { border-top: 2px solid transparent; border-image: var(--heat) 1; border-image-width: 3px 0 0 0; }
 /* v okně jsou vidět všechny příspěvky (balíček karet z části 17 se rozloží) */
 html:is([data-ui-mode="standard"], [data-ui-mode="legacy"])[data-hbx] .threads > section.thread.hbx-okno > article.post:not(#hbx-nic) {
   max-height: none;
@@ -5527,7 +5532,7 @@ html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-koncept[hidden]
 html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-koncept > .hbx-okno__lista {
   position: static;
   margin: 0;
-  border-top: 3px solid hsl(var(--hbx-h, 170) 38% 52%);
+  border-top: 2px solid hsl(var(--hbx-h, 170) 30% 55%);
 }
 html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-koncept__text {
   flex: 1;
@@ -6311,7 +6316,7 @@ html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-opu[hidden] { d
 html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-opu > .hbx-okno__lista {
   position: static;
   margin: 0;
-  border-top: 3px solid var(--hb-primary);
+  border-top: 2px solid var(--hb-primary);
 }
 html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-opu__zona {
   position: relative;
@@ -7006,7 +7011,7 @@ html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-sit > .hbx-okno
   flex: none;
   margin: 0;
   gap: 6px;
-  border-top: 3px solid var(--hb-primary);
+  border-top: 2px solid var(--hb-primary);
   cursor: grab;
 }
 html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-sit > .hbx-okno__lista .hbx-okno__titul { flex: 1; font-weight: 700; }
