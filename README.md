@@ -4,8 +4,8 @@ Klidnější a modernější vzhled pro nového Okouna (kapybara.okoun.cz, po p�
 
 | Soubor | Co to je | Verze |
 |---|---|---|
-| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.48 |
-| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.48 |
+| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.49 |
+| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.49 |
 | `okoun-kapybara-plus.user.js` | **kapybara+**: plovoucí okna, paleta, stroj času, emoce, síť klubů, Magické oko… | 0.56 |
 | `okoun-kapybara-site.user.js` | **📡 Sítě**: čtečka Mastodonu, Bluesky, Lemmy, Bílých myší a RSS | 0.2.1 |
 | `okoun-kapybara-mapa.user.js` | **🗺 Mapa**: místa z příspěvků na mapě přímo v Okounovi | 0.1.2 |
@@ -123,6 +123,7 @@ Když někdo v příspěvku ukáže místo (odkaz na Mapy.com, Google, OSM nebo 
 - Když Okoun přejmenuje své třídy, část stylu přestane působit, ale nic se nerozbije.
 
 ## Poslední změny
+- **1.49** – oprava hledání v levém panelu: filtr „Hledat klub“ v seznamu Moje kluby je zase vidět (styl ho dřív schválně skrýval) a hledání v klubu (🔍 v pruhu) se otevře klikem kamkoli na lupu.
 - **1.48 / skript 0.56** – levý panel s jasnou hierarchií: Kam · Moje · Strana, pruh nástrojů Klub · Čtení · Doplňky, nic se neopakuje (záložky titulky, odkazy nahoře v seznamu klubů, dvojí vzkazník a ikona účtu).
 - **1.47 / skript 0.55** – připraveno na přechod Okouna na www.okoun.cz: styl i všechny skripty běží na obou adresách (na starém Okounovi ne), kapybara+ přenese nastavení doplňků na novou adresu.
 - **1.46 / skript 0.54** – soulad s Okounem z 10. 12.: „Odpovědět“ ve výsledcích hledání už neotevře okno „✎ Nový příspěvek“ ani neschová výsledky; J/K v otevřeném panelu vlákna chodí po jeho příspěvcích.

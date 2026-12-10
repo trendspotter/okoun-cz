@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro nový Okoun (kapybara.okoun.cz, od přechodu www.okoun.cz)
-   verze 1.48
+   verze 1.49
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -1379,13 +1379,8 @@ html[data-ui-mode="standard"] .my-images .month-header {
   }
 }
 
-/* --- 13a. Jen jedno hledací pole v celém Okounu ---------------------------
-   Šuplík „Moje a oblíbené kluby“ má vlastní filtr „Hledat klub“. Hlavní
-   hledání najde i oblíbené kluby, filtr se proto skryje. (Odhad značek –
-   šuplík v uložených stránkách nebyl; obal se skryje, jen když v něm
-   nejsou odkazy, aby nezmizel seznam.) */
-html[data-ui-mode="standard"] :is(input[placeholder="Hledat klub"], input[placeholder="Hledat klub…"], input[placeholder="Hledat klub..."], input[aria-label="Hledat klub"]) { display: none; }
-html[data-ui-mode="standard"] :is(form, label, div):has(> :is(input[placeholder="Hledat klub"], input[placeholder="Hledat klub…"], input[placeholder="Hledat klub..."], input[aria-label="Hledat klub"])):not(:has(a)) { display: none; }
+/* --- 13a. (zrušeno v 1.49) Filtr „Hledat klub“ v seznamu Moje kluby se už
+   neskrývá: seznam je teď třetí sloupec levého panelu a filtr v něm patří. */
 
 /* --- 13b. Okamžité výsledky hledání jako mozaika dlaždic ----------------
    Široký panel nad pilulkou, výsledky ve sloupcích jako dlaždice klubů
@@ -4118,6 +4113,15 @@ html[data-ui-mode="standard"] .avatar > img {
   html[data-ui-mode="standard"] .board-toolbar .board-search-field:has(input:not(:placeholder-shown)) .close-search { display: grid; place-items: center; width: 32px; height: 32px; }
   html[data-ui-mode="standard"] .board-toolbar .bsf-pill:not(:focus-within) :is(input, .images-toggle) { opacity: 0; }
   html[data-ui-mode="standard"] .board-toolbar .bsf-pill:not(:focus-within) input { cursor: pointer; }
+  /* Zavřená pilulka (jen lupa): pole leží přes celou pilulku, takže klik
+     kamkoli na ni pole otevře. Dřív mělo pole šířku 0 a klik se minul. */
+  html[data-ui-mode="standard"]:not(#hbx-nic) .board-toolbar .bsf-pill:not(:focus-within):has(input:placeholder-shown) input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+  }
   html[data-ui-mode="standard"] .board-toolbar .bsf-pill:focus-within,
   html[data-ui-mode="standard"] .board-toolbar .bsf-pill:has(input:not(:placeholder-shown)) {
     width: 340px;
