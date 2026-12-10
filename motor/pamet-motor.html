@@ -27,14 +27,25 @@ Když se otevřela v malém okně, nech ji otevřenou, dokud Paměť počítá.<
      → { okoun: 'pamet', typ: 'ahoj' }                       ← { typ: 'ahoj', stav, model, dim }
      → { okoun: 'pamet', typ: 'start' }                      ← { typ: 'stahovani', procenta, soubor } … { typ: 'pripraven', model, dim, zarizeni }
      → { okoun: 'pamet', typ: 'otisky', id, texty, dotaz }   ← { typ: 'otisky', id, dim, data: Float32Array (texty × dim, normalizované) }
+     → { okoun: 'pamet', typ: 'popis', id, url, data? }      ← { typ: 'popis', id, text }   (👁 co je na obrázku; data = ArrayBuffer obrázku)
+                                                             ← { typ: 'stahovani', co: 'oci', procenta, mb } při prvním stažení
      chyba                                                   ← { typ: 'chyba', id?, zprava } */
   const VERZE_KNIHOVNY = '3.8.1';
   const MODEL = 'Xenova/multilingual-e5-small';
+  const MODEL_OCI = 'Xenova/vit-gpt2-image-captioning';
   const POVOLENE = ['https://kapybara.okoun.cz', 'https://www.okoun.cz', 'https://okoun.cz'];
   const stavEl = document.getElementById('stav'), prubehEl = document.getElementById('prubeh');
   const pisStav = t => { stavEl.textContent = t; };
 
   let extraktor = null, nacitani = null, zarizeni = 'wasm', stav = 'ceka', dim = 384;
+  let lib = null, popisovac = null, nacitaniOci = null;
+  async function knihovna() {
+    if (lib) return lib;
+    lib = await import(`https://cdn.jsdelivr.net/npm/@huggingface/transformers@${VERZE_KNIHOVNY}/dist/transformers.min.js`);
+    lib.env.allowLocalModels = false;
+    lib.env.useBrowserCache = true;
+    return lib;
+  }
   const posluchaci = new Set();          // [okno, původ] kam hlásit průběh
   let fronta = Promise.resolve();
 
@@ -54,9 +65,7 @@ Když se otevřela v malém okně, nech ji otevřenou, dokud Paměť počítá.<
     nacitani = (async () => {
       stav = 'stahuje';
       pisStav('Načítám knihovnu…');
-      const lib = await import(`https://cdn.jsdelivr.net/npm/@huggingface/transformers@${VERZE_KNIHOVNY}/dist/transformers.min.js`);
-      lib.env.allowLocalModels = false;
-      lib.env.useBrowserCache = true;
+      await knihovna();
       const soubory = {};
       const prubeh = p => {
         if (p && p.status === 'progress' && p.total) {
@@ -93,6 +102,28 @@ Když se otevřela v malém okně, nech ji otevřenou, dokud Paměť počítá.<
     return nacitani;
   }
 
+  /* 👁 oči: malý model, který obrázek popíše pár slovy (anglicky) */
+  async function nactiOci() {
+    if (popisovac) return popisovac;
+    if (nacitaniOci) return nacitaniOci;
+    nacitaniOci = (async () => {
+      await knihovna();
+      const soubory = {};
+      const prubeh = p => {
+        if (p && p.status === 'progress' && p.total) {
+          soubory[p.file] = [p.loaded, p.total];
+          let a = 0, b = 0;
+          Object.values(soubory).forEach(([x, y]) => { a += x; b += y; });
+          vsem({ typ: 'stahovani', co: 'oci', procenta: Math.round(100 * a / b), mb: Math.round(b / 1048576) });
+        }
+      };
+      popisovac = await lib.pipeline('image-to-text', MODEL_OCI, { device: 'wasm', dtype: 'q8', progress_callback: prubeh });
+      return popisovac;
+    })().catch(err => { nacitaniOci = null; throw err; });
+    return nacitaniOci;
+  }
+  let popsano = 0;
+
   let spocitano = 0;
   window.addEventListener('message', ev => {
     const d = ev.data;
@@ -101,6 +132,25 @@ Když se otevřela v malém okně, nech ji otevřenou, dokud Paměť počítá.<
     if (![...posluchaci].some(([c]) => c === cil)) posluchaci.add([cil, puvod]);
     if (d.typ === 'ahoj') return posli(cil, puvod, { typ: 'ahoj', stav, model: MODEL, dim });
     if (d.typ === 'start') { nacti().then(() => posli(cil, puvod, { typ: 'pripraven', model: MODEL, dim, zarizeni }), () => {}); return; }
+    if (d.typ === 'popis') {
+      const id = d.id;
+      fronta = fronta.then(async () => {
+        try {
+          const p = await nactiOci();
+          let obr;
+          if (d.data && d.data.byteLength) obr = await lib.RawImage.fromBlob(new Blob([d.data]));
+          else if (/^https:\/\//.test(String(d.url || ''))) obr = await lib.RawImage.fromURL(String(d.url));
+          else throw new Error('bez obrázku');
+          const out = await p(obr, { max_new_tokens: 24 });
+          popsano++;
+          pisStav(`Připraveno. Spočítáno ${spocitano.toLocaleString('cs-CZ')} otisků, prohlédnuto ${popsano.toLocaleString('cs-CZ')} obrázků.`);
+          posli(cil, puvod, { typ: 'popis', id, text: String(out && out[0] && out[0].generated_text || '').trim() });
+        } catch (err) {
+          posli(cil, puvod, { typ: 'chyba', id, zprava: String(err && err.message || err).slice(0, 200) });
+        }
+      });
+      return;
+    }
     if (d.typ === 'otisky') {
       const id = d.id, texty = (Array.isArray(d.texty) ? d.texty : []).slice(0, 64).map(t => String(t || '').slice(0, 2000));
       const predpona = d.dotaz ? 'query: ' : 'passage: ';
