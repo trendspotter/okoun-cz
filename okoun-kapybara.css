@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro nový Okoun (kapybara.okoun.cz, od přechodu www.okoun.cz)
-   verze 1.52
+   verze 1.53
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -70,6 +70,7 @@
   50. LEVÝ PANEL – JASNÁ HIERARCHIE (KAM · MOJE · STRANA, KLUB · ČTENÍ · DOPLŇKY)
   51. PRUH NÁSTROJŮ A DOPLŇKŮ U PRAVÉ HRANY, ODLOŽENÁ VLÁKNA DOLE
   52. HUTNÝ PRUH OBRÁZKŮ Z OPU U EDITORU
+  53. PRUH VPRAVO: PANELY DOLEVA, ✎ V PRUHU, POPISKY, JEDEN ŠPENDLÍK, OBSAH BEZ PŘEKRYTÍ
    ========================================================================== */
 
 
@@ -1266,7 +1267,6 @@ html[data-ui-mode="standard"] .my-images .month-header {
   html[data-ui-mode="standard"] .🐟-header .board-sticky-name button[aria-label="Přispět"] svg { display: none; }
   /* v klubu je ✎ Přispět místo „Založit klub“ – panel se jinak nevešel
      a dlaždice zalézala pod popisek „strana“ */
-  html[data-ui-mode="standard"]:has(.🐟-header .board-sticky-name button[aria-label="Přispět"]) .🐟-header .create-board-link { display: none; }
   html[data-ui-mode="standard"] .🐟-header .board-sticky-name button[aria-label="Přispět"]::before { content: "✎"; font-size: 1.25rem; line-height: 1; }
 
   /* Lepkavé lišty uvnitř stránky už nemusí uhýbat horní hlavičce */
@@ -3825,7 +3825,7 @@ html[data-ui-mode="standard"] .avatar > img {
     position: fixed !important; /* !important: aplikace prvek v hlavičce umisťuje vlastními (i inline) souřadnicemi */
     top: 10px !important;       /* !important: dtto */
     left: 110px !important;     /* !important: dtto – vpravo od panelu */
-    right: 24px !important;     /* !important: dtto */
+    right: calc(24px + var(--hb-pravy-pruh, 0px)) !important; /* !important: dtto; vpravo končí před pruhem nástrojů */
     width: auto !important;     /* !important: dtto */
     max-width: none !important; /* !important: dtto */
     transform: none !important; /* !important: dtto */
@@ -9298,7 +9298,7 @@ html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-nav__btn:is(:ho
 
 /* --- 2. CO dělám: pořadí v pruhu nástrojů (KLUB · ČTENÍ · DOPLŇKY) --- */
 html[data-ui-mode="standard"] .board-toolbar > .hbx-sbal-vse { order: 2; }
-html[data-ui-mode="standard"] .board-toolbar > .hbx-cas-btn:not(.hbx-sbal-vse, .hbx-tisk-btn, .hbx-opu-btn, .hbx-emo-btn, .hbx-sit-btn, .hbx-akv-btn, .hbx-dok-btn) { order: 3; }
+html[data-ui-mode="standard"] .board-toolbar > .hbx-cas-btn:not(.hbx-sbal-vse, .hbx-tisk-btn, .hbx-opu-btn, .hbx-emo-btn, .hbx-sit-btn, .hbx-akv-btn, .hbx-dok-btn, .hbx-psat-btn) { order: 3; }
 html[data-ui-mode="standard"] .board-toolbar > .hbx-tisk-btn { order: 11; }
 html[data-ui-mode="standard"] .board-toolbar > .hbx-emo-btn { order: 12; }
 html[data-ui-mode="standard"] .board-toolbar > .hbx-sit-btn { order: 13; }
@@ -9424,3 +9424,58 @@ html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-opu-pruh__info 
 
 /* Okno psaní: nadpisy skupin pruhu (Klub · Čtení · Doplňky) tu nemají co dělat */
 html[data-ui-mode="standard"] .board-toolbar:is(:has(textarea, [contenteditable="true"]):not(:has(:is([class*="result"], [class*="search"]) :is(textarea, [contenteditable="true"]))), .hbx-psani--otevrene) .hbx-skupina { display: none; }
+
+/* ==========================================================================
+   53. PRUH VPRAVO – DOLADĚNÍ (1.53)
+   - Panely u tlačítek pruhu (nálada, akvárium) se otevírají doleva od pruhu
+     a jdou přetáhnout (umístění dělá skript, tady jen vrstva a kurzor).
+   - ✎ Napsat příspěvek je nástroj klubu → v pruhu vpravo, ne v levém panelu.
+   - Ikony Okouna v levém panelu (vzkazník, založit klub, účet) mají popisek
+     stejně jako ostatní tlačítka panelu.
+   - Jeden špendlík: kresba z Okouna (svg), žádný barevný emoji.
+   - Obsah stránky se smrští mezi levý panel a pruh vpravo, nikdy pod pruh.
+   ========================================================================== */
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"])[data-hbx] .hbx-emo-panel { z-index: 1410; cursor: grab; }
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"])[data-hbx] .hbx-emo-panel.hbx-panel-tah { cursor: grabbing; user-select: none; }
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"])[data-hbx] .hbx-emo-panel :is(button, a, select, label) { cursor: pointer; }
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"])[data-hbx] .hbx-emo-panel :is(input, textarea) { cursor: text; }
+
+/* jeden špendlík */
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-ikona-pin { display: inline-block; flex: none; width: 1.15em; height: 1.15em; vertical-align: -.2em; fill: currentColor; }
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-dok__ikona { color: var(--hb-primary); font-size: .9rem; }
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-dok__ikona .hbx-ikona-pin { width: 14px; height: 14px; rotate: -20deg; filter: drop-shadow(0 0 1px var(--hb-surface)) drop-shadow(0 0 1px var(--hb-surface)); }
+
+@media (width >= 1200px) and (hover: hover) and (pointer: fine) {
+  /* ✎ z levého panelu pryč (napsat jde z pruhu vpravo a z lišty klubu), Založit klub zpět */
+  html[data-ui-mode="standard"]:not(#hbx-nic) .🐟-header .board-sticky-name button[aria-label="Přispět"] { display: none; }
+  html[data-ui-mode="standard"] .board-toolbar > .hbx-psat-btn { order: 1; }
+  html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-psat-btn { font-size: 1.15rem; }
+
+  /* popisky ikon Okouna v levém panelu – stejná bublina jako u ostatních tlačítek */
+  html.hbx-ma-nav[data-ui-mode="standard"] .🐟-header :is(.nav-links a[href$="/messages"], .ea-mail, .create-board-link, .avatar-button) { position: relative; overflow: visible; }
+  html.hbx-ma-nav[data-ui-mode="standard"] .🐟-header :is(.nav-links a[href$="/messages"], .ea-mail, .create-board-link, .avatar-button)::after {
+    position: absolute;
+    left: calc(100% + 12px);
+    top: 50%;
+    z-index: 1400;
+    translate: 0 -50%;
+    padding: 4px 9px;
+    border-radius: 7px;
+    background: var(--hb-ink);
+    color: var(--hb-surface);
+    font: 500 .75rem/1.3 var(--hb-font-ui, sans-serif);
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .12s ease;
+  }
+  html.hbx-ma-nav[data-ui-mode="standard"] .🐟-header :is(.nav-links a[href$="/messages"], .ea-mail)::after { content: "Vzkazník"; }
+  html.hbx-ma-nav[data-ui-mode="standard"] .🐟-header .create-board-link::after { content: "Založit klub"; }
+  html.hbx-ma-nav[data-ui-mode="standard"] .🐟-header .avatar-button::after { content: "Můj účet"; }
+  html.hbx-ma-nav[data-ui-mode="standard"] .🐟-header :is(.nav-links a[href$="/messages"], .ea-mail, .create-board-link, .avatar-button):is(:hover, :focus-visible)::after { opacity: 1; transition-delay: .25s; }
+
+  /* obsah: smí se jen smrštit (flex/grid potomci jinak drží šířku obsahu a lezou pod pruh) */
+  html[data-ui-mode="standard"] :is(.🐟-page-body, .🐟-page-column, .🐟-main, .🐟-main > .🐟-shell) { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  html[data-ui-mode="standard"] .🐟-page-column { flex: 1 1 0; }
+}
+

@@ -4,9 +4,9 @@ Klidnější a modernější vzhled pro nového Okouna (kapybara.okoun.cz, po p�
 
 | Soubor | Co to je | Verze |
 |---|---|---|
-| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.52 |
-| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.52 |
-| `okoun-kapybara-plus.user.js` | **kapybara+**: plovoucí okna, paleta, stroj času, emoce, síť klubů, Magické oko… | 0.59 |
+| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.53 |
+| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.53 |
+| `okoun-kapybara-plus.user.js` | **kapybara+**: plovoucí okna, paleta, stroj času, emoce, síť klubů, Magické oko… | 0.60 |
 | `okoun-kapybara-site.user.js` | **📡 Sítě**: čtečka Mastodonu, Bluesky, Lemmy, Bílých myší a RSS | 0.2.1 |
 | `okoun-kapybara-mapa.user.js` | **🗺 Mapa**: místa z příspěvků na mapě přímo v Okounovi | 0.1.3 |
 | `okoun-kapybara-ai.user.js` | **✦ AI agent**: shrnutí, vysvětlení, návrh odpovědi | 0.1.2 |
@@ -41,7 +41,7 @@ Ve správci skriptů nech zapnuté automatické aktualizace. Verzi skriptu zjist
 - **Témata** přepínáš v Okounu (ikona palety). *Tmavé* = **Hlubina**, *Světlé* a *Tradiční* = **Mělčina** (klidná, „kancelářská“). *Zapškle konzervativní* (starý vzhled) styl nechává po staru. Jen prvky skriptů dostanou střídmé barvy a tlačítka stojí v jedné řadě pod stránkováním.
 - **Ovládání je po stranách a nemizí.** Na počítači (od 1200 px, s myší) má každý pruh jednu roli:
   1. **Kam jdu** (úzký panel): *Kam* – 🏠 Aktivní, 🌱 Nové, 🗂 Témata, 👁 Přítomní, 📣 Novinky · *Moje* – ★ Moje kluby (otevře seznam vedle), ✍ Moje příspěvky, ✉ Vzkazník · *Strana* – stránkování · dole tvůj účet. (Kam/Moje přidává kapybara+, bez něj zůstává menu Okouna.)
-  2. **Co dělám** (pruh nástrojů **u pravé hrany okna**, aby nezakrýval popisky levého panelu): *Klub* – hledání, zobrazení, stroj času · *Čtení* – tisk, nálada, síť, akvárium · *Doplňky* – AI, Sítě, Mapa, Paměť, Ozvěny, opu.
+  2. **Co dělám** (pruh nástrojů **u pravé hrany okna**, aby nezakrýval popisky levého panelu): *Klub* – ✎ napsat příspěvek, hledání, zobrazení, stroj času · *Čtení* – tisk, nálada, síť, akvárium · *Doplňky* – AI, Sítě, Mapa, Paměť, Ozvěny, opu.
   3. **Moje kluby** (vlevo vedle panelu): seznam klubů od Okouna. Záložky titulky a odkazy nahoře v seznamu se už neopakují.
   **Odložená vlákna** (kolečka) se řadí v řádku podél spodní hrany, vlevo od pruhu nástrojů. Okna můžeš kdykoli uvolnit jako plovoucí, ale nemusíš.
   Všechna tlačítka jsou stejná: šedá ikona, barevné je jen to, kde právě jsi, popisek se ukáže po najetí myší.
@@ -125,6 +125,7 @@ Když někdo v příspěvku ukáže místo (odkaz na Mapy.com, Google, OSM nebo 
 - Když Okoun přejmenuje své třídy, část stylu přestane působit, ale nic se nerozbije.
 
 ## Poslední změny
+- **1.53 / skript 0.60** – doladění pruhu vpravo: panel nálady a akvária se otevírá vlevo od pruhu, celý v okně, a jde přetáhnout; plovoucí okna (video, opu, koncepty) se poprvé objeví vlevo od pruhu; ✎ Napsat příspěvek je v pruhu nástrojů (skupina Klub), v levém panelu je zase ＋ Založit klub; vzkazník, založit klub a účet mají popisek po najetí myší; všude jeden špendlík ve stejné kresbě jako u Okouna; lišta s názvem klubu a obsah stránky končí před pruhem.
 - **1.52 / skript 0.59** – okno psaní příspěvku je nižší a vejde se i na malý monitor (1366×768), Odeslat je vidět bez posouvání. Pruh obrázků z opu u editoru je jedna řádka tlačítek (⬆ Nahrát · Nedávné · Galerie · jako · ⧉ velké okno · ▾ skrýt) a jedna řada menších náhledů, místo asi 250 px zabírá asi 100 px.
 - **1.51 / skript 0.58** – pruh nástrojů a doplňků se přestěhoval k pravé hraně okna, takže popisky ikon levého panelu už nic nezakrývá. Odložená vlákna (kolečka) jsou v řádku dole vlevo od pruhu, hledání a stroj času se otevírají vedle něj. Na nižších obrazovkách (pod 820 px) jsou tlačítka levého panelu hustší, aby se vešlo i stránkování.
 - **1.50 / skript 0.57, Mapa 0.1.3** – nepřihlášený nevidí nic, co patří jen přihlášeným: skripty bez přihlášení nestahují jiné stránky Okouna (tváře, výstřižky na rubu ikon, síť, hledání příspěvku), nic si nepamatují a smažou mezipaměti z dřívějška; okna, koncepty, kolečka, tvoje kluby v paletě a zapamatovaná místa na mapě se ukážou až po přihlášení.

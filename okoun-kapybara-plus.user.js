@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.59
+// @version      0.60
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -148,7 +148,7 @@
   }
   var BEZ_LIDI = DISKRETNI || ANONYM;   // nic o konkrétních lidech
 
-  var VERZE = '0.59';
+  var VERZE = '0.60';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
   if (DISKRETNI) html.setAttribute('data-hbx-diskretni', '');
@@ -195,8 +195,65 @@
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
-    if (text != null) e.textContent = text;   // vždy jen text, nikdy HTML z cizích příspěvků
+    if (text === '📌') e.appendChild(ikonaPin());   // jeden špendlík všude – stejný jako u Okouna
+    else if (text != null) e.textContent = text;   // vždy jen text, nikdy HTML z cizích příspěvků
     return e;
+  }
+  /* Špendlík ve stejné kresbě jako připnuté kluby v seznamu Okouna (barva = barva textu) */
+  function ikonaPin() {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', 'hbx-ikona-pin');
+    var c = document.createElementNS(ns, 'path');
+    c.setAttribute('fill', 'currentColor');
+    c.setAttribute('d', 'M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z');
+    svg.appendChild(c);
+    return svg;
+  }
+  /* Šířka pruhu nástrojů u pravé hrany (CSS proměnná --hb-pravy-pruh), 0 když tam není */
+  function pravyPruh() {
+    var v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hb-pravy-pruh'));
+    return isFinite(v) ? v : 0;
+  }
+  /* Výchozí x plovoucího okna u pravé strany: vlevo od pruhu, celé v okně */
+  function xVpravo(w, okraj) {
+    return Math.max(8, Math.round(window.innerWidth - w - (okraj || 22) - pravyPruh()));
+  }
+  /* Malý panel u tlačítka: otevře se na tu stranu, kde je místo (u pruhu vpravo
+     tedy doleva), celý v okně; jde přetáhnout za prázdné místo. */
+  function umistiUTlacitka(p, b) {
+    var r = b.getBoundingClientRect();
+    var w = p.offsetWidth, h = p.offsetHeight;
+    var x = r.left + r.width / 2 > window.innerWidth / 2 ? r.left - w - 10 : r.right + 10;
+    x = Math.max(8, Math.min(x, window.innerWidth - w - 8));
+    var y = Math.max(10, Math.min(r.top, window.innerHeight - h - 10));
+    p.style.left = Math.round(x) + 'px';
+    p.style.top = Math.round(y) + 'px';
+    tahatelnyPanel(p);
+  }
+  function tahatelnyPanel(p) {
+    if (p._hbxTah) return;
+    p._hbxTah = true;
+    p.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 || (e.target.closest && e.target.closest('button, a, input, select, textarea, label, [contenteditable="true"], [role="button"]'))) return;
+      var r = p.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top, hnul = false;
+      function pohyb(ev) {
+        if (!hnul && Math.abs(ev.clientX - e.clientX) + Math.abs(ev.clientY - e.clientY) < 4) return;
+        hnul = true;
+        p.classList.add('hbx-panel-tah');
+        p.style.left = Math.round(Math.max(8 - r.width + 80, Math.min(ev.clientX - dx, window.innerWidth - 80))) + 'px';
+        p.style.top = Math.round(Math.max(0, Math.min(ev.clientY - dy, window.innerHeight - 40))) + 'px';
+      }
+      function konec() {
+        p.classList.remove('hbx-panel-tah');
+        document.removeEventListener('pointermove', pohyb, true);
+        document.removeEventListener('pointerup', konec, true);
+      }
+      document.addEventListener('pointermove', pohyb, true);
+      document.addEventListener('pointerup', konec, true);
+    });
   }
   function tlacitko(cls, znak, popis, fn) {
     var b = el('button', cls, znak);
@@ -873,7 +930,7 @@
       var reakce = o.n ? o.n - 1 : null, nove = o.n && o.videno != null ? Math.max(0, o.n - o.videno) : 0;
       var emoN = o.emo && typeof EMO_MAPA !== 'undefined' && EMO_MAPA && EMO_MAPA[o.emo];
       var radky = [
-        '📌 ' + (o.autor ? o.autor + ': ' : '') + (o.titul || 'vlákno'),
+        (o.autor ? o.autor + ': ' : '') + (o.titul || 'vlákno'),
         'Klub: ' + (o.klub || o.stranka) + (tady ? '' : ' (jiná stránka)'),
         reakce == null ? 'Počet reakcí zjistím, až vlákno uvidím.' :
           ((reakce ? reakce + ' ' + (reakce <= 4 ? 'reakce' : 'reakcí') : 'zatím bez reakcí') +
@@ -1001,7 +1058,7 @@
     stav = stav || okna[klic] || {};
     stav = {
       id: id, stranka: stranka(), klub: p.klub, autor: p.autor, titul: p.titul,
-      x: stav.x != null ? stav.x : window.innerWidth - w - 28 - pocet * 30,
+      x: stav.x != null ? stav.x : xVpravo(w, 28) - pocet * 30,
       y: stav.y != null ? stav.y : 70 + pocet * 30,
       w: stav.w || w, h: stav.h || h, sbalene: !!stav.sbalene, cas: Date.now(),
       n: stav.n, videno: stav.videno, emo: stav.emo, posl: stav.posl
@@ -1012,7 +1069,7 @@
     // Na původním místě zůstane tenký „stín“ s možností vlákno vrátit
     var misto = el('div', 'hbx-misto');
     misto.setAttribute('data-hbx-pro', id);
-    misto.appendChild(el('span', 'hbx-misto__text', '📌 ' + (p.autor ? p.autor + ': ' : '') + p.titul + ' – visí v okně'));
+    misto.appendChild(el('span', 'hbx-misto__text', (p.autor ? p.autor + ': ' : '') + p.titul + ' – visí v okně'));
     misto.appendChild(tlacitko('hbx-misto__zpet', 'vrátit sem', 'Vrátit vlákno na místo', function () { vratVlakno(klic); }));
     sec.parentNode.insertBefore(misto, sec);
 
@@ -1249,7 +1306,7 @@
     odblokujPredky(emb);
     emb.classList.add('hbx-video-okno', 'hbx-plovouci');
     emb.style.width = w + 'px';
-    emb.style.left = (ulozene.x != null ? ulozene.x : window.innerWidth - w - 22) + 'px';
+    emb.style.left = (ulozene.x != null ? ulozene.x : xVpravo(w, 22)) + 'px';
     emb.style.top = (ulozene.y != null ? ulozene.y : window.innerHeight - Math.round(w * 9 / 16) - 60) + 'px';
 
     var lista = el('div', 'hbx-okno__lista hbx-okno__lista--video');
@@ -1966,15 +2023,25 @@
     range.focus();
   }
 
+  function napsatPrispevek() {
+    var p = $$('.entry-prispet, .entry-placeholder').filter(function (x) { return x.getClientRects().length; })[0] ||
+      $('.entry-prispet, .entry-placeholder') || $('.board-sticky-name button[aria-label="Přispět"]');
+    if (p) p.click();
+  }
   function modulCas() {
     var klub = jeKlub();
     html.classList.toggle('hbx-klub', klub);
     // tlačítko ⏳ do pruhu ovládání klubu
     var lista = $('.chrome-desktop .board-toolbar') || $('.board-toolbar');
-    if (klub && lista && !$('.hbx-cas-btn:not(.hbx-tisk-btn):not(.hbx-opu-btn):not(.hbx-sbal-vse):not(.hbx-sit-btn):not(.hbx-emo-btn):not(.hbx-akv-btn)', lista)) {
+    if (klub && lista && !$('.hbx-cas-btn:not(.hbx-tisk-btn):not(.hbx-opu-btn):not(.hbx-sbal-vse):not(.hbx-sit-btn):not(.hbx-emo-btn):not(.hbx-akv-btn):not(.hbx-psat-btn)', lista)) {
       var b = tlacitko('hbx-cas-btn', '⏳', 'Stroj času (T)', otevriCas);
       b.setAttribute('aria-expanded', 'false');
       lista.appendChild(b);
+    }
+    // ✎ napsat příspěvek – patří k nástrojům klubu (pruh vpravo), ne do levého panelu
+    if (klub && lista && !ANONYM && !$('.hbx-psat-btn', lista) && $('.entry-prispet, .entry-placeholder, .board-sticky-name button[aria-label="Přispět"]')) {
+      var bp = tlacitko('hbx-cas-btn hbx-psat-btn', '✎', 'Napsat příspěvek (N)', napsatPrispevek);
+      lista.insertBefore(bp, lista.firstChild);
     }
     // 🖨 tisk (vzhled tisku řeší CSS, část 45)
     if (NASTAVENI.tisk && lista && !$('.hbx-tisk-btn', lista)) {
@@ -2046,7 +2113,8 @@
     html.style.setProperty('--hbx-ph', h + 'px');
     var b = $('.hbx-panel-ovl__rezim');
     if (b) {
-      b.textContent = st.rezim === 'plovouci' ? '📌' : '⧉';
+      b.textContent = '';
+      if (st.rezim === 'plovouci') b.appendChild(ikonaPin()); else b.textContent = '⧉';
       b.title = st.rezim === 'plovouci' ? 'Připnout panel k okraji' : 'Uvolnit panel (plovoucí, jde přesouvat)';
       b.setAttribute('aria-label', b.title);
     }
@@ -2416,7 +2484,7 @@
       if (k === 'j') skoc(1);
       else if (k === 'k') skoc(-1);
       else if (k === 'g' && NASTAVENI.paleta) otevriPaletu();
-      else if (k === 'n') { var p = $('.entry-prispet, .entry-placeholder'); if (p) p.click(); }
+      else if (k === 'n') napsatPrispevek();
       else if (k === '/') { var s = $('.board-toolbar .bsf-pill input, .🐟-search-field input, input[type="search"]'); if (s) s.focus(); else hotovo = false; }
       else if (k === '?') napoveda();
       else if (k === 'p' && NASTAVENI.okna) prepniVlakno(aktualni('vlakno'));
@@ -3008,7 +3076,7 @@
     opuOkno.setAttribute('role', 'dialog');
     opuOkno.setAttribute('aria-label', 'Nahrát obrázek na opu.peklo.biz');
     opuOkno.setAttribute('data-karta', 'nahrat');
-    opuOkno.style.left = (st.x != null ? st.x : window.innerWidth - w - 30) + 'px';
+    opuOkno.style.left = (st.x != null ? st.x : xVpravo(w, 30)) + 'px';
     opuOkno.style.top = (st.y != null ? st.y : 70) + 'px';
     opuOkno.style.width = w + 'px';
     opuOkno.style.height = h + 'px';
@@ -6110,9 +6178,7 @@
     emoVyplnPanel();
     document.body.appendChild(emoPanel);
     if (b) {
-      var r = b.getBoundingClientRect();
-      emoPanel.style.left = Math.round(r.right + 10) + 'px';
-      emoPanel.style.top = Math.round(Math.max(10, Math.min(r.top, window.innerHeight - emoPanel.offsetHeight - 10))) + 'px';
+      umistiUTlacitka(emoPanel, b);
       b.setAttribute('aria-expanded', 'true');
     }
     document.addEventListener('pointerdown', emoMimo, true);
@@ -6559,9 +6625,7 @@
     document.body.appendChild(p);
     var b = $('.hbx-akv-btn');
     if (b) {
-      var r2 = b.getBoundingClientRect();
-      p.style.left = Math.round(r2.right + 10) + 'px';
-      p.style.top = Math.round(Math.max(10, Math.min(r2.top, window.innerHeight - p.offsetHeight - 10))) + 'px';
+      umistiUTlacitka(p, b);
       b.setAttribute('aria-expanded', 'true');
     }
     document.addEventListener('pointerdown', akvMimo, true);
