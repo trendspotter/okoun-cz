@@ -1,15 +1,15 @@
 # Okoun · Hlubina
 
-Klidnější a modernější vzhled pro nového Okouna (kapybara.okoun.cz) a k tomu volitelné skripty s funkcemi navíc. Styl jen mění vzhled. Skripty nic neodesílají za tebe a vše si pamatují jen v tvém prohlížeči.
+Klidnější a modernější vzhled pro nového Okouna (kapybara.okoun.cz, po přechodu www.okoun.cz) a k tomu volitelné skripty s funkcemi navíc. Styl jen mění vzhled. Skripty nic neodesílají za tebe a vše si pamatují jen v tvém prohlížeči.
 
 | Soubor | Co to je | Verze |
 |---|---|---|
-| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.46 |
-| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.46 |
-| `okoun-kapybara-plus.user.js` | **kapybara+**: plovoucí okna, paleta, stroj času, emoce, síť klubů, Magické oko… | 0.54 |
-| `okoun-kapybara-site.user.js` | **📡 Sítě**: čtečka Mastodonu, Bluesky, Lemmy, Bílých myší a RSS | 0.2 |
-| `okoun-kapybara-mapa.user.js` | **🗺 Mapa**: místa z příspěvků na mapě přímo v Okounovi | 0.1.1 |
-| `okoun-kapybara-ai.user.js` | **✦ AI agent**: shrnutí, vysvětlení, návrh odpovědi | 0.1.1 |
+| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.47 |
+| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.47 |
+| `okoun-kapybara-plus.user.js` | **kapybara+**: plovoucí okna, paleta, stroj času, emoce, síť klubů, Magické oko… | 0.55 |
+| `okoun-kapybara-site.user.js` | **📡 Sítě**: čtečka Mastodonu, Bluesky, Lemmy, Bílých myší a RSS | 0.2.1 |
+| `okoun-kapybara-mapa.user.js` | **🗺 Mapa**: místa z příspěvků na mapě přímo v Okounovi | 0.1.2 |
+| `okoun-kapybara-ai.user.js` | **✦ AI agent**: shrnutí, vysvětlení, návrh odpovědi | 0.1.2 |
 
 ![Klub ve světlém vzhledu](nahled/klub-svetle.png)
 
@@ -34,6 +34,8 @@ Klidnější a modernější vzhled pro nového Okouna (kapybara.okoun.cz) a k t
 3. Obnov Okouna. Když se správce zeptá na přístup k dalším serverům (opu, mapy, sítě, AI), potvrď to.
 
 Ve správci skriptů nech zapnuté automatické aktualizace. Verzi skriptu zjistíš klávesou **?** v Okounu, je dole v nápovědě.
+
+**Přechod na www.okoun.cz** (koncem prosince 2026): styl i skripty už fungují na obou adresách, nic přeinstalovávat nemusíš. Na starém Okounovi zůstávají vypnuté. Prohlížeč si nastavení pamatuje pro každou adresu zvlášť, proto si kapybara+ průběžně ukládá kopii nastavení doplňků (bez údajů o lidech) a na nové adrese ji poprvé sama doplní. Odkazy pro barvu klubu nebo jména (`#vzhled-…`) fungují s kteroukoli adresou Okouna.
 
 ## Jak to vypadá a kde co je
 - **Témata** přepínáš v Okounu (ikona palety). *Tmavé* = **Hlubina**, *Světlé* a *Tradiční* = **Mělčina** (klidná, „kancelářská“). *Zapškle konzervativní* (starý vzhled) styl nechává po staru. Jen prvky skriptů dostanou střídmé barvy a tlačítka stojí v jedné řadě pod stránkováním.
@@ -82,7 +84,7 @@ Značky jsou pro lidi bez stylu neviditelné.
 
 | Kdo | Kam | Co vložit | Výsledek |
 |---|---|---|---|
-| Zakladatel klubu | záhlaví klubu | `<a href="https://kapybara.okoun.cz/#vzhled-fialova">vzhled</a>` | barva klubu |
+| Zakladatel klubu | záhlaví klubu | `<a href="https://www.okoun.cz/#vzhled-fialova">vzhled</a>` | barva klubu |
 | Zakladatel klubu | záhlaví klubu | `<img src="https://…/obrazek.jpg" alt="okoun-tapeta">` (jemnější: `okoun-tapeta-jemna`) | tapeta klubu |
 | Zakladatel klubu | záhlaví klubu | `<img src="https://…/ikona.png" alt="okoun-ikona">` | znak klubu v hlavičce |
 | Každý | Nastavení → Profil → domovská stránka | adresa s `#vzhled-zelena` na konci | barva tvého jména |
@@ -117,6 +119,7 @@ Když někdo v příspěvku ukáže místo (odkaz na Mapy.com, Google, OSM nebo 
 - Když Okoun přejmenuje své třídy, část stylu přestane působit, ale nic se nerozbije.
 
 ## Poslední změny
+- **1.47 / skript 0.55** – připraveno na přechod Okouna na www.okoun.cz: styl i všechny skripty běží na obou adresách (na starém Okounovi ne), kapybara+ přenese nastavení doplňků na novou adresu.
 - **1.46 / skript 0.54** – soulad s Okounem z 10. 12.: „Odpovědět“ ve výsledcích hledání už neotevře okno „✎ Nový příspěvek“ ani neschová výsledky; J/K v otevřeném panelu vlákna chodí po jeho příspěvcích.
 - **1.45.1** – oprava: v užším místě (např. se zakotveným seznamem klubů vlevo) se vlákno vedle širokého vlákna už nezúží na jedno písmeno; mřížka má vždy aspoň dva stejně široké sloupce.
 - **1.45 / skript 0.53** – tváře klubu (ikony těch, kdo naposledy psali) jsou zpět u prvního aktivního klubu i ve starém vzhledu „Zapškle konzervativní“, jako nízký proužek ikon.

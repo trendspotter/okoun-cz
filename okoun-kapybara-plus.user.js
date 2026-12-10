@@ -1,12 +1,16 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.54
+// @version      0.55
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
+// @match        https://www.okoun.cz/*
+// @match        https://okoun.cz/*
 // @run-at       document-idle
 // @grant        GM_xmlhttpRequest
 // @grant        GM.xmlHttpRequest
+// @grant        GM_getValue
+// @grant        GM_setValue
 // @connect      opu.peklo.biz
 // @connect      *
 // @noframes
@@ -70,6 +74,9 @@
 
 (function () {
   'use strict';
+  // Jen nový Okoun (dnes kapybara.okoun.cz, od přechodu www.okoun.cz).
+  // Starý Okoun nemá na <html> atribut data-ui-mode → skript nic nedělá.
+  if (!document.documentElement.hasAttribute('data-ui-mode')) return;
 
   var NASTAVENI = {
     okna: true,
@@ -114,10 +121,43 @@
   }
   try { localStorage.removeItem('hbx2-emo-denik'); } catch (e) { /* starý deník po lidech (0.47–0.50) */ }
 
-  var VERZE = '0.54';
+  var VERZE = '0.55';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
   if (DISKRETNI) html.setAttribute('data-hbx-diskretni', '');
+
+  /* Přechod adresy (kapybara.okoun.cz → www.okoun.cz): nastavení doplňků
+     v prohlížeči (localStorage) patří jen jedné adrese. Skript si proto
+     průběžně ukládá kopii nastavení do vlastního úložiště Violentmonkey /
+     Tampermonkey (to je pro všechny adresy společné) a na nové adrese
+     poprvé doplní, co tam chybí. Nic se neodesílá ven. Bez údajů o lidech
+     (tváře, Magické oko, emoce, hlubina sítě) a bez velkých mezipamětí. */
+  (function prenosNastaveni() {
+    if (typeof GM_getValue !== 'function' || typeof GM_setValue !== 'function') return;
+    var VZOR = /^hbx(2|-site|-mapa)-/;
+    var VYNECH = OSOBNI_KLICE.concat(['hbx2-emo-denik2', 'hbx2-prenos-z']);
+    try {
+      var balik = GM_getValue('hbx-prenos', null);
+      var dovezeno = 0;
+      if (balik && balik.host && balik.host !== location.host && !localStorage.getItem('hbx2-prenos-z')) {
+        Object.keys(balik.data || {}).forEach(function (k) {
+          if (VZOR.test(k) && VYNECH.indexOf(k) < 0 && localStorage.getItem(k) === null) { localStorage.setItem(k, balik.data[k]); dovezeno++; }
+        });
+        localStorage.setItem('hbx2-prenos-z', balik.host);
+        if (dovezeno) setTimeout(function () { oznam('Nastavení doplňků jsem přenesl z ' + balik.host + '.'); }, 2500);
+      }
+      if (!dovezeno && balik && balik.host === location.host && Date.now() - (balik.t || 0) < 10 * 60000) return;
+      var data = {}, velikost = 0;
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!VZOR.test(k) || VYNECH.indexOf(k) >= 0) continue;
+        var v = localStorage.getItem(k);
+        if (v == null || v.length > 200000) continue;
+        data[k] = v; velikost += v.length;
+      }
+      if (velikost < 3000000) GM_setValue('hbx-prenos', { host: location.host, t: Date.now(), data: data });
+    } catch (e) { /* úložiště zakázané nebo plné */ }
+  })();
 
   /* ======================================================================
      POMOCNÍCI
@@ -6727,7 +6767,7 @@
     var okno = null;
     function otevri() {
       okno = window.open(adresa, 'okoun-akv-' + info.mistnost, 'popup=yes,width=' + w + ',height=' + h + ',left=' + Math.max(0, screen.availWidth - w - 20) + ',top=40');
-      if (!okno) oznam('Prohlížeč zablokoval nové okno – povol vyskakovací okna pro kapybara.okoun.cz, nebo klikni na „↗ Otevřít hovor“.');
+      if (!okno) oznam('Prohlížeč zablokoval nové okno – povol vyskakovací okna pro ' + location.host + ', nebo klikni na „↗ Otevřít hovor“.');
       return okno;
     }
     otevri();
