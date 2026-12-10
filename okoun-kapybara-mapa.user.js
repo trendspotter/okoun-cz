@@ -1,9 +1,11 @@
 // ==UserScript==
 // @name         Okoun kapybara · Mapa (místa z diskusí na OpenStreetMap)
 // @namespace    okoun-kapybara-mapa
-// @version      0.1.1
+// @version      0.1.2
 // @description  Plovoucí mapa přímo v Okounovi: ukáže místa, která okouni sami vložili do příspěvků (📍 značky, souřadnice, odkazy na Mapy.com, OpenStreetMap, Google…), i s fotkou z příspěvku. Místo do svého příspěvku označíš klepnutím do mapy. Nikdy nezjišťuje polohu sám, kluby s omezeným přístupem nezobrazuje.
 // @match        https://kapybara.okoun.cz/*
+// @match        https://www.okoun.cz/*
+// @match        https://okoun.cz/*
 // @run-at       document-idle
 // @require      https://unpkg.com/leaflet@1.9.4/dist/leaflet.js
 // @grant        GM_xmlhttpRequest
@@ -58,6 +60,9 @@
 
 (function () {
   'use strict';
+  // Jen nový Okoun (dnes kapybara.okoun.cz, od přechodu www.okoun.cz).
+  // Starý Okoun nemá na <html> atribut data-ui-mode → skript nic nedělá.
+  if (!document.documentElement.hasAttribute('data-ui-mode')) return;
 
   if (window.__hbxMapa) return;
   window.__hbxMapa = true;

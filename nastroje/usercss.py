@@ -13,14 +13,14 @@ hlava = f"""/* ==UserStyle==
 @name         Okoun · Hlubina (kapybara)
 @namespace    github.com/trendspotter/okoun-cz
 @version      {verze}
-@description  Výrazný vzhled pro kapybara.okoun.cz – svislý panel, dlaždice, plovoucí okna. Aktualizuje se sám.
+@description  Výrazný vzhled pro nový Okoun (kapybara.okoun.cz, www.okoun.cz) – svislý panel, dlaždice, plovoucí okna. Aktualizuje se sám.
 @author       trendspotter
 @homepageURL  https://github.com/trendspotter/okoun-cz
 @supportURL   https://github.com/trendspotter/okoun-cz/issues
 @updateURL    {RAW}
 ==/UserStyle== */
 
-@-moz-document domain("kapybara.okoun.cz") {{
+@-moz-document domain("kapybara.okoun.cz"), url-prefix("https://www.okoun.cz/"), url-prefix("https://okoun.cz/") {{
 """
 
 

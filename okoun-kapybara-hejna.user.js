@@ -1,9 +1,11 @@
 // ==UserScript==
 // @name         Okoun kapybara · Hejna myšlenek
 // @namespace    okoun-kapybara-hejna
-// @version      0.1.0
+// @version      0.1.1
 // @description  O čem se teď na Okounu mluví napříč kluby: myšlenky, memy a vracející se spory na mapě klubů. Vrstva 💭 v okně Sítě (kapybara+) nebo samostatné okno. Staví na Paměti (okoun-kapybara-pamet), bez jmen, jen veřejné kluby, nic neodesílá.
 // @match        https://kapybara.okoun.cz/*
+// @match        https://www.okoun.cz/*
+// @match        https://okoun.cz/*
 // @run-at       document-idle
 // @grant        none
 // @noframes
@@ -50,11 +52,14 @@
 
 (function () {
   'use strict';
+  // Jen nový Okoun (dnes kapybara.okoun.cz, od přechodu www.okoun.cz).
+  // Starý Okoun nemá na <html> atribut data-ui-mode → skript nic nedělá.
+  if (!document.documentElement.hasAttribute('data-ui-mode')) return;
 
   if (window.__hbxHejna) return;
   window.__hbxHejna = true;
 
-  var VERZE = '0.1.0';
+  var VERZE = '0.1.1';
   var KLIC = 'hbx-hejna-';
   var html = document.documentElement;
   var DEN = 86400000;

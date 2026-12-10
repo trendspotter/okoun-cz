@@ -1,9 +1,11 @@
 // ==UserScript==
 // @name         Okoun kapybara · Sítě (čtečka českých a slovenských sítí)
 // @namespace    okoun-kapybara-site
-// @version      0.2
+// @version      0.2.1
 // @description  Plovoucí okno na Okounovi, které jen čte veřejné novinky z Mastodonu, Bluesky, Lemmy a RSS (české a slovenské zdroje) a odkazuje na originál. Nic neodesílá, nikam se nepřihlašuje.
 // @match        https://kapybara.okoun.cz/*
+// @match        https://www.okoun.cz/*
+// @match        https://okoun.cz/*
 // @run-at       document-idle
 // @grant        GM_xmlhttpRequest
 // @grant        GM.xmlHttpRequest
@@ -52,6 +54,9 @@
 
 (function () {
   'use strict';
+  // Jen nový Okoun (dnes kapybara.okoun.cz, od přechodu www.okoun.cz).
+  // Starý Okoun nemá na <html> atribut data-ui-mode → skript nic nedělá.
+  if (!document.documentElement.hasAttribute('data-ui-mode')) return;
 
   if (window.__hbxSite) return;
   window.__hbxSite = true;
