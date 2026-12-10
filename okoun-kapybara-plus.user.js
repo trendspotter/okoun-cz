@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.52
+// @version      0.53
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -114,7 +114,7 @@
   }
   try { localStorage.removeItem('hbx2-emo-denik'); } catch (e) { /* starý deník po lidech (0.47–0.50) */ }
 
-  var VERZE = '0.52';
+  var VERZE = '0.53';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
   if (DISKRETNI) html.setAttribute('data-hbx-diskretni', '');
@@ -7070,7 +7070,7 @@
       if (NASTAVENI.opu) modulOpu();
       if (NASTAVENI.opu && NASTAVENI.opuPruh) modulOpuPruh();
       if (NASTAVENI.oknoPsani && !stary) modulPsani();
-      if (NASTAVENI.tvare && !stary) modulTvare();
+      if (NASTAVENI.tvare) modulTvare();
       if (NASTAVENI.sit) modulSit();
       if (NASTAVENI.pritomni && !stary) modulPritomni();
       if (NASTAVENI.emoce) { modulEmoce(); if (!html.classList.contains('hbx-emo-vyp')) emoOdznakyKlubu(); }

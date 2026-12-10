@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.44
+   verze 1.45
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -9120,3 +9120,18 @@ html[data-ui-mode="legacy"] #hbx-dok-doplnku {
   box-shadow: var(--hb-shadow);
 }
 html[data-ui-mode="legacy"] #hbx-dok-doplnku .hbx-dok-btn { width: 30px; height: 30px; border-radius: 3px !important; font-size: 15px !important; } /* !important: dtto */
+
+/* Tváře klubu ve starém vzhledu: první klub v seznamu je obyčejný řádek,
+   ne velká dlaždice → nízký proužek ikon (líc/rub i otočení zůstávají). */
+html[data-ui-mode="legacy"][data-hbx] .hbx-tvare,
+html[data-ui-mode="legacy"][data-hbx] .hbx-tvare:not(.hbx-tvare--stav) {
+  --S: 84px;
+  container-type: normal;
+  flex: 0 0 auto;
+  min-height: 0;
+  height: auto;
+  margin: 4px 0 2px;
+  padding: 4px 4px 4px 3px;
+}
+html[data-ui-mode="legacy"][data-hbx] .hbx-tvare__patro--1 { --g: 4px; }
+html[data-ui-mode="legacy"][data-hbx] .hbx-tvare__patro--2 { --g: 3px; }

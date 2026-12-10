@@ -4,9 +4,9 @@ Klidnější a modernější vzhled pro nového Okouna (kapybara.okoun.cz) a k t
 
 | Soubor | Co to je | Verze |
 |---|---|---|
-| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.44 |
-| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.44 |
-| `okoun-kapybara-plus.user.js` | **kapybara+**: plovoucí okna, paleta, stroj času, emoce, síť klubů, Magické oko… | 0.52 |
+| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.45 |
+| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.45 |
+| `okoun-kapybara-plus.user.js` | **kapybara+**: plovoucí okna, paleta, stroj času, emoce, síť klubů, Magické oko… | 0.53 |
 | `okoun-kapybara-site.user.js` | **📡 Sítě**: čtečka Mastodonu, Bluesky, Lemmy, Bílých myší a RSS | 0.2 |
 | `okoun-kapybara-mapa.user.js` | **🗺 Mapa**: místa z příspěvků na mapě přímo v Okounovi | 0.1.1 |
 | `okoun-kapybara-ai.user.js` | **✦ AI agent**: shrnutí, vysvětlení, návrh odpovědi | 0.1.1 |
@@ -117,6 +117,7 @@ Když někdo v příspěvku ukáže místo (odkaz na Mapy.com, Google, OSM nebo 
 - Když Okoun přejmenuje své třídy, část stylu přestane působit, ale nic se nerozbije.
 
 ## Poslední změny
+- **1.45 / skript 0.53** – tváře klubu (ikony těch, kdo naposledy psali) jsou zpět u prvního aktivního klubu i ve starém vzhledu „Zapškle konzervativní“, jako nízký proužek ikon.
 - **1.44** – klidnější vzhled: tenčí linky a proužky, tlumenější barvy (tmavý akcent už nesvítí neonově, barva klubu je ztlumená do šeda), na úvodní straně nic nepulzuje. Nové README a aktuální náhledy.
 - **1.43 / skript 0.52** – starý vzhled „Zapškle konzervativní“: tlačítka v řadě, okna a panely skriptu ve střídmých barvách.
 - **1.42 / 0.51** – soukromí: nálady jen po klubech a 24 h, 🕶 diskrétní režim, sekce Soukromí v nápovědě.
