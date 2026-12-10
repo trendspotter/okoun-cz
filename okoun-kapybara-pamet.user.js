@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara · Paměť (hledání podle významu)
 // @namespace    okoun-kapybara-pamet
-// @version      0.4.2
+// @version      0.4.3
 // @description  Osobní paměť čtenáře Okouna: veřejné kluby, které si přečteš, si prohlížeč pamatuje podle významu – souvislosti napříč kluby, dlouhé memy, synonyma okounštiny. Jen pro tebe, nic nesdílí. chytré hledání ve veřejných klubech uložených v tvém prohlížeči. Navenek obyčejné pole, uvnitř význam (volitelně neuronový model v prohlížeči), okounština z Okopædie a sdělení obrázků. ≈ podobné, ⟿ proměny v čase. Nic neodesílá, kluby s omezeným přístupem vynechává.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -108,7 +108,7 @@
   if (!/^(localhost$|127\.)/.test(location.hostname) && !document.documentElement.hasAttribute('data-ui-mode')) return;
   window.__hbxPamet = true;
 
-  var VERZE = '0.4.2';
+  var VERZE = '0.4.3';
   var KLIC = 'hbx-pamet-';
   var html = document.documentElement;
   var D = 128;                  // rozměr otisku (vektoru) slova a příspěvku
@@ -2869,6 +2869,7 @@
   var videno = new Set();
   var cestaSkenu = null, stavStranky = 'nic';
   function skenuj() {
+    if (zamceno) return;                          // odhlášený: nic neukládat
     if (location.pathname !== cestaSkenu) { cestaSkenu = location.pathname; stavStranky = 'nic'; }
     if (soukromaStranka()) { stavStranky = 'soukrome'; return; }
     var slug = slugKlubu();
@@ -4286,6 +4287,7 @@
 
   /* ------------------------------ klávesy ------------------------------ */
   window.addEventListener('keydown', function (e) {
+    if (!bezi || zamceno) return;               // jen pro přihlášené
     var t = e.target;
     var piseSe = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
     if (e.key === 'Escape' && okno && !okno.hidden && !nastPanel.hidden && (!piseSe || okno.contains(t))) {
@@ -4296,6 +4298,7 @@
   }, true);
   window.addEventListener('resize', function () { if (okno && !okno.hidden) umisti(); });
   window.addEventListener('hbx-pamet', function (e) {
+    if (!bezi || zamceno) return;               // jen pro přihlášené
     var d = (e && e.detail) || {};
     if (d.akce === 'otevri') otevri();
     else if (d.akce === 'zavri') zavri();
@@ -4341,6 +4344,49 @@
     if (nast.model && nast.sber) setTimeout(function () { if (!motorZije()) pripojMotor(); }, 8000);
   }
 
-  if (document.body) start();
-  else document.addEventListener('DOMContentLoaded', start);
+  /* ======================================================================
+     JEN PRO PŘIHLÁŠENÉ
+     Nepřihlášenému se doplněk vůbec nespustí: žádné tlačítko, panel,
+     výstřižky ani nic z paměti prohlížeče (na sdíleném počítači by jinak
+     mohl vidět, co si uložil někdo jiný). Když se někdo za běhu odhlásí,
+     všechno se hned skryje a zastaví; znovu až po přihlášení.
+     Přihlášený = v hlavičce je tlačítko s avatarem účtu (stejně jako
+     kapybara+), nebo data stránky říkají přihlášený účet
+     (initialAuthUser s loginem). Odkaz Přihlásit = nepřihlášený.
+     Nejisté = nepřihlášený.
+     ====================================================================== */
+  function jePrihlasen() {
+    if (/^(localhost|127\.)/.test(location.hostname)) return localStorage.getItem('hbx-test-odhlasen') !== '1';
+    if (document.querySelector('.🐟-header .avatar-button, header .avatar-button')) return true;
+    if (document.querySelector('.🐟-header a[href^="/login"], header a[href^="/login"], .🐟-header a[href*="prihlas"], header a[href*="prihlas"]')) return false;
+    try {
+      var sk = document.querySelectorAll('script:not([src])');
+      for (var i = 0; i < sk.length; i++) {
+        var t = sk[i].textContent, j = t.indexOf('initialAuthUser:{');
+        if (j >= 0 && /\blogin:"[^"]+"/.test(t.slice(j, j + 800))) return true;
+      }
+    } catch (e) { /* nic */ }
+    return false;
+  }
+  var bezi = false, zamceno = false;
+  function brana() {
+    var ok = false;
+    try { ok = jePrihlasen(); } catch (e) { ok = false; }
+    if (ok) {
+      if (zamceno) { zamceno = false; html.removeAttribute('data-hbx-odhlaseno-hbp'); }
+      if (!bezi) { bezi = true; start(); }
+    } else if (bezi && !zamceno) {
+      zamceno = true;
+      html.setAttribute('data-hbx-odhlaseno-hbp', '');
+      try { sber.stop = true; nas.stop = true; prohl.stop = true; if (okno) zavri(); } catch (e) { /* nic */ }
+    }
+  }
+  (function () {
+    var st = document.createElement('style');
+    st.textContent = 'html[data-hbx-odhlaseno-hbp] [class^="hbp"],html[data-hbx-odhlaseno-hbp] [class*=" hbp"]{display:none!important}';
+    (document.head || document.documentElement).appendChild(st);
+  })();
+  function spustBranu() { brana(); setInterval(brana, 3000); }
+  if (document.body) spustBranu();
+  else document.addEventListener('DOMContentLoaded', spustBranu);
 })();
