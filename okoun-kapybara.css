@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro kapybara.okoun.cz
-   verze 1.45
+   verze 1.45.1
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -569,7 +569,10 @@ html[data-ui-mode="standard"] .threads {
    grid-auto-flow: dense dosype malé dlaždice do mezer. */
 @media (width >= 1200px) {
   html[data-ui-mode="standard"] .threads {
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    /* aspoň 2 sloupce i v užším místě (zakotvený seznam klubů vlevo):
+       vlákno přes 2 sloupce jinak založí úzký sloupec navíc a vedlejší
+       vlákno se v něm zúží na jedno písmeno */
+    grid-template-columns: repeat(auto-fill, minmax(min(320px, calc(50% - 16px)), 1fr));
     grid-auto-flow: dense;
     align-items: start;
   }
@@ -1961,7 +1964,7 @@ html[data-ui-mode="standard"] .thumbs .thumb {
     html[data-ui-mode="standard"] .threads {
       display: grid;
       columns: auto;
-      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(360px, calc(50% - 16px)), 1fr));
       grid-template-rows: masonry;
     }
   }
@@ -3139,7 +3142,7 @@ html[data-ui-mode="standard"] .threads article.post:not(.root-level) .body-wrap 
 }
 html[data-ui-mode="standard"] .posts > article.post { padding-block: calc(6px * var(--hb-d)); }
 @media (width >= 1200px) and (width < 1600px) {
-  html[data-ui-mode="standard"] .threads { grid-template-columns: repeat(auto-fill, minmax(calc(320px * var(--hb-d)), 1fr)); }
+  html[data-ui-mode="standard"] .threads { grid-template-columns: repeat(auto-fill, minmax(min(calc(320px * var(--hb-d)), calc(50% - 16px)), 1fr)); }
 }
 @media (width >= 1600px) {
   html[data-ui-mode="standard"] .threads { columns: calc(360px * var(--hb-d)); column-gap: calc(16px * var(--hb-d)); }
