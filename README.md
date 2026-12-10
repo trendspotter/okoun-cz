@@ -4,12 +4,12 @@ Klidnější a modernější vzhled pro nového Okouna (kapybara.okoun.cz, po p�
 
 | Soubor | Co to je | Verze |
 |---|---|---|
-| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.53 |
-| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.53 |
-| `okoun-kapybara-plus.user.js` | **kapybara+**: plovoucí okna, paleta, stroj času, emoce, síť klubů, Magické oko… | 0.60 |
-| `okoun-kapybara-site.user.js` | **📡 Sítě**: čtečka Mastodonu, Bluesky, Lemmy, Bílých myší a RSS | 0.2.1 |
-| `okoun-kapybara-mapa.user.js` | **🗺 Mapa**: místa z příspěvků na mapě přímo v Okounovi | 0.1.3 |
-| `okoun-kapybara-ai.user.js` | **✦ AI agent**: shrnutí, vysvětlení, návrh odpovědi | 0.1.2 |
+| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.54 |
+| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.54 |
+| `okoun-kapybara-plus.user.js` | **kapybara+**: plovoucí okna, paleta, stroj času, emoce, síť klubů, Magické oko… | 0.61 |
+| `okoun-kapybara-site.user.js` | **📡 Sítě**: čtečka Mastodonu, Bluesky, Lemmy, Bílých myší a RSS | 0.2.2 |
+| `okoun-kapybara-mapa.user.js` | **🗺 Mapa**: místa z příspěvků na mapě přímo v Okounovi | 0.1.4 |
+| `okoun-kapybara-ai.user.js` | **✦ AI agent**: shrnutí, vysvětlení, návrh odpovědi | 0.1.3 |
 
 ![Klub ve světlém vzhledu](nahled/klub-svetle.png)
 
@@ -125,6 +125,7 @@ Když někdo v příspěvku ukáže místo (odkaz na Mapy.com, Google, OSM nebo 
 - Když Okoun přejmenuje své třídy, část stylu přestane působit, ale nic se nerozbije.
 
 ## Poslední změny
+- **1.54 / skript 0.61** – rychlejší běh: kapybara+ se v klidu sama dokola probouzela (4× za vteřinu přestavovala tlačítka), teď spí, dokud se na stránce opravdu něco nezmění; nejdražší pravidla stylu (vlákna se 3+ příspěvky, zvýraznění vlákna s fokusem) prohlížeč nepřepočítává při každé změně stránky – v klubu zhruba 2,5× méně práce. Firefox 115 beze změny. Okna doplňků (Sítě, Mapa, Paměť, Ozvěny, AI) se otevírají vlevo od pruhu nástrojů.
 - **1.53 / skript 0.60** – doladění pruhu vpravo: panel nálady a akvária se otevírá vlevo od pruhu, celý v okně, a jde přetáhnout; plovoucí okna (video, opu, koncepty) se poprvé objeví vlevo od pruhu; ✎ Napsat příspěvek je v pruhu nástrojů (skupina Klub), v levém panelu je zase ＋ Založit klub; vzkazník, založit klub a účet mají popisek po najetí myší; všude jeden špendlík ve stejné kresbě jako u Okouna; lišta s názvem klubu a obsah stránky končí před pruhem.
 - **1.52 / skript 0.59** – okno psaní příspěvku je nižší a vejde se i na malý monitor (1366×768), Odeslat je vidět bez posouvání. Pruh obrázků z opu u editoru je jedna řádka tlačítek (⬆ Nahrát · Nedávné · Galerie · jako · ⧉ velké okno · ▾ skrýt) a jedna řada menších náhledů, místo asi 250 px zabírá asi 100 px.
 - **1.51 / skript 0.58** – pruh nástrojů a doplňků se přestěhoval k pravé hraně okna, takže popisky ikon levého panelu už nic nezakrývá. Odložená vlákna (kolečka) jsou v řádku dole vlevo od pruhu, hledání a stroj času se otevírají vedle něj. Na nižších obrazovkách (pod 820 px) jsou tlačítka levého panelu hustší, aby se vešlo i stránkování.

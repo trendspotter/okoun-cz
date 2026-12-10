@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara AI agent
 // @namespace    okoun-kapybara-ai
-// @version      0.1.2
+// @version      0.1.3
 // @description  Plovoucí okno s AI agentem pro nový Okoun: shrnutí klubu a vlákna, návrh odpovědi, vysvětlení, překlad, volný chat. Vlastní API klíč (Claude, OpenAI, Gemini, Mistral, OpenRouter, Pollinations) nebo AI v počítači (Ollama, LM Studio). Nic neodesílá do Okouna sám a z uzamčených klubů nic neposílá.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -707,15 +707,16 @@
     okno.style.zIndex = String(vrchol);
   }
   function geometrie() { return nacti('hbx2-ai-okno', null); }
+  function pravyPruh() { var v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hb-pravy-pruh')); return isFinite(v) ? v : 0; }
   function vychoziPoloha() {
     var w = Math.min(440, window.innerWidth - 24), h = Math.min(680, window.innerHeight - 100);
     okno.style.width = w + 'px'; okno.style.height = h + 'px';
-    okno.style.left = Math.max(12, window.innerWidth - w - 28) + 'px';
+    okno.style.left = Math.max(12, window.innerWidth - w - 28 - pravyPruh()) + 'px';   // vlevo od pruhu nástrojů u pravé hrany
     okno.style.top = Math.max(12, Math.round((window.innerHeight - h) / 2)) + 'px';
   }
   function omez() {
     var r = okno.getBoundingClientRect();
-    var x = Math.min(Math.max(r.left, 8 - r.width + 140), window.innerWidth - 140);
+    var x = Math.max(Math.min(r.left, window.innerWidth - pravyPruh() - 8 - r.width), 8 - r.width + 140);
     var y = Math.min(Math.max(r.top, 8), window.innerHeight - 44);
     if (x !== r.left) okno.style.left = x + 'px';
     if (y !== r.top) okno.style.top = y + 'px';

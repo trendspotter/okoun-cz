@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro nový Okoun (kapybara.okoun.cz, od přechodu www.okoun.cz)
-   verze 1.53
+   verze 1.54
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -1635,7 +1635,7 @@ html[data-ui-mode="standard"] article.post:is(:has(.avatar-trigger:is(
    ========================================================================== */
 
 @media (width >= 900px) {
-  html[data-ui-mode="standard"] .threads > section.thread:has(> article.post:nth-of-type(3)) {
+  html[data-ui-mode="standard"] .threads > section.thread:is(:has(> article.post:nth-of-type(3)), .hbx-f-3.hbx-f-3:not(i)) {
     counter-reset: hb-hidden;
     /* listy balíčku za kartou */
     box-shadow:
@@ -1646,7 +1646,7 @@ html[data-ui-mode="standard"] article.post:is(:has(.avatar-trigger:is(
       var(--hb-shadow);
     margin-bottom: 14px;
   }
-  html[data-ui-mode="standard"] .threads > section.thread:has(> article.post:nth-of-type(3)) > article.post:not(:first-of-type):not(:last-of-type) {
+  html[data-ui-mode="standard"] .threads > section.thread:is(:has(> article.post:nth-of-type(3)), .hbx-f-3.hbx-f-3:not(i)) > article.post:not(:first-of-type):not(:last-of-type) {
     counter-increment: hb-hidden;
     max-height: 0;
     padding-block: 0;
@@ -1654,7 +1654,7 @@ html[data-ui-mode="standard"] article.post:is(:has(.avatar-trigger:is(
     opacity: 0;
     transition: max-height .35s var(--hb-ease) .35s, opacity .25s var(--hb-ease) .35s, padding .35s var(--hb-ease) .35s;
   }
-  html[data-ui-mode="standard"] .threads > section.thread:has(> article.post:nth-of-type(3)) > article.post:last-of-type .post-main::before {
+  html[data-ui-mode="standard"] .threads > section.thread:is(:has(> article.post:nth-of-type(3)), .hbx-f-3.hbx-f-3:not(i)) > article.post:last-of-type .post-main::before {
     content: "⋯ +" counter(hb-hidden);
     display: inline-block;
     margin: 0 0 8px;
@@ -1666,20 +1666,20 @@ html[data-ui-mode="standard"] article.post:is(:has(.avatar-trigger:is(
     font-weight: 600;
     transition: opacity .2s var(--hb-ease) .35s;
   }
-@supports not (color: color-mix(in srgb, red, blue)) { html[data-ui-mode="standard"] .threads > section.thread:has(> article.post:nth-of-type(3)) > article.post:last-of-type .post-main::before { background: transparent; } }
+@supports not (color: color-mix(in srgb, red, blue)) { html[data-ui-mode="standard"] .threads > section.thread:is(:has(> article.post:nth-of-type(3)), .hbx-f-3.hbx-f-3:not(i)) > article.post:last-of-type .post-main::before { background: transparent; } }
   /* Rozložení balíčku */
   /* Balíček se rozloží KLIKNUTÍM (skript, třída hbx-rozlozeno) – po najetí
      myší se okna nehýbou. Bez skriptu zůstává rozložení po najetí. */
-  html[data-ui-mode="standard"]:not([data-hbx]) .threads > section.thread:has(> article.post:nth-of-type(3)):hover > article.post { max-height: 4000px; padding-block: 12px 8px; opacity: 1; overflow: visible; }
-  html[data-ui-mode="standard"]:not([data-hbx]) .threads > section.thread:has(> article.post:nth-of-type(3)):hover > article.post:last-of-type .post-main::before { opacity: 0; height: 0; margin: 0; padding: 0; }
-  html[data-ui-mode="standard"][data-hbx] .threads > section.thread:has(> article.post:nth-of-type(3)):not(.hbx-rozlozeno) > article.post:last-of-type .post-main::before { cursor: pointer; content: "⋯ +" counter(hb-hidden) " · klikni pro celé vlákno"; }
-  html[data-ui-mode="standard"] .threads > section.thread:has(> article.post:nth-of-type(3)):is(.hbx-rozlozeno, :focus-within) > article.post {
+  html[data-ui-mode="standard"]:not([data-hbx]) .threads > section.thread:is(:has(> article.post:nth-of-type(3)), .hbx-f-3.hbx-f-3:not(i)):hover > article.post { max-height: 4000px; padding-block: 12px 8px; opacity: 1; overflow: visible; }
+  html[data-ui-mode="standard"]:not([data-hbx]) .threads > section.thread:is(:has(> article.post:nth-of-type(3)), .hbx-f-3.hbx-f-3:not(i)):hover > article.post:last-of-type .post-main::before { opacity: 0; height: 0; margin: 0; padding: 0; }
+  html[data-ui-mode="standard"][data-hbx] .threads > section.thread:is(:has(> article.post:nth-of-type(3)), .hbx-f-3.hbx-f-3:not(i)):not(.hbx-rozlozeno) > article.post:last-of-type .post-main::before { cursor: pointer; content: "⋯ +" counter(hb-hidden) " · klikni pro celé vlákno"; }
+  html[data-ui-mode="standard"] .threads > section.thread:is(:has(> article.post:nth-of-type(3)), .hbx-f-3.hbx-f-3:not(i)):is(.hbx-rozlozeno, :focus-within) > article.post {
     max-height: 4000px;
     padding-block: 12px 8px;
     opacity: 1;
     overflow: visible;
   }
-  html[data-ui-mode="standard"] .threads > section.thread:has(> article.post:nth-of-type(3)):is(.hbx-rozlozeno, :focus-within) > article.post:last-of-type .post-main::before {
+  html[data-ui-mode="standard"] .threads > section.thread:is(:has(> article.post:nth-of-type(3)), .hbx-f-3.hbx-f-3:not(i)):is(.hbx-rozlozeno, :focus-within) > article.post:last-of-type .post-main::before {
     opacity: 0;
     height: 0;
     margin: 0;
@@ -1940,7 +1940,7 @@ html[data-ui-mode="standard"] .thumbs .thumb {
 }
 
 @media (width >= 3000px) {
-  html[data-ui-mode="standard"] .threads > section.thread:not(.single):has(> article.post:nth-of-type(4)) { grid-column: span 3; }
+  html[data-ui-mode="standard"] .threads > section.thread:not(.single):is(:has(> article.post:nth-of-type(4)), .hbx-f-4.hbx-f-4:not(i)) { grid-column: span 3; }
   html[data-ui-mode="standard"] .boards-section .list { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
 }
 
@@ -2875,7 +2875,7 @@ html[data-ui-mode="standard"] .posts > article.post {
 
 /* Stránkování v levém panelu: v časovém stroji se jmenuje „čas“ */
 @media (width >= 1200px) and (height >= 560px) and (hover: hover) and (pointer: fine) {
-  html[data-ui-mode="standard"]:has(.posts > article.post) .board-toolbar .pager.desktop-only::before { content: "čas"; }
+  html[data-ui-mode="standard"]:is(:has(.posts > article.post), .hbx-f-posty.hbx-f-posty:not(i)) .board-toolbar .pager.desktop-only::before { content: "čas"; }
 }
 
 
@@ -3330,9 +3330,15 @@ html[data-ui-mode="standard"] article.post .reply-ref .reply-link:is(:hover, :fo
 html[data-ui-mode="standard"] { scroll-padding-top: 64px; }
 
 /* Reflektor i pro klávesnici: okno, ve kterém je fokus, svítí, ostatní ustoupí */
-html[data-ui-mode="standard"] .threads:has(> section.thread:focus-within) > section.thread:not(:focus-within) {
-  opacity: .55;
-  filter: saturate(.6);
+/* .threads:focus-within místo .threads:has(> section.thread:focus-within) – stejný
+   výsledek, ale prohlížeč nemusí při každé změně stránky přepočítávat :has.
+   @supports drží Firefox 115 (bez :has) beze změny; .threads.threads:not(i)
+   = stejná specifičnost jako dřív. */
+@supports selector(:has(a)) {
+  html[data-ui-mode="standard"] .threads.threads:focus-within:not(i) > section.thread:not(:focus-within) {
+    opacity: .55;
+    filter: saturate(.6);
+  }
 }
 html[data-ui-mode="standard"] .threads > section.thread:focus-within {
   outline: 2px solid color-mix(in srgb, var(--hb-primary) 60%, transparent);
@@ -3698,7 +3704,7 @@ html[data-ui-mode="standard"] .create-board-form .🐟-field-control { width: 10
   html[data-ui-mode="standard"] .board-toolbar .pager.desktop-only > :is(.number, .current, .ellipsis, span:not([class*="button"]), :not(:nth-child(-n+2)):not(:nth-last-child(-n+2))):is(.current, .active[aria-current], [aria-current="page"]) { color: var(--hb-primary-ink); font-weight: 800; }
 
   /* v chronologickém zobrazení jsou dole hodiny – sloupec končí nad nimi */
-  html[data-ui-mode="standard"]:has(.posts > article.post) .board-toolbar .pager.desktop-only { bottom: 176px; }
+  html[data-ui-mode="standard"]:is(:has(.posts > article.post), .hbx-f-posty.hbx-f-posty:not(i)) .board-toolbar .pager.desktop-only { bottom: 176px; }
 }
 /* nižší okna: sloupec začíná výš (ikony panelu jsou tam hustší) */
 @media (width >= 1200px) and (height >= 560px) and (height < 720px) and (hover: hover) and (pointer: fine) {
@@ -6249,7 +6255,7 @@ html[data-ui-mode="standard"] :is(.hbx-panel-ovl, .hbx-panel-vyska, .hbx-panel-j
     bottom: auto;
     height: max(110px, calc(var(--hbx-ph) - 368px));
   }
-  html[data-ui-mode="standard"][data-hbx-panel-rezim="plovouci"]:has(.posts > article.post):not(#hbx-nic) .board-toolbar .pager.desktop-only {
+  html[data-ui-mode="standard"][data-hbx-panel-rezim="plovouci"]:is(:has(.posts > article.post), .hbx-f-posty.hbx-f-posty:not(i)):not(#hbx-nic) .board-toolbar .pager.desktop-only {
     height: max(110px, calc(var(--hbx-ph) - 448px));
   }
   html[data-ui-mode="standard"][data-hbx-panel-rezim="plovouci"] .posts > article.post::after {

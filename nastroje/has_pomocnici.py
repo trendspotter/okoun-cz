@@ -72,11 +72,19 @@ def alternativa(arg, subjekt):
             return ':is([data-hbx-vzhled~="okoun-tapeta"], [data-hbx-vzhled~="okoun-tapeta-jemna"])'
         if a == '.board-header':
             return '.hbx-f-klub'
+        if a == '.posts > article.post':   # jen s :has (viz vlákna 3+ níže)
+            return '.hbx-f-posty.hbx-f-posty:not(i)'
         if a == 'main.auth-page':
             return '.hbx-f-auth'
         m = re.fullmatch(r'\.board-header a\.title-link\[href="/boards/([^"]+)"\]', a)
         if m:
             return '[data-hbx-klub="%s"]' % m.group(1)
+    # vlákno se 3+ (4+) příspěvky: třídu dává doplněk jen prohlížečům s :has
+    # (Firefox 115 zůstává beze změny); dvojitá třída + :not(i) drží stejnou
+    # specifičnost jako původní :has(> article.post:nth-of-type(N))
+    m = re.fullmatch(r'> article\.post:nth-of-type\(([34])\)', a)
+    if m and re.search(r'section\.thread[^ >]*$', subjekt.strip()):
+        return '.hbx-f-{0}.hbx-f-{0}:not(i)'.format(m.group(1))
     if re.search(r'\.board-toolbar$', subjekt.strip()) and a == 'textarea, [contenteditable="true"]':
         return '.hbx-psani--otevrene'
     return None

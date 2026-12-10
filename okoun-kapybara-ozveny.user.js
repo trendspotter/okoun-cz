@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara · Ozvěny (dlouhá paměť sporů)
 // @namespace    okoun-kapybara-ozveny
-// @version      0.1.2
+// @version      0.1.3
 // @description  Když se rozjede debata, Ozvěny na požádání ukážou, jak stejný spor proběhl v klubu před lety: jak dlouho trval, jak se vyvíjela jeho teplota, co ho obrátilo ke klidu, jak skončil a které myšlenky z něj přežily. Staví na Paměti (okoun-kapybara-pamet), bez jmen, nic neodesílá.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -66,7 +66,7 @@
   if (!/^(localhost$|127\.)/.test(location.hostname) && !document.documentElement.hasAttribute('data-ui-mode')) return;
   window.__hbxOzveny = true;
 
-  var VERZE = '0.1.2';
+  var VERZE = '0.1.3';
   var KLIC = 'hbx-ozveny-';
   var html = document.documentElement;
   var DEN = 86400000;
@@ -937,12 +937,14 @@
       if (Math.abs(r.width - stav.w) > 2 || Math.abs(r.height - stav.h) > 2) { stav.w = Math.round(r.width); stav.h = Math.round(r.height); ulozOkno(); }
     }).observe(okno);
   }
+  function pravyPruh() { var v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hb-pravy-pruh')); return isFinite(v) ? v : 0; }
   function umisti() {
     var w = Math.min(stav.w || 620, window.innerWidth - 16);
     var h = Math.min(stav.h || 700, window.innerHeight - 16);
-    var x = stav.x == null ? window.innerWidth - w - 16 : stav.x;
+    var pruh = pravyPruh();   // pruh nástrojů u pravé hrany – okno se otevírá vlevo od něj
+    var x = stav.x == null ? window.innerWidth - w - 16 - pruh : stav.x;
     var y = stav.y == null ? Math.max(8, Math.round((window.innerHeight - h) / 2)) : stav.y;
-    x = Math.min(Math.max(x, 8 - w + 120), window.innerWidth - 120);
+    x = Math.max(Math.min(x, window.innerWidth - pruh - 8 - w), 8 - w + 120);
     y = Math.min(Math.max(y, 8), window.innerHeight - 40);
     okno.style.width = w + 'px'; okno.style.height = h + 'px';
     okno.style.left = x + 'px'; okno.style.top = y + 'px';

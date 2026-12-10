@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara · Sítě (čtečka českých a slovenských sítí)
 // @namespace    okoun-kapybara-site
-// @version      0.2.1
+// @version      0.2.2
 // @description  Plovoucí okno na Okounovi, které jen čte veřejné novinky z Mastodonu, Bluesky, Lemmy a RSS (české a slovenské zdroje) a odkazuje na originál. Nic neodesílá, nikam se nepřihlašuje.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -608,12 +608,14 @@
     }
   }
 
+  function pravyPruh() { var v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hb-pravy-pruh')); return isFinite(v) ? v : 0; }
   function umisti() {
     var w = Math.min(stav.w || 440, window.innerWidth - 16);
     var h = Math.min(stav.h || 620, window.innerHeight - 16);
-    var x = stav.x == null ? window.innerWidth - w - 16 : stav.x;
+    var pruh = pravyPruh();   // pruh nástrojů u pravé hrany – okno se otevírá vlevo od něj
+    var x = stav.x == null ? window.innerWidth - w - 16 - pruh : stav.x;
     var y = stav.y == null ? Math.max(8, window.innerHeight - h - 68) : stav.y;
-    x = Math.min(Math.max(x, 8 - w + 120), window.innerWidth - 120);
+    x = Math.max(Math.min(x, window.innerWidth - pruh - 8 - w), 8 - w + 120);
     y = Math.min(Math.max(y, 8), window.innerHeight - 40);
     okno.style.width = w + 'px'; okno.style.height = h + 'px';
     okno.style.left = x + 'px'; okno.style.top = y + 'px';
