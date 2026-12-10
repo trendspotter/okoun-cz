@@ -4,6 +4,8 @@
 // @version      0.1.0
 // @description  O čem se teď na Okounu mluví napříč kluby: myšlenky, memy a vracející se spory na mapě klubů. Vrstva 💭 v okně Sítě (kapybara+) nebo samostatné okno. Staví na Paměti (okoun-kapybara-pamet), bez jmen, jen veřejné kluby, nic neodesílá.
 // @match        https://kapybara.okoun.cz/*
+// @match        https://www.okoun.cz/*
+// @match        https://okoun.cz/*
 // @run-at       document-idle
 // @grant        none
 // @noframes
