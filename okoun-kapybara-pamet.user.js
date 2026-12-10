@@ -2,7 +2,7 @@
 // @name         Okoun kapybara · Paměť (hledání podle významu)
 // @namespace    okoun-kapybara-pamet
 // @version      0.4.0
-// @description  Kolektivní paměť Okouna: celý veřejný Okoun (volitelně) uložený a vektorizovaný v tvém prohlížeči; souvislosti napříč kluby, dlouhé memy, synonyma okounštiny. chytré hledání ve veřejných klubech uložených v tvém prohlížeči. Navenek obyčejné pole, uvnitř význam (volitelně neuronový model v prohlížeči), okounština z Okopædie a sdělení obrázků. ≈ podobné, ⟿ proměny v čase. Nic neodesílá, kluby s omezeným přístupem vynechává.
+// @description  Osobní paměť čtenáře Okouna: veřejné kluby, které si přečteš, si prohlížeč pamatuje podle významu – souvislosti napříč kluby, dlouhé memy, synonyma okounštiny. Jen pro tebe, nic nesdílí. chytré hledání ve veřejných klubech uložených v tvém prohlížeči. Navenek obyčejné pole, uvnitř význam (volitelně neuronový model v prohlížeči), okounština z Okopædie a sdělení obrázků. ≈ podobné, ⟿ proměny v čase. Nic neodesílá, kluby s omezeným přístupem vynechává.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
 // @grant        none
@@ -52,11 +52,15 @@
       odpověděli ostatní); dotaz na „fotky…“ dá přednost příspěvkům
       s obrázky; volitelně 👁 druhý model (vit-gpt2, ~250 MB) popíše,
       co na obrázku je, a otisk příspěvku se přepočítá.
-  - 0.4: kolektivní paměť celého Okouna:
-    · 🌍 Sběr (Atlas, volitelný): projde seznam témat → všechny veřejné
-      kluby, nejdřív řídká síť (vzorky z let 2001–dnes), pak klub po klubu
-      do hloubky; 1 stránka / 2 s, jen jedna záložka, limit místa (GB),
-      po dokončení jen dosává novinky. Zastavitelné ⏸.
+  - 0.4: paměť napříč kluby:
+    · 🌍 Pomalé pročítání (Atlas, ve výchozím stavu vypnuté): doplněk
+      si v klidném tempu čte veřejné kluby tak, jak by je četl člověk –
+      nejdřív pár stránek z různých let, pak klub po klubu. Ohleduplně
+      k Okounu: nejvýš 1 stránka za 2 s, jen v jedné kartě, jen když je
+      prohlížeč otevřený, s limitem místa na disku; pak už jen dočítá
+      novinky. Kdykoli jde pozastavit ⏸ a paměť smazat. Uložené zůstává
+      jen v tvém prohlížeči pro tvoje hledání – nic se nesdílí, nikam
+      neodesílá ani nezveřejňuje.
     · dvě patra: živá paměť (≤300 tis. nejnovějších + aktuální klub,
       slova, proudy, čas) a hluboká paměť pro všechny příspěvky
       (384bitové otisky v RAM, přesné int8 v IndexedDB) → hledání ve
@@ -2462,12 +2466,12 @@
   }
 
   /* ======================================================================
-     ATLAS A SBĚR CELÉHO OKOUNA
+     ATLAS A POMALÉ PROČÍTÁNÍ
      Atlas: seznam veřejných klubů z témat (/topics → /topics/ID), u každého
-     počet příspěvků a poslední příspěvek. Sběr (zapíná se v Atlasu) jde
+     počet příspěvků a poslední příspěvek. Pročítání (zapíná se v Atlasu) jde
      ve vlnách: 1) ŘÍDKÁ SÍŤ – z každého klubu pár stránek rozprostřených
      v čase (teď, před měsícem, půl rokem, 1, 2, 4, 7, 11, 16, 25 lety),
-     takže brzy pokryje celý Okoun a jeho historii; 2) ZAHUŠŤOVÁNÍ – kluby
+     takže paměť má brzy přehled napříč kluby a lety; 2) ZAHUŠŤOVÁNÍ – kluby
      postupně celé, po kolech (každý klub kus, pak další). Ohleduplně:
      jedna stránka za pár sekund, jen v jedné kartě, zastaví se u limitu
      místa na disku. Kluby s omezeným přístupem nikdy.
@@ -2637,7 +2641,7 @@
         if (!a || Date.now() - a.cas > 7 * 864e5) { sber.faze = 'atlas'; return atlasObnov(function (t) { sber.popis = t; prekresliSber(); }).then(kolo); }
         return dalsiKlubKeSberu().then(function (dalsi) {
           if (!dalsi) {
-            sber.faze = 'hotovo'; sber.popis = 'celý Okoun je v paměti – doplňuji jen novinky';
+            sber.faze = 'hotovo'; sber.popis = 'veřejné kluby jsou přečtené – dočítám jen novinky';
             return dbKluby().then(function (kl) {
               var omez = omezene(), den = Date.now() - 864e5;
               var stary = kl.filter(function (k) { return k.hotovo && !omez[k.slug] && (k.obnoveno || 0) < den && (!k.posledni || Date.parse(k.posledni) > (k.obnoveno || 0)); })
@@ -3351,7 +3355,7 @@
     var X = I;
     if (!X || !X.N) {
       box.appendChild(el('h3', null, 'Paměť je zatím prázdná'));
-      box.appendChild(el('p', null, 'Pamatuje si veřejné kluby, které čteš – jen v tvém prohlížeči. Celou historii klubu do ní dostaneš tlačítkem „Nasát klub“ dole, celý Okoun v záložce Atlas.'));
+      box.appendChild(el('p', null, 'Pamatuje si veřejné kluby, které čteš – jen v tvém prohlížeči. Celou historii klubu do ní dostaneš tlačítkem „Nasát klub“ dole, další veřejné kluby v záložce Atlas.'));
     } else {
       box.appendChild(el('p', 'hbp-uvod', 'Piš, jak ti zobák narostl. Paměť rozumí i tomu, co jsi nenapsal přesně, okounštině a obrázkům.'));
       var pr = el('div', 'hbp-priklady');
@@ -3700,7 +3704,7 @@
     vysledkyEl.appendChild(box);
     (I && I.hotovo ? Promise.resolve(I) : pripravIndex()).then(function (X) { return memyNejlepsi(X); }).then(function (m) {
       seznam.textContent = '';
-      if (!m.length) { seznam.appendChild(el('p', 'hbp-tise', 'Zatím žádné. Memy se ukážou, až bude v paměti víc klubů a let – nejrychleji se sběrem celého Okouna (Atlas).')); return; }
+      if (!m.length) { seznam.appendChild(el('p', 'hbp-tise', 'Zatím žádné. Memy se ukážou, až bude v paměti víc klubů a let – třeba s pomalým pročítáním v záložce Atlas.')); return; }
       var od = 9999, po = 0;
       m.forEach(function (x) { Object.keys(x.r.y).forEach(function (y) { y = +y; if (y < od) od = y; if (y > po) po = y; }); });
       m.slice(0, 80).forEach(function (x) {
@@ -3833,10 +3837,10 @@
       var l = el('label', 'hbp-prepinac');
       var c = el('input'); c.type = 'checkbox'; c.checked = !!nast.sber;
       c.addEventListener('change', function () { nast.sber = c.checked; ulozNast(); if (nast.sber) spustSber(); else sber.stop = true; kresliAtlas(true); });
-      l.append(c, document.createTextNode(' 🌍 Sbírat celý Okoun'));
+      l.append(c, document.createTextNode(' 🌍 Pomalu pročítat veřejné kluby'));
       sb.appendChild(l);
       var stavT = sber.bezi ? (sber.faze === 'sit' ? 'Řídká síť: ' : sber.faze === 'hloubka' ? 'Zahušťuji: ' : '') + sber.popis + (sber.zbyva ? ' · zbývá ' + cislo(sber.zbyva) + ' klubů' : '') + ' · +' + cislo(sber.novych) + ' příspěvků'
-        : nast.sber ? (sber.popis || 'čeká') : 'Vypnuto. Jde ve vlnách: nejdřív pár stránek z každého klubu napříč lety (rychlý přehled celého Okouna), pak kluby postupně celé. Jedna stránka za ' + Math.max(MIN_PRODLEVA, +nast.prodleva || 3) + ' s, jen v jedné kartě; nejrychlejší, když je karta vidět.';
+        : nast.sber ? (sber.popis || 'čeká') : 'Vypnuto. Jde ve vlnách: nejdřív pár stránek z každého klubu napříč lety (přehled napříč kluby), pak kluby postupně celé. Jedna stránka za ' + Math.max(MIN_PRODLEVA, +nast.prodleva || 3) + ' s, jen v jedné kartě; nejrychlejší, když je karta vidět.';
       sb.appendChild(el('p', 'hbp-tise', stavT));
       if (sber.chyba) sb.appendChild(el('p', 'hbp-tise hbp__chyba', sber.chyba));
       var lim = el('label', 'hbp-tise');
@@ -3877,7 +3881,7 @@
     else info.textContent = 'Paměť: jen veřejné kluby, jen v tomto prohlížeči.';
     pataEl.appendChild(info);
     if (sber.bezi) {
-      pataEl.appendChild(tlac('hbp__tl', '⏸', 'Pozastavit sběr celého Okouna', function () { nast.sber = false; ulozNast(); sber.stop = true; nas.stop = true; prekresliPaticku(); }));
+      pataEl.appendChild(tlac('hbp__tl', '⏸', 'Pozastavit pročítání', function () { nast.sber = false; ulozNast(); sber.stop = true; nas.stop = true; prekresliPaticku(); }));
     } else if (nas.bezi) {
       pataEl.appendChild(tlac('hbp__tl', '⏸ Zastavit', 'Zastavit nasávání (příště pokračuje, kde skončilo)', function () { nas.stop = true; nas.popis = 'zastavuji…'; prekresliPaticku(); }));
     } else if (slug && stavStranky === 'verejny') {
