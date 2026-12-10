@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.53
+// @version      0.54
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -114,7 +114,7 @@
   }
   try { localStorage.removeItem('hbx2-emo-denik'); } catch (e) { /* starý deník po lidech (0.47–0.50) */ }
 
-  var VERZE = '0.53';
+  var VERZE = '0.54';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
   if (DISKRETNI) html.setAttribute('data-hbx-diskretni', '');
@@ -3901,20 +3901,15 @@
     if (!e) return;
     var z = sitHl()[st.stred];
     e.textContent = '';
-    var t = '📜 ';
-    if (!z || !z.str) t += st.hlBezi ? 'čtu příspěvky klubu…' : 'historie zatím nepřečtená';
-    else {
-      t += 'přečteno ' + z.str + (z.str === 1 ? ' strana' : z.str < 5 ? ' strany' : ' stran') + ' · ' + z.n + ' příspěvků · zpět do ' + new Date(z.od).toLocaleDateString('cs-CZ');
-      t += ' · ' + Object.keys(z.au).length + ' okounů · ' + Object.keys(z.kl).length + ' klubů · ' + Object.keys(z.web).length + ' webů';
-      if (z.konec) t += ' · až k začátku klubu';
-      else if (z.str >= SIT_HL_MAX) t += ' · strop ' + SIT_HL_MAX + ' stran';
-    }
-    if (st.hlBezi) t += st.hlSoused ? ' · čtu i sousední klub ' + sitHezkyNazev(st.hlSoused) + '…' : ' · čtu hlouběji…';
-    e.appendChild(el('span', null, t));
-    if (st.hlChyba) e.appendChild(el('b', 'hbx-sit__hl-chyba', ' ⚠ ' + st.hlChyba));
+    // jen to, co je pro čtenáře užitečné: jak daleko do minulosti síť sahá
+    // (bez počtů stran, rychlosti čtení a technických chyb)
+    var t = '';
+    if (z && z.od) t = '📜 historie od ' + new Date(z.od).toLocaleDateString('cs-CZ') + (z.konec ? ' (od začátku klubu)' : '');
+    if (st.hlBezi) t += (t ? ' · ' : '📜 ') + 'doplňuji…';
+    if (t) e.appendChild(el('span', null, t));
     var bezi = (st.hlKolo || 0) < (st.hlLimit || SIT_HL_KOLO) && !st.hlChyba;
     if (!st.hlBezi && !bezi && !(z && (z.konec || z.str >= SIT_HL_MAX))) {
-      e.appendChild(tlacitko('hbx-sit__hl-dal', '⏬ hlouběji', 'Přečíst dalších ' + SIT_HL_KOLO + ' starších stran klubu (1 strana za 1,5 s)', function () {
+      e.appendChild(tlacitko('hbx-sit__hl-dal', '⏬ starší', 'Doplnit síť i ze starších příspěvků klubu', function () {
         st.hlLimit = (st.hlKolo > 1e8 ? 0 : (st.hlKolo || 0)) + SIT_HL_KOLO;
         if (st.hlKolo > 1e8) st.hlKolo = 0;
         st.hlChyba = '';
@@ -4286,7 +4281,7 @@
     if (u.typ === 'okoun') {
       k.appendChild(el('span', 'hbx-sit__karta-typ', 'okoun · píše v tomto klubu'));
       k.appendChild(el('b', 'hbx-sit__karta-nazev', u.nick));
-      k.appendChild(el('span', 'hbx-sit__karta-cisla', u.c + ' příspěvků v přečtené historii · naposledy ' + sitPred(u.p)));
+      k.appendChild(el('span', 'hbx-sit__karta-cisla', u.c + ' příspěvků · naposledy ' + sitPred(u.p)));
       if (reakce.length) k.appendChild(el('span', 'hbx-sit__karta-lide', '↩ reaguje s: ' + seznam(reakce)));
       if (odkazy.length) k.appendChild(el('span', 'hbx-sit__karta-zminka', '🔗 odkazuje na: ' + seznam(odkazy)));
       if (jinde.length) k.appendChild(el('span', 'hbx-sit__karta-odkazy', '✎ píše i v: ' + jinde.join(', ')));
@@ -4294,7 +4289,7 @@
     } else {
       k.appendChild(el('span', 'hbx-sit__karta-typ', 'další místo · web'));
       k.appendChild(el('b', 'hbx-sit__karta-nazev', u.dom));
-      k.appendChild(el('span', 'hbx-sit__karta-cisla', 'odkazováno ' + u.c + '× v přečtené historii klubu'));
+      k.appendChild(el('span', 'hbx-sit__karta-cisla', 'odkazováno ' + u.c + '× v klubu'));
       if (kdo.length) k.appendChild(el('span', 'hbx-sit__karta-lide', '👤 odkazují: ' + seznam(kdo)));
       k.appendChild(el('span', 'hbx-sit__karta-popis', 'klik = otevřít web v nové kartě'));
     }
@@ -4472,7 +4467,7 @@
     var fronta = sitCoChybi(stred), hotovo = 0, celkem = fronta.length, stazeno = 0;
     function stav() {
       st.nacita = fronta.length > 0 && stazeno < SIT_MAX_STAZENI;
-      st.stav.textContent = st.nacita ? 'Čtu kluby…' : st.souhrn;
+      st.stav.textContent = st.nacita ? 'Skládám síť…' : st.souhrn;
       sitDiag(st);
     }
     function dalsi() {
@@ -4537,7 +4532,7 @@
     lista.appendChild(prepinac('🔗 odkazy', 'Odkazy ze záhlaví klubů a zmínky v příspěvcích (zapnout / vypnout)', 'odkazy'));
     lista.appendChild(prepinac('▢ témata', 'Strom témat, kluby ve stejném a v sousedních tématech (zapnout / vypnout)', 'temata'));
     lista.appendChild(prepinac('👥 lidé', 'Společní pisatelé: kluby, kde píšou stejní lidé (zapnout / vypnout)', 'lide'));
-    lista.appendChild(prepinac('👤 okouni', 'Okouni tohoto klubu z přečtené historie: kdo tu píše, kdo na koho reaguje, kam odkazují a kde jinde píšou (zapnout / vypnout)', 'okouni'));
+    lista.appendChild(prepinac('👤 okouni', 'Okouni tohoto klubu: kdo tu píše, kdo na koho reaguje, kam odkazují a kde jinde píšou (zapnout / vypnout)', 'okouni'));
     lista.appendChild(prepinac('🌐 weby', 'Další místa: weby, na které se v klubu odkazuje (zapnout / vypnout)', 'weby'));
     lista.appendChild(tlacitko('hbx-okno__btn', '⤢', 'Vejít se do okna', function () { sitStav.hybal = false; sitVejdiSe(1); sitPohled(); }));
     lista.appendChild(tlacitko('hbx-okno__btn', '⟳', 'Načíst znovu (zapomene uložená data těchto klubů)', function () {
