@@ -4,9 +4,9 @@ Klidnější a modernější vzhled pro nového Okouna (kapybara.okoun.cz, po p�
 
 | Soubor | Co to je | Verze |
 |---|---|---|
-| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.47 |
-| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.47 |
-| `okoun-kapybara-plus.user.js` | **kapybara+**: plovoucí okna, paleta, stroj času, emoce, síť klubů, Magické oko… | 0.55 |
+| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.48 |
+| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.48 |
+| `okoun-kapybara-plus.user.js` | **kapybara+**: plovoucí okna, paleta, stroj času, emoce, síť klubů, Magické oko… | 0.56 |
 | `okoun-kapybara-site.user.js` | **📡 Sítě**: čtečka Mastodonu, Bluesky, Lemmy, Bílých myší a RSS | 0.2.1 |
 | `okoun-kapybara-mapa.user.js` | **🗺 Mapa**: místa z příspěvků na mapě přímo v Okounovi | 0.1.2 |
 | `okoun-kapybara-ai.user.js` | **✦ AI agent**: shrnutí, vysvětlení, návrh odpovědi | 0.1.2 |
@@ -39,7 +39,11 @@ Ve správci skriptů nech zapnuté automatické aktualizace. Verzi skriptu zjist
 
 ## Jak to vypadá a kde co je
 - **Témata** přepínáš v Okounu (ikona palety). *Tmavé* = **Hlubina**, *Světlé* a *Tradiční* = **Mělčina** (klidná, „kancelářská“). *Zapškle konzervativní* (starý vzhled) styl nechává po staru. Jen prvky skriptů dostanou střídmé barvy a tlačítka stojí v jedné řadě pod stránkováním.
-- **Ovládání je vlevo a nemizí.** Na počítači (od 1200 px, s myší) je hlavička svislý panel: menu, logo, ikony, stránkování, účet. Hned vedle je úzký pruh s ovládáním klubu a tlačítky skriptů.
+- **Ovládání je vlevo a nemizí.** Na počítači (od 1200 px, s myší) jsou vlevo tři sloupce, každý s jednou rolí:
+  1. **Kam jdu** (úzký panel): *Kam* – 🏠 Aktivní, 🌱 Nové, 🗂 Témata, 👁 Přítomní, 📣 Novinky · *Moje* – ★ Moje kluby (otevře seznam vedle), ✍ Moje příspěvky, ✉ Vzkazník · *Strana* – stránkování · dole tvůj účet. (Kam/Moje přidává kapybara+, bez něj zůstává menu Okouna.)
+  2. **Co dělám** (pruh nástrojů): *Klub* – hledání, zobrazení, stroj času · *Čtení* – tisk, nálada, síť, akvárium · *Doplňky* – AI, Sítě, Mapa, Paměť, Ozvěny, opu.
+  3. **Moje kluby**: seznam klubů od Okouna. Záložky titulky a odkazy nahoře v seznamu se už neopakují.
+  Všechna tlačítka jsou stejná: šedá ikona, barevné je jen to, kde právě jsi, popisek se ukáže po najetí myší.
 - **Úvodní strana** je mozaika dlaždic. Nejčerstvější klub je největší, tenký proužek nahoře ukazuje, jak je klub „teplý“.
 - **Klub:** vlákna jsou okna v mřížce. Samostatné příspěvky jsou malé, vlákna s odpověďmi široká, dlouhá vlákna jsou balíček karet („⋯ +N“, klik rozbalí). Stránkování je svislý sloupec čísel v levém panelu.
 - **Chronologicky:** kolečko myši je cesta časem. Uprostřed obrazovky je linie „teď“, hodiny dole v panelu ukazují den a hodinu, mezi hodinami a dny jsou tenké brány.
@@ -119,6 +123,7 @@ Když někdo v příspěvku ukáže místo (odkaz na Mapy.com, Google, OSM nebo 
 - Když Okoun přejmenuje své třídy, část stylu přestane působit, ale nic se nerozbije.
 
 ## Poslední změny
+- **1.48 / skript 0.56** – levý panel s jasnou hierarchií: Kam · Moje · Strana, pruh nástrojů Klub · Čtení · Doplňky, nic se neopakuje (záložky titulky, odkazy nahoře v seznamu klubů, dvojí vzkazník a ikona účtu).
 - **1.47 / skript 0.55** – připraveno na přechod Okouna na www.okoun.cz: styl i všechny skripty běží na obou adresách (na starém Okounovi ne), kapybara+ přenese nastavení doplňků na novou adresu.
 - **1.46 / skript 0.54** – soulad s Okounem z 10. 12.: „Odpovědět“ ve výsledcích hledání už neotevře okno „✎ Nový příspěvek“ ani neschová výsledky; J/K v otevřeném panelu vlákna chodí po jeho příspěvcích.
 - **1.45.1** – oprava: v užším místě (např. se zakotveným seznamem klubů vlevo) se vlákno vedle širokého vlákna už nezúží na jedno písmeno; mřížka má vždy aspoň dva stejně široké sloupce.

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.55
+// @version      0.56
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -79,6 +79,7 @@
   if (!document.documentElement.hasAttribute('data-ui-mode')) return;
 
   var NASTAVENI = {
+    navigace: true,         // levý panel: KAM (Aktivní, Nové, Témata, Přítomní, Novinky) + MOJE (★ Moje kluby, ✍ Moje příspěvky); skupiny KLUB / ČTENÍ / DOPLŇKY v pruhu
     okna: true,
     video: true,
     autoVideo: true,        // rozehrané video se při odrolování samo zmenší do rohu
@@ -121,7 +122,7 @@
   }
   try { localStorage.removeItem('hbx2-emo-denik'); } catch (e) { /* starý deník po lidech (0.47–0.50) */ }
 
-  var VERZE = '0.55';
+  var VERZE = '0.56';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
   if (DISKRETNI) html.setAttribute('data-hbx-diskretni', '');
@@ -2323,7 +2324,7 @@
     ['záře u jména', 'emoce příspěvku ze smajlíků, emoji, srdíček, vykřičníků a slov. Série (😂😂😂) přidá, co autor píše pořád, ubere'],
     ['☀ ⛈ 🌧 u klubu', 'nálada klubu za 24 h s nadsázkou jako počasí; víc v předpovědi (W)'],
     ['tečka u data', 'najetím myší přesný čas; v chronologickém čtení brány po hodinách a dnech'],
-    ['levý panel', 'všechno ovládání; ⇤ sbalí (B), úchyt ⠿ ho uvolní jako plovoucí'],
+    ['levý panel', 'zleva: KAM jdu (Aktivní, Nové, Témata, Přítomní, Novinky) · MOJE (★ Moje kluby otevře seznam vedle, ✍ Moje příspěvky, ✉ Vzkazník) · STRANA; vedle pruh nástrojů KLUB · ČTENÍ · DOPLŇKY; ‹ sbalí (B), ⧉ uvolní jako plovoucí'],
     ['🩺', 'když se něco nenačítá: Ctrl+K → „test“ a výsledek pošli']
   ];
   var NAPOVEDA_SOUKROMI = [
@@ -7096,6 +7097,137 @@
     misa.appendChild(ovl);
   }
 
+
+  /* ======================================================================
+     MODUL: LEVÝ PANEL – JASNÁ HIERARCHIE (1.48)
+     Tři sloupce, každý jednu roli:
+       1. KAM jdu   – úzký panel: Aktivní, Nové, Témata, Přítomní, Novinky;
+                      MOJE: ★ Moje kluby (otevře seznam vedle), ✍ Moje
+                      příspěvky, ✉ Vzkazník; pod tím STRANA (stránkování).
+       2. CO dělám  – pruh nástrojů: KLUB / ČTENÍ / DOPLŇKY.
+       3. Moje kluby – seznam od Okouna, bez zdvojených odkazů nahoře.
+     Okounovy záložky na titulce a odkazy nahoře v seznamu klubů skrývá
+     CSS, jen když tu navigace je (html.hbx-ma-nav). Bez skriptu zůstává
+     původní menu Okouna, takže o nic nepřijdeš.
+     ====================================================================== */
+  var navMq = window.matchMedia('(min-width: 1200px) and (hover: hover) and (pointer: fine)');
+  var NAV_KAM = [
+    ['/', '🏠', 'Aktivní kluby'],
+    ['/new-boards', '🌱', 'Nové kluby'],
+    ['/topics', '🗂', 'Témata'],
+    ['/active-users', '👁', 'Přítomní – Magické oko'],
+    ['/novinky', '📣', 'Novinky']
+  ];
+  function navTady(cesta) {
+    var p = location.pathname.replace(/\/+$/, '') || '/';
+    return cesta === '/' ? p === '/' : (p === cesta || p.indexOf(cesta + '/') === 0);
+  }
+  function navPrvek(tag, cesta, znak, popis) {
+    var x = el(tag, 'hbx-nav__btn');
+    if (tag === 'a') { x.href = cesta; x.setAttribute('data-hbx-nav', cesta); }
+    else x.type = 'button';
+    x.setAttribute('aria-label', popis);
+    x.appendChild(el('span', 'hbx-nav__ikona', znak));
+    x.appendChild(el('span', 'hbx-nav__popis', popis));
+    return x;
+  }
+  function navSeznamOtevreny() {
+    var t = $('.🐟-header .drawer-toggle');
+    if (t && /zavřít|close/i.test(t.getAttribute('aria-label') || '')) return true;
+    var d = $('.🐟-docked-nav');
+    return !!(d && d.getClientRects().length && d.getBoundingClientRect().width > 40);
+  }
+  function modulNavigace() {
+    var akce = $('.🐟-header .actions');
+    var nav = $('.hbx-nav');
+    if (!navMq.matches || !akce || html.getAttribute('data-ui-mode') !== 'standard') {
+      if (nav) nav.remove();
+      if (html.classList.contains('hbx-ma-nav')) html.classList.remove('hbx-ma-nav');
+      return;
+    }
+    if (!nav || nav.parentNode !== akce) {
+      if (nav) nav.remove();
+      nav = el('nav', 'hbx-nav');
+      nav.setAttribute('aria-label', 'Kam jít a moje');
+      nav.appendChild(el('span', 'hbx-nav__skupina', 'Kam'));
+      NAV_KAM.forEach(function (k) { nav.appendChild(navPrvek('a', k[0], k[1], k[2])); });
+      nav.appendChild(el('span', 'hbx-nav__skupina hbx-nav__moje', 'Moje'));
+      var kluby = navPrvek('button', '', '★', 'Moje kluby – seznam vedle (otevřít / zavřít)');
+      kluby.classList.add('hbx-nav__kluby', 'hbx-nav__moje');
+      kluby.addEventListener('click', function (e) {
+        e.preventDefault();
+        var t = $('.🐟-header .drawer-toggle') || $('.drawer-toggle');
+        if (t) t.click(); else location.href = '/fav';
+        setTimeout(modulNavigace, 350);
+      });
+      nav.appendChild(kluby);
+      var mp = navPrvek('a', '/my/posts', '✍', 'Moje příspěvky');
+      mp.classList.add('hbx-nav__moje');
+      nav.appendChild(mp);
+      akce.appendChild(nav);   // na konec – Svelte se mezi své prvky nemíchá; pořadí řeší CSS (order)
+    }
+    if (!html.classList.contains('hbx-ma-nav')) html.classList.add('hbx-ma-nav');
+    // MOJE jen přihlášenému (nepřihlášený má dole Přihlásit / Registrovat)
+    var prihlasen = !!$('.🐟-header .avatar-button');
+    $$('.hbx-nav__moje', nav).forEach(function (x) { if (x.hidden === prihlasen) x.hidden = !prihlasen; });
+    $$('a[data-hbx-nav]', nav).forEach(function (a) {
+      var tady = navTady(a.getAttribute('data-hbx-nav'));
+      a.classList.toggle('hbx-nav__btn--tady', tady);
+      if (tady) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    // počet přítomných (Okoun ho má v seznamu klubů nebo v záložce)
+    var zdroj = $('.drawer-nav a[href$="/active-users"] .count') || $('.🐟-tab[href$="/active-users"] .count');
+    var pocet = zdroj ? (zdroj.textContent.match(/\d+/) || [''])[0] : '';
+    var prit = $('a[data-hbx-nav="/active-users"]', nav);
+    var odznak = $('.hbx-nav__pocet', prit);
+    if (pocet) { if (!odznak) { odznak = el('b', 'hbx-nav__pocet'); prit.appendChild(odznak); } if (odznak.textContent !== pocet) odznak.textContent = pocet; }
+    else if (odznak) odznak.remove();
+    var kl = $('.hbx-nav__kluby', nav);
+    var otev = navSeznamOtevreny();
+    if (kl && kl.getAttribute('aria-pressed') !== String(otev)) kl.setAttribute('aria-pressed', String(otev));
+    navSkupinyPruhu();
+    requestAnimationFrame(navStrankovac);
+  }
+  /* STRANA (stránkování) začíná pod posledním tlačítkem panelu – drží se
+     pevného místa, jen se posune podle toho, kolik tlačítek panel má. */
+  function navStrankovac() {
+    var h = $('.🐟-header');
+    if (!h || !html.classList.contains('hbx-ma-nav')) return;
+    var r0 = h.getBoundingClientRect();
+    var dno = 0;
+    $$('a, button', h).forEach(function (x) {
+      if (x.closest('.desktop-right, .hbx-nav__popis')) return;
+      var r = x.getBoundingClientRect();
+      if (!r.height || !r.width || r.top < r0.top - 1 || r.bottom > r0.bottom) return;
+      if (r.bottom > dno) dno = r.bottom;
+    });
+    if (!dno) return;
+    var o = Math.round(dno - r0.top + 14) + 'px';
+    if (html.style.getPropertyValue('--hbx-pager-o') !== o) html.style.setProperty('--hbx-pager-o', o);
+  }
+  /* Pruh nástrojů: malé nadpisy skupin. Pořadí tlačítek drží CSS (order),
+     doplňky si pořadí 50–56 dávají samy. */
+  var NAV_SKUPINY = [['klub', 'Klub', -1], ['cteni', 'Čtení', 10], ['doplnky', 'Doplňky', 49]];
+  function navSkupinyPruhu() {
+    var tb = $('.chrome-desktop .board-toolbar') || $('.board-toolbar');
+    var stary = html.getAttribute('data-ui-mode') === 'legacy' || html.classList.contains('hbx-bez-has');
+    [tb, document.getElementById('hbx-dok-doplnku')].forEach(function (lista, i) {
+      if (!lista) return;
+      NAV_SKUPINY.forEach(function (sk) {
+        var m = $(':scope > .hbx-skupina--' + sk[0], lista);
+        var chci = !stary && (i === 0 || sk[0] === 'doplnky');
+        if (chci && sk[0] === 'cteni') chci = !!$(':scope > :is(.hbx-tisk-btn, .hbx-emo-btn, .hbx-sit-btn, .hbx-akv-btn)', lista);
+        if (chci && sk[0] === 'doplnky') chci = !!$(':scope > :is(.hbx-dok-btn, .hbx-opu-btn)', lista);
+        if (!chci) { if (m) m.remove(); return; }
+        if (!m) { m = el('span', 'hbx-skupina hbx-skupina--' + sk[0], sk[1]); m.setAttribute('aria-hidden', 'true'); m.style.order = String(sk[2]); lista.appendChild(m); }
+      });
+    });
+  }
+  if (NASTAVENI.navigace) {
+    navMq.addEventListener ? navMq.addEventListener('change', function () { modulNavigace(); }) : navMq.addListener(function () { modulNavigace(); });
+    window.addEventListener('resize', function () { clearTimeout(navStrankovac.t); navStrankovac.t = setTimeout(navStrankovac, 200); });
+  }
+
   function spustModuly() {
     if (bezi) return;
     bezi = true;
@@ -7123,6 +7255,7 @@
       if (NASTAVENI.pritomni && !stary) modulPritomni();
       if (NASTAVENI.emoce) { modulEmoce(); if (!html.classList.contains('hbx-emo-vyp')) emoOdznakyKlubu(); }
       if (NASTAVENI.akvarium) modulAkvarium();
+      if (NASTAVENI.navigace && !stary) { try { modulNavigace(); } catch (e) { /* nic */ } }
       try { modulCilPrispevku(); } catch (e) { /* nic */ }
       try { modulRadekTlacitek(); } catch (e) { /* nic */ }
       try { odlehciHas(); } catch (e) { /* nic */ }
