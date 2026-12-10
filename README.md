@@ -4,9 +4,9 @@ Klidnější a modernější vzhled pro nového Okouna (kapybara.okoun.cz) a k t
 
 | Soubor | Co to je | Verze |
 |---|---|---|
-| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.45.1 |
-| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.45.1 |
-| `okoun-kapybara-plus.user.js` | **kapybara+**: plovoucí okna, paleta, stroj času, emoce, síť klubů, Magické oko… | 0.53 |
+| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.46 |
+| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.46 |
+| `okoun-kapybara-plus.user.js` | **kapybara+**: plovoucí okna, paleta, stroj času, emoce, síť klubů, Magické oko… | 0.54 |
 | `okoun-kapybara-site.user.js` | **📡 Sítě**: čtečka Mastodonu, Bluesky, Lemmy, Bílých myší a RSS | 0.2 |
 | `okoun-kapybara-mapa.user.js` | **🗺 Mapa**: místa z příspěvků na mapě přímo v Okounovi | 0.1.1 |
 | `okoun-kapybara-ai.user.js` | **✦ AI agent**: shrnutí, vysvětlení, návrh odpovědi | 0.1.1 |
@@ -117,6 +117,7 @@ Když někdo v příspěvku ukáže místo (odkaz na Mapy.com, Google, OSM nebo 
 - Když Okoun přejmenuje své třídy, část stylu přestane působit, ale nic se nerozbije.
 
 ## Poslední změny
+- **1.46 / skript 0.54** – soulad s Okounem z 10. 12.: „Odpovědět“ ve výsledcích hledání už neotevře okno „✎ Nový příspěvek“ ani neschová výsledky; J/K v otevřeném panelu vlákna chodí po jeho příspěvcích.
 - **1.45.1** – oprava: v užším místě (např. se zakotveným seznamem klubů vlevo) se vlákno vedle širokého vlákna už nezúží na jedno písmeno; mřížka má vždy aspoň dva stejně široké sloupce.
 - **1.45 / skript 0.53** – tváře klubu (ikony těch, kdo naposledy psali) jsou zpět u prvního aktivního klubu i ve starém vzhledu „Zapškle konzervativní“, jako nízký proužek ikon.
 - **1.44** – klidnější vzhled: tenčí linky a proužky, tlumenější barvy (tmavý akcent už nesvítí neonově, barva klubu je ztlumená do šeda), na úvodní straně nic nepulzuje. Nové README a aktuální náhledy.

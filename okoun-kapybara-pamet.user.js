@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara · Paměť (hledání podle významu)
 // @namespace    okoun-kapybara-pamet
-// @version      0.4.0
+// @version      0.4.1
 // @description  Osobní paměť čtenáře Okouna: veřejné kluby, které si přečteš, si prohlížeč pamatuje podle významu – souvislosti napříč kluby, dlouhé memy, synonyma okounštiny. Jen pro tebe, nic nesdílí. chytré hledání ve veřejných klubech uložených v tvém prohlížeči. Navenek obyčejné pole, uvnitř význam (volitelně neuronový model v prohlížeči), okounština z Okopædie a sdělení obrázků. ≈ podobné, ⟿ proměny v čase. Nic neodesílá, kluby s omezeným přístupem vynechává.
 // @match        https://kapybara.okoun.cz/*
 // @run-at       document-idle
@@ -58,7 +58,12 @@
       nejdřív pár stránek z různých let, pak klub po klubu. Ohleduplně
       k Okounu: nejvýš 1 stránka za 2 s, jen v jedné kartě, jen když je
       prohlížeč otevřený, s limitem místa na disku; pak už jen dočítá
-      novinky. Kdykoli jde pozastavit ⏸ a paměť smazat. Uložené zůstává
+      novinky. Kdykoli jde pozastavit ⏸ a paměť smazat.
+  - 0.4.1: ještě ohleduplnější k Okounu (provozovatelé ladí ochranu před
+    boty): na pozadí 6–10 s mezi stránkami (ve skryté kartě dvojnásob),
+    nejvýš 2 500 stránek denně, jen lehké dotazy bez skrytého rámu; když
+    Okoun ukáže ověření Cloudflare nebo odpoví 403/429/503, pročítání
+    samo odpočívá (30 min → 2 h → 6 h → 24 h) a ověření nikdy neobchází. Uložené zůstává
       jen v tvém prohlížeči pro tvoje hledání – nic se nesdílí, nikam
       neodesílá ani nezveřejňuje.
     · dvě patra: živá paměť (≤300 tis. nejnovějších + aktuální klub,
@@ -95,7 +100,7 @@
   if (window.__hbxPamet) return;
   window.__hbxPamet = true;
 
-  var VERZE = '0.4.0';
+  var VERZE = '0.4.1';
   var KLIC = 'hbx-pamet-';
   var html = document.documentElement;
   var D = 128;                  // rozměr otisku (vektoru) slova a příspěvku
@@ -118,7 +123,7 @@
     motorUrl: '',         // jiná adresa motoru (vývoj)
     cipy: true,           // ≈ u příspěvků
     tlacitko: true,
-    prodleva: 3,          // s mezi stránkami při nasávání
+    prodleva: 6,          // s mezi stránkami při nasávání (pročítání na pozadí nejméně 6 s)
     jmena: true,          // jména autorů v nálezech
     nahledy: true,        // náhledy obrázků v nálezech
     obrazky: false,       // 👁 model se dívá i na obrázky (druhý model, ~250 MB)
@@ -1022,7 +1027,7 @@
     return p;
   }
   var cesta = nacti('cesta', 'data');      // která cesta naposledy fungovala
-  function nactiStranku(url, slug) {
+  function nactiStranku(url, slug, setrne) {
     function data() {
       return stranyFetch(dataUrl(url), { credentials: 'include', cache: 'no-store', headers: { Accept: 'application/json, */*' } })
         .then(function (r) { if (!r.ok) throw new Error('data HTTP ' + r.status); return r.text(); })
@@ -1039,6 +1044,9 @@
     }
     function ram() { return strankaRamem(url).then(function (t) { var v = zHtml(t, slug); cesta = 'ram'; return v; }); }
     var poradi = cesta === 'ram' ? [ram, data, stranka] : cesta === 'stranka' ? [stranka, data, ram] : [data, stranka, ram];
+    // pročítání na pozadí: jen lehké dotazy (data aplikace, případně jedna stránka),
+    // nikdy skrytý rám s celou aplikací a nikdy obcházení ověření Cloudflare
+    if (setrne) poradi = cesta === 'stranka' ? [stranka, data] : [data, stranka];
     var chyby = [];
     return poradi.reduce(function (p, f) {
       return p.catch(function (e) { if (e) chyby.push(e.message || String(e)); return f(); });
@@ -2409,6 +2417,7 @@
       return krok();
     }).catch(function (e) {
       nas.chyba = e && e.message || String(e);
+      if (max) brzdaChyba(e);
     }).then(function () {
       nas.bezi = false;
       prekresliPaticku();
@@ -2417,7 +2426,8 @@
     function krok() {
       if (nas.stop) { nas.popis = 'zastaveno'; return; }
       var url = '/boards/' + encodeURIComponent(slug) + (f ? '?f=' + razitko(new Date(f)) : '');
-      return nactiStranku(url, slug).then(function (s) {
+      return (max ? brzdaPust() : Promise.resolve()).then(function () { return nactiStranku(url, slug, !!max); }).then(function (s) {
+        if (max) brzdaUspech();
         if (s.verdikt === 'omezeny' || omezene()[slug]) { oznacOmezeny(slug); throw new Error('klub má omezený přístup – Paměť ho nečte'); }
         if (s.verdikt !== 'verejny' && verdikty[slug] !== 'verejny') throw new Error('nejde ověřit, že je klub veřejný – raději nečtu');
         verdikty[slug] = 'verejny';
@@ -2457,7 +2467,7 @@
     function pokracuj() {
       if (nas.stop) { nas.popis = 'zastaveno'; return ulozStav(false); }
       if (max && nas.stran >= max) { nas.popis = 'další kolo později'; return ulozStav(false); }
-      return spi(Math.max(1, +nast.prodleva || 3) * 1000 + Math.random() * 800).then(krok);
+      return spi(max ? tempoPozadi() : Math.max(3, +nast.prodleva || 6) * 1000 + Math.random() * 800).then(krok);
     }
     function ulozStav(hotovo) {
       if (hotovo) { k.hotovo = true; nas.popis = 'hotovo – celý klub je v paměti'; }
@@ -2476,7 +2486,71 @@
      jedna stránka za pár sekund, jen v jedné kartě, zastaví se u limitu
      místa na disku. Kluby s omezeným přístupem nikdy.
      ====================================================================== */
-  var MIN_PRODLEVA = /^(localhost|127\.)/.test(location.hostname) ? 0.2 : 2;     // na Okounu nikdy rychleji než 1 stránka / 2 s
+  var MIN_PRODLEVA = /^(localhost|127\.)/.test(location.hostname) ? 0.2 : 6;     // na pozadí nikdy rychleji než 1 stránka / 6 s
+
+  /* ---------------- ohleduplnost k Okounu ------------------------------
+     Pročítání na pozadí se chová jako klidný čtenář, ne jako robot:
+     - tempo: 6–10 s mezi stránkami (náhodně), v skryté kartě dvojnásob,
+       nejvýš STRAN_ZA_DEN stránek denně (pak odpočívá do zítřka),
+     - jen lehké dotazy (data aplikace), žádný skrytý rám s celou aplikací,
+     - když Okoun ukáže ověření Cloudflare, nebo odpoví 403/429/503,
+       pročítání se samo stáhne a odpočívá (30 min → 2 h → 6 h → 24 h);
+       ověření nikdy neobchází ani neřeší za člověka,
+     - jen v jedné kartě a jen když je prohlížeč otevřený. */
+  var STRAN_ZA_DEN = /^(localhost|127\.)/.test(location.hostname) ? 1e6 : 2500;
+  var BRZDA_KROKY = [30, 120, 360, 1440];          // minuty odpočinku
+  function denKlic() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function tempoPozadi() {
+    var z = Math.max(MIN_PRODLEVA, +nast.prodleva || 0) * 1000;
+    var ms = z + Math.random() * Math.max(200, z * 0.66);
+    return document.hidden ? ms * 2 : ms;
+  }
+  function brzdaStav() { return nacti('brzda', null) || { do: 0, stupen: 0, den: '', stran: 0 }; }
+  function brzdaPust() {
+    var b = brzdaStav(), ted = Date.now();
+    if (b.den !== denKlic()) { b.den = denKlic(); b.stran = 0; }
+    if (b.stran >= STRAN_ZA_DEN) {
+      var zitra = new Date(); zitra.setHours(24, 5 + Math.floor(Math.random() * 50), 0, 0);
+      b.do = Math.max(b.do || 0, +zitra); b.proc = 'denni';
+    }
+    if (b.do > ted) {
+      uloz('brzda', b);
+      sber.odpociva = b.do; sber.proc = b.proc || '';
+      prekresliSber();
+      return cekejDo(b.do).then(brzdaPust);
+    }
+    sber.odpociva = 0;
+    b.stran = (b.stran || 0) + 1;
+    uloz('brzda', b);
+    return Promise.resolve();
+  }
+  function odpocinekText() { return (sber.proc === 'denni' ? 'dnešní dávka přečtena' : 'Okoun teď víc hlídá provoz') + ' – pročítání odpočívá do ' + casHM(sber.odpociva); }
+  function cekejDo(t) {
+    // spí po minutách, aby šlo pozastavit
+    return new Promise(function (ok, chyba) {
+      (function tik() {
+        if (sber.stop || !nast.sber) { chyba(new Error('pozastaveno')); return; }
+        if (Date.now() >= t) { ok(); return; }
+        setTimeout(tik, Math.min(60000, t - Date.now()));
+      })();
+    });
+  }
+  function jeHlidani(e) { return /Cloudflare|ověření|HTTP (403|429|503)\b/.test(e && e.message || String(e || '')); }
+  function brzdaChyba(e) {
+    if (!jeHlidani(e)) return false;
+    var b = brzdaStav();
+    var st = Math.min(BRZDA_KROKY.length - 1, b.stupen || 0);
+    b.do = Date.now() + BRZDA_KROKY[st] * 60000 * (0.9 + Math.random() * 0.2);
+    b.stupen = st + 1; b.proc = 'hlidani';
+    uloz('brzda', b);
+    sber.chyba = '';
+    return true;
+  }
+  function brzdaUspech() {
+    var b = brzdaStav();
+    if (b.stupen && Date.now() - (b.do || 0) > 6 * 3600000) { b.stupen = 0; uloz('brzda', b); }
+  }
+  function casHM(t) { var d = new Date(t); var dnes = d.toDateString() === new Date().toDateString(); return (dnes ? '' : d.getDate() + '. ' + (d.getMonth() + 1) + '. ') + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); }
   var sber = { bezi: false, stop: false, faze: '', popis: '', chyba: '', stran: 0, klub: '', novych: 0, misto: null };
   var KARTA = Math.random().toString(36).slice(2);
   function zamekSberu() {
@@ -2488,10 +2562,12 @@
   function pustZamek() { var z = nacti('sber-zamek', null); if (z && z.karta === KARTA) uloz('sber-zamek', null); }
   window.addEventListener('pagehide', pustZamek);
   function htmlStranky(url) {
-    return stranyFetch(url, { credentials: 'include', cache: 'no-store', headers: { Accept: 'text/html,application/xhtml+xml' } })
+    return brzdaPust().then(function () {
+      return stranyFetch(url, { credentials: 'include', cache: 'no-store', headers: { Accept: 'text/html,application/xhtml+xml' } });
+    })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
-      .then(function (t) { if (strankaJeOvereni(t)) throw new Error('ověření Cloudflare'); return t; })
-      .catch(function () { return strankaRamem(url); })
+      .then(function (t) { if (strankaJeOvereni(t)) throw new Error('ověření Cloudflare'); brzdaUspech(); return t; })
+      .catch(function (e) { brzdaChyba(e); throw e; })
       .then(function (t) { parser = parser || new DOMParser(); return parser.parseFromString(t, 'text/html'); });
   }
   function cisloZTextu(t) { var m = /(\d[\d\s ]{0,9})/.exec(t); return m ? +m[1].replace(/[\s ]/g, '') : 0; }
@@ -2537,7 +2613,7 @@
         prubeh('Atlas: téma ' + i + ' z ' + temata.length + ' · ' + cislo(vse.size) + ' klubů');
         return htmlStranky('/topics/' + id).then(function (dd) {
           klubyZTematu(dd, id).forEach(function (k) { if (!vse.has(k.slug)) vse.set(k.slug, k); });
-        }, function () { /* téma přeskočit */ }).then(function () { return spi(Math.max(MIN_PRODLEVA, +nast.prodleva || 3) * 700); }).then(dalsi);
+        }, function () { /* téma přeskočit */ }).then(function () { return spi(tempoPozadi()); }).then(dalsi);
       }
       return Promise.resolve().then(dalsi).then(function () { return vse; });
     }).then(function (vse) {
@@ -2571,7 +2647,8 @@
       var dny = VZORKY_DNY[i++];
       if (dny && nejstarsi < Date.now() - dny * 864e5) return krok();       // tahle doba už je pokrytá
       var url = '/boards/' + encodeURIComponent(slug) + (dny ? '?f=' + razitko(new Date(Date.now() - dny * 864e5)) : '');
-      return nactiStranku(url, slug).then(function (s) {
+      return brzdaPust().then(function () { return nactiStranku(url, slug, true); }).then(function (s) {
+        brzdaUspech();
         if (s.verdikt === 'omezeny' || omezene()[slug]) { oznacOmezeny(slug); return 'omezeny'; }
         if (s.verdikt !== 'verejny' && verdikty[slug] !== 'verejny') return 'nevim';
         verdikty[slug] = 'verejny';
@@ -2589,7 +2666,7 @@
           sber.novych += nove.length;
           sber.popis = (k.nazev || slug) + ' · ' + datum(new Date(predchozi).toISOString());
           prekresliSber();
-          return spi(Math.max(MIN_PRODLEVA, +nast.prodleva || 3) * 1000 + Math.random() * 1000).then(krok);
+          return spi(tempoPozadi()).then(krok);
         });
       });
     }
@@ -2599,6 +2676,7 @@
       k.vz = vysl === 'nevim' ? -1 : 1;
       return dbPocetKlubu(slug).then(function (n) { k.n = n; return dbUlozKlub(k); });
     }, function (e) {
+      if (brzdaChyba(e)) return;                  // Okoun hlídá provoz: klub nevinit, jen odpočinout
       k.vzChyba = (k.vzChyba || 0) + 1; if (k.vzChyba >= 3) k.vz = -1;
       sber.chyba = (k.nazev || slug) + ': ' + (e && e.message || e);
       return dbUlozKlub(k);
@@ -2638,7 +2716,7 @@
         var limit = (+nast.limitGB || 2) * 1e9;
         if (e && (e.usage > limit || (e.quota && e.usage > e.quota * 0.85))) { sber.popis = 'místo pro Paměť je plné (' + gb(e.usage) + ')'; sber.stop = true; return; }
         var a = nacti('atlas', null);
-        if (!a || Date.now() - a.cas > 7 * 864e5) { sber.faze = 'atlas'; return atlasObnov(function (t) { sber.popis = t; prekresliSber(); }).then(kolo); }
+        if (!a || Date.now() - a.cas > 7 * 864e5) { sber.faze = 'atlas'; return atlasObnov(function (t) { sber.popis = t; prekresliSber(); }).then(kolo, function (e) { if (jeHlidani(e)) return kolo(); throw e; }); }
         return dalsiKlubKeSberu().then(function (dalsi) {
           if (!dalsi) {
             sber.faze = 'hotovo'; sber.popis = 'veřejné kluby jsou přečtené – dočítám jen novinky';
@@ -2657,11 +2735,11 @@
           if (dalsi.faze === 'sit') return vzorkujKlub(dalsi.k).then(function () { return spi(500); }).then(kolo);
           return nasaj(dalsi.k.slug, 25).then(function () {
             return dbKlub(dalsi.k.slug).then(function (k) { if (k) { k.kola = (k.kola || 0) + 1; return dbUlozKlub(k); } });
-          }).then(function () { sber.stran += nas.stran; sber.novych += nas.novych || 0; if (nas.chyba) sber.chyba = nas.chyba; return spi(1000); }).then(kolo);
+          }).then(function () { sber.stran += nas.stran; sber.novych += nas.novych || 0; if (nas.chyba && !jeHlidani(new Error(nas.chyba))) sber.chyba = nas.chyba; return spi(1000); }).then(kolo);
         });
       });
     }
-    Promise.resolve().then(kolo).catch(function (e) { sber.chyba = e && e.message || String(e); }).then(function () {
+    Promise.resolve().then(kolo).catch(function (e) { if (!/pozastaveno/.test(e && e.message || '')) sber.chyba = e && e.message || String(e); }).then(function () {
       clearInterval(tep); pustZamek();
       sber.bezi = false; prekresliSber(); prekresliPaticku();
     });
@@ -3818,7 +3896,7 @@
       vysledkyEl.appendChild(box);
     }
     box.textContent = '';
-    box.appendChild(el('p', 'hbp-uvod', 'Kolektivní paměť Okouna: kolik z něj má tvůj prohlížeč u sebe. Jen veřejné kluby, jen u tebe, nic se nikam neposílá.'));
+    box.appendChild(el('p', 'hbp-uvod', 'Tvoje paměť čtenáře: co z veřejných klubů už máš přečteno. Jen u tebe v prohlížeči, nic se nikam neposílá ani nesdílí.'));
     var stats = el('div', 'hbp-statistiky'); box.appendChild(stats);
     var sb = el('div', 'hbp-sber'); box.appendChild(sb);
     var pribuzne = el('div'); box.appendChild(pribuzne);
@@ -3839,8 +3917,9 @@
       c.addEventListener('change', function () { nast.sber = c.checked; ulozNast(); if (nast.sber) spustSber(); else sber.stop = true; kresliAtlas(true); });
       l.append(c, document.createTextNode(' 🌍 Pomalu pročítat veřejné kluby'));
       sb.appendChild(l);
-      var stavT = sber.bezi ? (sber.faze === 'sit' ? 'Řídká síť: ' : sber.faze === 'hloubka' ? 'Zahušťuji: ' : '') + sber.popis + (sber.zbyva ? ' · zbývá ' + cislo(sber.zbyva) + ' klubů' : '') + ' · +' + cislo(sber.novych) + ' příspěvků'
-        : nast.sber ? (sber.popis || 'čeká') : 'Vypnuto. Jde ve vlnách: nejdřív pár stránek z každého klubu napříč lety (přehled napříč kluby), pak kluby postupně celé. Jedna stránka za ' + Math.max(MIN_PRODLEVA, +nast.prodleva || 3) + ' s, jen v jedné kartě; nejrychlejší, když je karta vidět.';
+      var stavT = sber.bezi && sber.odpociva > Date.now() ? odpocinekText()
+        : sber.bezi ? (sber.faze === 'sit' ? 'Řídká síť: ' : sber.faze === 'hloubka' ? 'Zahušťuji: ' : '') + sber.popis + (sber.zbyva ? ' · zbývá ' + cislo(sber.zbyva) + ' klubů' : '') + ' · +' + cislo(sber.novych) + ' příspěvků'
+        : nast.sber ? (sber.popis || 'čeká') : 'Vypnuto. Čte v klidném tempu jako člověk: nejdřív pár stránek z každého klubu napříč lety, pak kluby postupně celé. Jedna stránka za ' + Math.round(MIN_PRODLEVA) + '–' + Math.round(MIN_PRODLEVA * 1.66) + ' s, nejvýš ' + cislo(STRAN_ZA_DEN) + ' stránek denně, jen v jedné kartě. Když Okoun víc hlídá provoz (ověření Cloudflare), pročítání samo odpočívá.';
       sb.appendChild(el('p', 'hbp-tise', stavT));
       if (sber.chyba) sb.appendChild(el('p', 'hbp-tise hbp__chyba', sber.chyba));
       var lim = el('label', 'hbp-tise');
@@ -3872,7 +3951,8 @@
     pataEl.textContent = '';
     var slug = slugKlubu();
     var info = el('span');
-    if (sber.bezi) info.textContent = '🌍 ' + (sber.faze === 'sit' ? 'Řídká síť: ' : sber.faze === 'hloubka' ? 'Zahušťuji: ' : '') + (sber.faze === 'hloubka' && nas.bezi ? (nazvyKlubu[nas.slug] || nas.slug) + ' ' + nas.popis : sber.popis) + ' · +' + cislo(sber.novych + (nas.bezi && nas.sber ? nas.novych || 0 : 0));
+    if (sber.bezi && sber.odpociva > Date.now()) info.textContent = '🌍 ' + odpocinekText();
+    else if (sber.bezi) info.textContent = '🌍 ' + (sber.faze === 'sit' ? 'Řídká síť: ' : sber.faze === 'hloubka' ? 'Zahušťuji: ' : '') + (sber.faze === 'hloubka' && nas.bezi ? (nazvyKlubu[nas.slug] || nas.slug) + ' ' + nas.popis : sber.popis) + ' · +' + cislo(sber.novych + (nas.bezi && nas.sber ? nas.novych || 0 : 0));
     else if (nas.bezi) info.textContent = '⬇ Nasávám ' + (nazvyKlubu[nas.slug] || nas.slug) + ': ' + nas.popis;
     else if (nas.chyba) { info.textContent = 'Nasávání se zastavilo: ' + nas.chyba; info.className = 'hbp__chyba'; }
     else if (nas.slug && nas.popis) info.textContent = (nazvyKlubu[nas.slug] || nas.slug) + ': ' + nas.popis;
@@ -3973,7 +4053,7 @@
     nastPanel.appendChild(zaskrt('Plovoucí tlačítko / tlačítko v liště', 'tlacitko', function () { if (tlacitko) tlacitko.hidden = !nast.tlacitko; }));
     var l = el('label');
     var sel = el('select');
-    [[2, '2 s'], [3, '3 s'], [5, '5 s'], [10, '10 s']].forEach(function (o) { var op = el('option', null, o[1]); op.value = o[0]; sel.appendChild(op); });
+    [[3, '3 s'], [6, '6 s'], [10, '10 s'], [20, '20 s']].forEach(function (o) { var op = el('option', null, o[1]); op.value = o[0]; sel.appendChild(op); });
     sel.value = String(nast.prodleva || 3);
     sel.addEventListener('change', function () { nast.prodleva = +sel.value; ulozNast(); });
     l.append(document.createTextNode('Prodleva mezi stránkami při nasávání '), sel);
