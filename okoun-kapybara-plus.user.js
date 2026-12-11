@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.62
+// @version      0.63
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -148,7 +148,7 @@
   }
   var BEZ_LIDI = DISKRETNI || ANONYM;   // nic o konkrétních lidech
 
-  var VERZE = '0.62';
+  var VERZE = '0.63';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
   if (DISKRETNI) html.setAttribute('data-hbx-diskretni', '');
@@ -995,7 +995,7 @@
       document.body.appendChild(dok);
     }
     var podpis = JSON.stringify(polozky);
-    if (dok.getAttribute('data-podpis') === podpis) return;
+    if (dok.getAttribute('data-podpis') === podpis) { omezDok(); return; }
     dok.setAttribute('data-podpis', podpis);
     dok.textContent = '';
     dok.hidden = !polozky.length;
@@ -1029,6 +1029,37 @@
       obal.appendChild(x);
       dok.appendChild(obal);
     });
+    omezDok();
+  }
+
+  // Kolečka se zalamují jen v prostoru obsahu (mezi levým panelem / seznamem
+  // klubů a pravým pruhem) a zaberou nejvýš dva řádky; zbytek schová „+N“.
+  function omezDok() {
+    var dok = $('.hbx-dok');
+    if (!dok || dok.hidden) return;
+    var sh = $('.🐟-main > .🐟-shell') || $('.🐟-main');
+    if (sh && html.getAttribute('data-ui-mode') !== 'legacy') {
+      var l = Math.max(12, Math.round(sh.getBoundingClientRect().left)) + 'px';
+      if (dok.style.getPropertyValue('--hbx-dok-l') !== l) dok.style.setProperty('--hbx-dok-l', l);
+    }
+    var obaly = $$(':scope > .hbx-dok__obal', dok);
+    var dalsi = $(':scope > .hbx-dok__dalsi', dok);
+    var prvni = obaly[0] && obaly[0].getBoundingClientRect().width || 44;
+    var naRadek = Math.max(1, Math.floor((dok.getBoundingClientRect().width + 8) / (prvni + 8)));
+    var max = naRadek * 2;
+    var vse = dok.classList.contains('hbx-dok--vse');
+    var skryto = obaly.length > max ? obaly.length - (max - 1) : 0;
+    obaly.forEach(function (o, i) {
+      var h = !vse && skryto > 0 && i >= max - 1;
+      if (o.hidden !== h) o.hidden = h;
+    });
+    if (!skryto) { if (dalsi) dalsi.remove(); return; }
+    if (!dalsi) {
+      dalsi = tlacitko('hbx-dok__dalsi', '', '', function () { dok.classList.toggle('hbx-dok--vse'); omezDok(); });
+      dok.appendChild(dalsi);
+    } else if (dalsi.nextSibling) dok.appendChild(dalsi);
+    nastavText(dalsi, vse ? '−' : '+' + skryto);
+    nastavPopis(dalsi, vse ? 'Sbalit odložená vlákna do dvou řad' : 'Ukázat další odložená vlákna (' + skryto + ')');
   }
 
   // Fakta pro kolečko v liště: počet příspěvků, nálada (z tónů), čas poslední reakce
@@ -7436,6 +7467,7 @@
     });
   }
   window.addEventListener('resize', function () { clearTimeout(pouzijPruh.t); pouzijPruh.t = setTimeout(pouzijPruh, 200); });
+  window.addEventListener('resize', function () { clearTimeout(omezDok.t); omezDok.t = setTimeout(omezDok, 200); });
 
   function spustModuly() {
     if (bezi) return;
