@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara · Paměť (hledání podle významu)
 // @namespace    okoun-kapybara-pamet
-// @version      0.4.7
+// @version      0.5.0
 // @description  Osobní paměť čtenáře Okouna: veřejné kluby, které si přečteš, si prohlížeč pamatuje podle významu – souvislosti napříč kluby, dlouhé memy, synonyma okounštiny. Jen pro tebe, nic nesdílí. chytré hledání ve veřejných klubech uložených v tvém prohlížeči. Navenek obyčejné pole, uvnitř význam (volitelně neuronový model v prohlížeči), okounština z Okopædie a sdělení obrázků. ≈ podobné, ⟿ proměny v čase. Nic neodesílá, kluby s omezeným přístupem vynechává.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -61,6 +61,16 @@
       k Okounu: nejvýš 1 stránka za 2 s, jen v jedné kartě, jen když je
       prohlížeč otevřený, s limitem místa na disku; pak už jen dočítá
       novinky. Kdykoli jde pozastavit ⏸ a paměť smazat.
+  - 0.5.0: významy, ne jen slova. Ustálená spojení (dvě slova, která spolu
+    chodí mnohem častěji než náhodou a psali je aspoň 3 lidé) jsou v paměti
+    jeden pojem s vlastním otiskem; „prodlužovací pes“ tak nekazí psa
+    zvíře a hledá se jako celek („výraz …“). Slovo, které se v různých
+    částech Okouna říká v různých souvislostech (pes: veterinář, štěně ×
+    kabel, zásuvka), dostane dva významy; hledání význam vybere podle
+    ostatních slov dotazu nebo klikem („pes v souvislosti …“), příspěvky
+    v jiném významu jdou níž. Jen oborová slova (ne „hlavně“, „dlouho“).
+    Slovník: Významy na Okounu (každý s během let a kluby), ustálená
+    spojení slova, na úvodu Ustálená spojení Okouna a Slova s více významy.
   - 0.4.7: z indexu i memů pryč HTML značky a entity (&nbsp;…), čáry
     a řady znaků (-----, *****, ======), natažená písmena a opakované
     slabiky („Jóóóóó“ = „Jó“, „hahahaha“ = „haha“). Nové tlačítko
@@ -149,7 +159,7 @@
   if (!/^(localhost$|127\.)/.test(location.hostname) && !document.documentElement.hasAttribute('data-ui-mode')) return;
   window.__hbxPamet = true;
 
-  var VERZE = '0.4.7';
+  var VERZE = '0.5.0';
   var KLIC = 'hbx-pamet-';
   var html = document.documentElement;
   var D = 128;                  // rozměr otisku (vektoru) slova a příspěvku
@@ -1749,6 +1759,10 @@
     X.ids.push(p.id); X.dK.push(klubId(X, p.k)); X.dT.push(Date.parse(p.t) || 0); X.dA.push(p.a || ''); X.dR.push(p.r || p.id); X.dO.push(p.o ? p.o.length : 0);
     var seq = new Uint32Array(tk.length), tf = new Map();
     for (var i = 0; i < tk.length; i++) { var t = termId(X, tk[i]); seq[i] = t; tf.set(t, (tf.get(t) || 0) + 1); }
+    if (X.vyr && X.hotovo) for (i = 0; i + 1 < seq.length; i++) {       // nově přidané: i ustálené výrazy
+      var vt = X.vyr.get(seq[i] * X.vyrM + seq[i + 1]);
+      if (vt !== undefined) tf.set(vt, (tf.get(vt) || 0) + 1);
+    }
     var terms = new Uint32Array(tf.size), tfs = new Uint16Array(tf.size), j = 0;
     tf.forEach(function (f, t) { terms[j] = t; tfs[j] = Math.min(f, 65535); j++; X.df[t]++; X.pD[t].push(d); X.pF[t].push(f); });
     X.dTerm.push(terms); X.dTf.push(tfs); X.dLen.push(tk.length); X.sumLen += tk.length;
@@ -1807,6 +1821,320 @@
     if (X.dLen[d] < 5) X.dNorm[d] *= 5 / Math.max(1, X.dLen[d]);   // krátké příspěvky mají slabší otisk
   }
 
+  /* ======================================================================
+     VÝRAZY A VÝZNAMY – Paměť chápe víc než samostatná slova.
+     1) Ustálené výrazy („prodlužovací pes“, „kočičí zlato“): dvojice slov,
+        které spolu chodí mnohem častěji než náhodou (NPMI ≥ 0,45, výraz
+        tvoří ≥ 8 % výskytů vzácnějšího slova) a píšou je ≥ 3 lidé, jsou
+        v indexu jedno slovo s vlastním otiskem významu.
+     2) Víc významů jednoho slova („pes“ zvíře × prodlužovačka): výskyty
+        častého slova se roztřídí podle toho, o čem příspěvek je (otisky
+        příspěvků, dvě skupiny); významy se pojmenují slovy, která je od
+        sebe nejvíc odlišují. Každý příspěvek dostane slovo „ve svém“ významu.
+     Počítá se v prohlížeči při každém skládání paměti, nic se neposílá.
+     ====================================================================== */
+  var VYR_MAX = 5000, SMYSL_KAND = 800, SMYSL_VZOREK = 160, SMYSL_SIL = 0.12, SMYSL_PREKRYV = 0.4;
+  function najdiVyrazy(X, seqs, prubeh) {
+    X.vyr = null; X.vyrazu = 0;
+    var M = X.kmeny.length, cnt = new Uint32Array(M), T = 0, i, b;
+    for (i = 0; i < seqs.length; i++) { var s0 = seqs[i]; T += s0.length; for (b = 0; b < s0.length; b++) cnt[s0[b]]++; }
+    if (T < 3000) return Promise.resolve();
+    var spatne = new Uint8Array(M), maxDf = Math.max(50, X.N * 0.15);
+    for (var t = 0; t < M; t++) { var k = X.kmeny[t]; if (povrch(X, t).length < 3 || /\d/.test(k) || X.df[t] > maxDf) spatne[t] = 1; }
+    var par = new Map(), prah = 1;
+    i = 0;
+    function davka() {
+      var konec = Math.min(seqs.length, i + 2000);
+      for (; i < konec; i++) {
+        var s1 = seqs[i];
+        for (var a = 0; a + 1 < s1.length; a++) {
+          var x = s1[a], y = s1[a + 1];
+          if (x === y || spatne[x] || spatne[y] || cnt[x] < 3 || cnt[y] < 3) continue;
+          var kl = x * M + y;
+          par.set(kl, (par.get(kl) || 0) + 1);
+        }
+        if (par.size > 1500000) { par.forEach(function (n, kk) { if (n <= prah) par.delete(kk); }); prah++; }
+      }
+      prubeh('Hledám ustálené výrazy… ' + Math.round(100 * i / Math.max(1, seqs.length)) + ' %');
+      if (i < seqs.length) return chvilka().then(davka);
+    }
+    return Promise.resolve().then(davka).then(function () {
+      var minN = Math.max(4, Math.round(T / 2e6)), kand = new Map();
+      par.forEach(function (n, kl) {
+        if (n < minN) return;
+        var x = Math.floor(kl / M), y = kl - x * M, cx = cnt[x], cy = cnt[y];
+        var npmi = Math.log(n * T / (cx * cy)) / -Math.log(n / T);
+        if (npmi < 0.45 || n / Math.min(cx, cy) < 0.08) return;
+        kand.set(kl, { x: x, y: y, n: n, npmi: npmi, au: [] });
+      });
+      par = null;
+      if (!kand.size) return;
+      for (i = 0; i < seqs.length; i++) {
+        var s2 = seqs[i], au = X.dA[i];
+        if (!au) continue;
+        for (b = 0; b + 1 < s2.length; b++) {
+          var c = kand.get(s2[b] * M + s2[b + 1]);
+          if (c && c.au.length < 3 && c.au.indexOf(au) < 0) c.au.push(au);
+        }
+      }
+      var vyb = [];
+      kand.forEach(function (c) {
+        if (c.au.length < 3) return;                                  // ≥ 3 lidé
+        if (jeBezne(povrch(X, c.x) + ' ' + povrch(X, c.y))) return;  // běžné spojení není výraz
+        vyb.push(c);
+      });
+      vyb.sort(function (p, q) { return q.n * q.npmi - p.n * p.npmi; });
+      vyb = vyb.slice(0, VYR_MAX);
+      if (!vyb.length) return;
+      X.vyr = new Map(); X.vyrM = M; X.vyrInfo = new Map(); X.vyrSlova = new Map();
+      vyb.forEach(function (c) {
+        var klic = X.kmeny[c.x] + ' ' + X.kmeny[c.y];
+        var tt = termId(X, klic);
+        X.povrch[klic] = [povrch(X, c.x) + ' ' + povrch(X, c.y), 1];
+        X.vyr.set(c.x * M + c.y, tt);
+        X.vyrInfo.set(tt, { x: c.x, y: c.y, n: c.n, npmi: c.npmi });
+        [c.x, c.y].forEach(function (w) { var l = X.vyrSlova.get(w); if (!l) X.vyrSlova.set(w, l = []); l.push(tt); });
+      });
+      // v kontextu slov je výraz jedno slovo (pes z prodlužovačky „nekazí“ psa zvíře)
+      for (i = 0; i < seqs.length; i++) {
+        var s3 = seqs[i], hit = false;
+        for (b = 0; b + 1 < s3.length; b++) if (X.vyr.has(s3[b] * M + s3[b + 1])) { hit = true; break; }
+        if (!hit) continue;
+        var nove = [], extra = [];
+        for (b = 0; b < s3.length; b++) {
+          var v = b + 1 < s3.length ? X.vyr.get(s3[b] * M + s3[b + 1]) : undefined;
+          var v2 = b + 2 < s3.length ? X.vyr.get(s3[b + 1] * M + s3[b + 2]) : undefined;
+          if (v !== undefined && v2 !== undefined && silaVyr(v2) > silaVyr(v)) v = undefined;   // řetěz: vyhrává silnější dvojice
+          if (v !== undefined) { nove.push(v); extra.push(X.kmeny[v]); b++; } else nove.push(s3[b]);
+        }
+        seqs[i] = Uint32Array.from(nove);
+        doplnTermy(X, i, extra, null);
+      }
+      // výrazy, které v řetězech prohrály a zbylo jim málo příspěvků, nejsou výrazy
+      X.vyrInfo.forEach(function (v, tt) {
+        if (X.df[tt] >= Math.max(3, minN)) return;
+        X.vyr.delete(v.x * M + v.y); X.vyrInfo.delete(tt);
+        [v.x, v.y].forEach(function (w) { var l = X.vyrSlova.get(w); if (l) l.splice(l.indexOf(tt), 1); });
+      });
+      X.vyrazu = X.vyrInfo.size;
+    });
+    function silaVyr(tt) { var c = X.vyrInfo.get(tt); return c ? c.n * c.npmi : 0; }
+  }
+  function radekTV(X, t) { return X.radek && t < X.radek.length ? X.radek[t] : -1; }
+  function cosTV(X, a, b) {
+    var ra = radekTV(X, a), rb = radekTV(X, b);
+    if (ra < 0 || rb < 0) return 0;
+    var s = 0, oa = ra * D, ob = rb * D;
+    for (var j = 0; j < D; j++) s += X.TV[oa + j] * X.TV[ob + j];
+    return s;
+  }
+  /* výraz znamená něco jiného než jeho slova zvlášť, když se o něm mluví
+     v jiných souvislostech než o aspoň jednom z jeho slov („prodlužovací
+     pes“ × pes) – takové výrazy Paměť ukazuje a nabízí */
+  /* oborovost slova: jak moc se jeho rozložení po klubech liší od rozložení
+     všech příspěvků (KL divergence). Obecná slova („hlavně“, „dlouho“) jsou
+     všude, oborová („pes“, „myš“, „jistič“) jen někde. */
+  var OBOROVE = 0.9;
+  function oborovost(X, t) {
+    if (!X.tKL || X.tKL.length < X.kmeny.length) {
+      var st = X.tKL; X.tKL = new Float32Array(X.kmeny.length).fill(-1); if (st) X.tKL.set(st);
+    }
+    if (X.tKL[t] >= 0) return X.tKL[t];
+    if (!X.klubN) { X.klubN = new Float64Array(X.kluby.length); for (var d = 0; d < X.N; d++) X.klubN[X.dK[d]]++; }
+    var m = new Map(), dd = X.pD[t], kl = 0;
+    dd.forEach(function (d2) { m.set(X.dK[d2], (m.get(X.dK[d2]) || 0) + 1); });
+    m.forEach(function (n, k) { var q = n / dd.length, p = X.klubN[k] / X.N; kl += q * Math.log(q / p); });
+    return (X.tKL[t] = dd.length ? kl : 0);
+  }
+  var VYR_PREKRYV = 0.35, VYR_COS = 0.5;
+  function rozlozeni(X, docs) {
+    var m = new Map(), c = new Float32Array(D), n = 0;
+    docs.forEach(function (d) { m.set(X.dK[d], (m.get(X.dK[d]) || 0) + 1 / docs.length); var o = d * D, nn = X.dNorm[d]; if (nn) { for (var j = 0; j < D; j++) c[j] += X.DV[o + j] / nn; n++; } });
+    return { kluby: m, stred: n ? normuj(c) : null };
+  }
+  function vyrazyJine(X) {
+    if (!X.vyrInfo) return;
+    X.vyrInfo.forEach(function (v, t) {
+      var mam = new Set(X.pD[t]), R1 = rozlozeni(X, X.pD[t]);
+      v.jiny = false; v.prekryv = 1; v.cos = 1;
+      if (mam.size < 5) return;
+      [v.x, v.y].forEach(function (w) {
+        if (oborovost(X, w === v.x ? v.y : v.x) < OBOROVE) return;   // druhé slovo musí nést obsah („prodlužovací“, ne „aspoň“)
+        // slovo s více významy: výraz patří (skoro) celý k jednomu z nich
+        var sm = X.smysly && X.smysly.get(w);
+        if (sm) {
+          var n0 = 0, n1 = 0, s0 = new Set(X.pD[sm[0].t]), s1 = new Set(X.pD[sm[1].t]);
+          mam.forEach(function (d) { if (s0.has(d)) n0++; else if (s1.has(d)) n1++; });
+          if (Math.max(n0, n1) >= 0.7 * mam.size) { v.jiny = true; v.smysl = n0 > n1 ? 0 : 1; }
+          return;
+        }
+        if (oborovost(X, w) < OBOROVE) return;          // obecné slovo nic nedokazuje
+        var bez = X.pD[w].filter(function (d) { return !mam.has(d); });
+        if (bez.length < Math.max(5, 0.2 * mam.size)) return;
+        var R2 = rozlozeni(X, bez), pr = 0, c = 0, j;
+        R1.kluby.forEach(function (a, k) { pr += Math.min(a, R2.kluby.get(k) || 0); });
+        if (R1.stred && R2.stred) for (j = 0; j < D; j++) c += R1.stred[j] * R2.stred[j];
+        if (pr < v.prekryv) { v.prekryv = pr; v.cos = c; }
+        if (pr <= VYR_PREKRYV && c < VYR_COS) v.jiny = true;
+      });
+    });
+  }
+  function jeJinyVyraz(X, t) { var v = X.vyrInfo && X.vyrInfo.get(t); return !!(v && v.jiny); }
+  function najdiVyznamy(X, prubeh) {
+    X.smysly = new Map(); X.smyslOd = new Map();
+    if (X.N < 300 || !X.TV) { vyrazyJine(X); return Promise.resolve(); }
+    var minDf = Math.max(20, Math.round(X.N * 0.0003)), maxDf = Math.max(minDf * 3, X.N * 0.1);
+    var kand = [];
+    for (var t = 0; t < X.kmeny.length; t++) {
+      var k = X.kmeny[t];
+      if (X.df[t] < minDf || X.df[t] > maxDf || povrch(X, t).length < 3 || /[ \d#]/.test(k) || radekTV(X, t) < 0 || oborovost(X, t) < OBOROVE) continue;
+      kand.push(t);
+    }
+    kand.sort(function (a, b) { return X.df[b] - X.df[a]; });
+    kand = kand.slice(0, SMYSL_KAND);
+    var noveRadky = [], dotcene = new Set(), i = 0;
+    function vektorDok(d) {
+      var o = d * D, n = 0, x = new Float32Array(D), j;
+      for (j = 0; j < D; j++) { x[j] = X.DV[o + j]; n += x[j] * x[j]; }
+      if (!n) return null;
+      n = Math.sqrt(n); for (j = 0; j < D; j++) x[j] /= n;
+      return x;
+    }
+    function dot(a, b) { var s = 0; for (var j = 0; j < D; j++) s += a[j] * b[j]; return s; }
+    function jedno(w) {
+      var docs = X.pD[w], n = docs.length, krok = Math.max(1, n / SMYSL_VZOREK), vz = [], vec = [], j, p;
+      for (var s = 0; s < n && vz.length < SMYSL_VZOREK; s += krok) {
+        var d = docs[Math.floor(s)], x = vektorDok(d);
+        if (x && !(X.botDoc && X.botDoc[d])) { vz.push(d); vec.push(x); }
+      }
+      var m = vz.length;
+      if (m < 24) return;
+      var mu = new Float32Array(D);
+      vec.forEach(function (x) { for (j = 0; j < D; j++) mu[j] += x[j] / m; });
+      var ok = [];
+      vec.forEach(function (x, ix) { for (j = 0; j < D; j++) x[j] -= mu[j]; if (normuj(x)) ok.push(ix); });
+      if (ok.length < 24) return;
+      vz = ok.map(function (ix) { return vz[ix]; }); vec = ok.map(function (ix) { return vec[ix]; }); m = vz.length;
+      // dvě skupiny (sférické k-means, start z nejvzdálenějších bodů)
+      var c1 = vec[0], c2 = null, min = 2;
+      vec.forEach(function (x) { var q = dot(x, c1); if (q < min) { min = q; c2 = x; } });
+      min = 2; vec.forEach(function (x) { var q = dot(x, c2); if (q < min) { min = q; c1 = x; } });
+      c1 = Float32Array.from(c1); c2 = Float32Array.from(c2);
+      var prirazeni = new Uint8Array(m);
+      for (var it = 0; it < 8; it++) {
+        var n1 = new Float32Array(D), n2 = new Float32Array(D);
+        for (p = 0; p < m; p++) { var jedna = dot(vec[p], c1) >= dot(vec[p], c2); prirazeni[p] = jedna ? 0 : 1; pricti(jedna ? n1 : n2, vec[p], 1); }
+        if (!normuj(n1) || !normuj(n2)) return;
+        c1 = n1; c2 = n2;
+      }
+      var vel = [0, 0], sil = 0;
+      for (p = 0; p < m; p++) { vel[prirazeni[p]]++; var a1 = dot(vec[p], c1), a2 = dot(vec[p], c2); sil += prirazeni[p] ? a2 - a1 : a1 - a2; }
+      sil /= m;
+      if (Math.min(vel[0], vel[1]) < Math.max(8, 0.15 * m) || sil < SMYSL_SIL) return;
+      // pojmenování: slova, která skupiny od sebe nejvíc odlišují
+      var poc = [new Map(), new Map()], lidi = [new Set(), new Set()];
+      for (p = 0; p < m; p++) {
+        var g = prirazeni[p], dd = vz[p], tt = X.dTerm[dd];
+        if (X.dA[dd]) lidi[g].add(X.dA[dd]);
+        for (var q2 = 0; q2 < tt.length; q2++) { var u = tt[q2]; if (u !== w && X.df[u] >= 3) poc[g].set(u, (poc[g].get(u) || 0) + 1); }
+      }
+      if (lidi[0].size < 3 || lidi[1].size < 3) return;
+      var smysly = [0, 1].map(function (g) {
+        var o = 1 - g, lw = new Map(), st = [];
+        poc[g].forEach(function (a, u) {
+          var bb = poc[o].get(u) || 0;
+          var lo = Math.log((a + 0.5) / (vel[g] + 1)) - Math.log((bb + 0.5) / (vel[o] + 1));
+          if (lo > 0.7 && a >= 2) lw.set(u, Math.min(3, lo));
+          if (lo > 0.9 && a >= Math.max(3, 0.1 * vel[g]) && !(X.smyslOd && X.smyslOd.has(u)) && !jeUlomek(X, u) && oborovost(X, u) >= OBOROVE &&
+              !(X.vyrInfo && X.vyrInfo.has(u))) st.push([u, lo * Math.log(1 + a)]);
+        });
+        st.sort(function (x, y) { return y[1] - x[1]; });
+        return { stitky: st.slice(0, 3).map(function (x) { return x[0]; }), lw: lw, c: g ? c2 : c1 };
+      });
+      if (smysly[0].stitky.length < 2 || smysly[1].stitky.length < 2) return;
+      // přiřadit všechny příspěvky se slovem (jen jisté)
+      var prir = [[], []];
+      for (p = 0; p < n; p++) {
+        var d2 = docs[p], x2 = vektorDok(d2);
+        if (!x2) continue;
+        for (j = 0; j < D; j++) x2[j] -= mu[j];
+        if (!normuj(x2)) continue;
+        var sk = dot(x2, smysly[0].c) - dot(x2, smysly[1].c), tt2 = X.dTerm[d2], L = 0;
+        for (var q3 = 0; q3 < tt2.length; q3++) L += (smysly[0].lw.get(tt2[q3]) || 0) - (smysly[1].lw.get(tt2[q3]) || 0);
+        var hr = L ? 0.1 : 0.2;                    // bez odlišujících slov musí být souvislost zřetelnější
+        sk += 0.15 * L;
+        if (sk >= hr) prir[0].push(d2); else if (sk <= -hr) prir[1].push(d2);
+      }
+      if (prir[0].length < 5 || prir[1].length < 5) return;
+      // významy žijí v různých částech Okouna: rozložení po klubech se smí překrývat jen málo
+      var pk = [new Map(), new Map()], prekryv = 0;
+      [0, 1].forEach(function (g) { prir[g].forEach(function (d4) { pk[g].set(X.dK[d4], (pk[g].get(X.dK[d4]) || 0) + 1 / prir[g].length); }); });
+      pk[0].forEach(function (a, kk) { prekryv += Math.min(a, pk[1].get(kk) || 0); });
+      if (prekryv > SMYSL_PREKRYV) return;
+      var zaznam = smysly.map(function (sm, g) {
+        var klic = X.kmeny[w] + '#' + (g + 1), tt3 = termId(X, klic);
+        X.povrch[klic] = [povrch(X, w), 1];
+        X.smyslOd.set(tt3, w);
+        prir[g].forEach(function (d3) { doplnTermy(X, d3, [klic], null); dotcene.add(d3); });
+        // otisk významu = slovo posunuté ke svým odlišujícím slovům
+        var v = new Float32Array(D), rw = radekTV(X, w);
+        if (rw >= 0) for (j = 0; j < D; j++) v[j] = 0.5 * X.TV[rw * D + j];
+        var top = Array.from(sm.lw.entries()).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 10);
+        top.forEach(function (x) { var ru = radekTV(X, x[0]); if (ru >= 0) for (j = 0; j < D; j++) v[j] += x[1] / 3 * X.TV[ru * D + j]; });
+        if (normuj(v)) noveRadky.push([tt3, v]);
+        return { t: tt3, stitky: sm.stitky, lw: sm.lw, n: prir[g].length };
+      });
+      X.smysly.set(w, zaznam);
+    }
+    function davka() {
+      var konec = Math.min(kand.length, i + 40);
+      for (; i < konec; i++) jedno(kand[i]);
+      prubeh('Rozlišuji významy slov… ' + Math.round(100 * i / Math.max(1, kand.length)) + ' %');
+      if (i < kand.length) return chvilka().then(davka);
+    }
+    return Promise.resolve().then(davka).then(function () {
+      vyrazyJine(X);
+      if (!noveRadky.length) return;
+      var R = X.TV.length / D, tv = new Float32Array((R + noveRadky.length) * D);
+      tv.set(X.TV);
+      var rad = new Int32Array(X.kmeny.length).fill(-1); rad.set(X.radek.subarray(0, Math.min(X.radek.length, rad.length)));
+      noveRadky.forEach(function (x, ix) { tv.set(x[1], (R + ix) * D); rad[x[0]] = R + ix; });
+      X.TV = tv; X.radek = rad;
+      dotcene.forEach(function (d) { otiskDokumentu(X, d); });
+    });
+  }
+
+  /* dotaz: které dvojice slov jsou ustálené výrazy a který význam víceznačného slova se myslí */
+  function vyrazyDotazu(X, text) {
+    var out = { vyrazy: [], casti: new Set(), smysly: [] };
+    var ts = [];
+    tokeny(text || '').forEach(function (k) { var t = X.slovnik.get(k); ts.push(t === undefined ? -1 : t); });
+    if (X.vyr) for (var i = 0; i + 1 < ts.length; i++) {
+      if (ts[i] < 0 || ts[i + 1] < 0) continue;
+      var v = X.vyr.get(ts[i] * X.vyrM + ts[i + 1]);
+      if (v !== undefined && out.vyrazy.indexOf(v) < 0) { out.vyrazy.push(v); out.casti.add(ts[i]); out.casti.add(ts[i + 1]); }
+    }
+    if (!X.smysly || !X.smysly.size) return out;
+    var videne = new Set();
+    ts.forEach(function (w) {
+      if (w < 0 || videne.has(w) || out.casti.has(w) || !X.smysly.has(w)) return;
+      videne.add(w);
+      var sm = X.smysly.get(w), ostatni = ts.filter(function (u) { return u >= 0 && u !== w; });
+      out.vyrazy.forEach(function (v) { ostatni.push(v); });
+      var sk = sm.map(function (x) {
+        var s = 0;
+        ostatni.forEach(function (u) { s += (x.lw.get(u) || 0) + 2 * Math.max(0, cosTV(X, u, x.t)); });
+        return s;
+      });
+      var auto = -1;
+      if (ostatni.length && Math.abs(sk[0] - sk[1]) >= 0.3) auto = sk[0] > sk[1] ? 0 : 1;
+      out.smysly.push({ w: w, sm: sm, auto: auto });
+    });
+    return out;
+  }
+  function popisSmyslu(X, x) { return x.stitky.slice(0, 3).map(function (t) { return povrch(X, t); }).join(', '); }
+  function jeSmysl(X, t) { return !!(X.smyslOd && X.smyslOd.has(t)); }
+
   function postavIndex(prubeh) {
     if (stavba) return stavba;
     var X = novyIndex(), seqs = [];
@@ -1840,6 +2168,8 @@
         }
         prubeh('Hledám slova rozbitá mezerami… ' + cislo(X.sOpravou || 0));
       });
+    }).then(function () {
+      return najdiVyrazy(X, seqs, prubeh);
     }).then(function () {
       lexUloz(LEX);
       podpisyUzavri(X); botiUzavri(X);
@@ -1909,6 +2239,9 @@
         }
         return davkaDokumentu();
       }).then(function () {
+        if (X.radek.length < X.kmeny.length) { var nr0 = new Int32Array(X.kmeny.length).fill(-1); nr0.set(X.radek); X.radek = nr0; }
+        return najdiVyznamy(X, prubeh);
+      }).then(function () {
         prubeh('Načítám otisky z modelu…');
         return nactiOtiskyDoIndexu(X);
       }).then(function () {
@@ -1970,7 +2303,7 @@
     for (var t = 0; t < X.radek.length; t++) if (X.radek[t] >= 0) podleRadku[X.radek[t]] = t;
     for (var r = 0; r < R; r++) {
       var tt = podleRadku[r];
-      if (X.df[tt] < 3 || X.df[tt] > maxDf || (krome && krome.has(tt))) continue;
+      if (X.df[tt] < 3 || X.df[tt] > maxDf || (krome && krome.has(tt)) || jeSmysl(X, tt) || (X.vyrInfo && X.vyrInfo.has(tt) && !jeJinyVyraz(X, tt))) continue;
       var o = r * D, s = 0;
       for (var j = 0; j < D; j++) s += X.TV[o + j] * v[j];
       if (s <= hranice && nej.length >= kolik) continue;
@@ -2031,7 +2364,13 @@
     var tPlus = q.plus ? Array.from(q.plus) : [], tLehce = q.lehce ? Array.from(q.lehce) : [], tStred = q.stredne ? Array.from(q.stredne) : [];
     // vektor dotazu
     var qv = new Float32Array(D), ma = false;
-    var zTextu = terms.length ? vektorZTermu(X, terms) : null;
+    // ustálený výraz v dotazu: význam celku, ne jeho částí („prodlužovací pes“ ≠ pes)
+    var vyrT = q.vyrazy || [], casti = q.casti || new Set();
+    var proVektor = terms.filter(function (t) { return !casti.has(t); }).concat(vyrT.filter(function (t) { return radekTV(X, t) >= 0; }));
+    if (vyrT.length && proVektor.length === vyrT.filter(function (t) { return radekTV(X, t) < 0; }).length) proVektor = terms;
+    var smAno = q.smyslAno || [], smNe = q.smyslNe || [];
+    var zTextu = proVektor.length ? vektorZTermu(X, proVektor) : null;
+    if (smAno.length) { var vsm = vektorZTermu(X, smAno); if (vsm) { if (!zTextu) zTextu = vsm; else { pricti(zTextu, vsm, 0.8); normuj(zTextu); } } }
     if (zTextu) { pricti(qv, zTextu, 1); ma = true; }
     if (tPlus.length) { var vp = vektorZTermu(X, tPlus); if (vp) { pricti(qv, vp, 0.8); ma = true; } }
     if (tStred.length) { var vs = vektorZTermu(X, tStred); if (vs) { pricti(qv, vs, terms.length ? 0.5 : 1); ma = true; } }
@@ -2043,6 +2382,8 @@
     tPlus.forEach(function (t) { if (bmT.indexOf(t) < 0) { bmT.push(t); bmW.push(1); } });
     tStred.forEach(function (t) { if (bmT.indexOf(t) < 0 && (!q.minus || !q.minus.has(t))) { bmT.push(t); bmW.push(0.7); } });
     tLehce.forEach(function (t) { if (bmT.indexOf(t) < 0 && (!q.minus || !q.minus.has(t))) { bmT.push(t); bmW.push(0.3); } });
+    vyrT.forEach(function (t) { if (bmT.indexOf(t) < 0) { bmT.push(t); bmW.push(1.5); } });
+    smAno.forEach(function (t) { if (bmT.indexOf(t) < 0) { bmT.push(t); bmW.push(0.8); } });
     var klub = q.klub != null ? X.klubIdx.get(q.klub) : null;
     if (q.klub != null && klub === undefined) return { vysledky: [], terms: terms, qv: qv, zadne: 'klub' };
     var N = X.N, bm = new Float32Array(N), avg = X.sumLen / Math.max(1, N), k1 = 1.2, b = 0.75, maxBm = 0;
@@ -2076,6 +2417,14 @@
         bm[d] += idfP * fakt * (k1 + 1) / (1 + k1 * (1 - b + b * X.dLen[d] / avg));
       });
     });
+    // zvolený význam: příspěvky v jiném významu slova jdou níž
+    var jinySmysl = null;
+    if (smNe.length) {
+      jinySmysl = new Uint8Array(N);
+      smNe.forEach(function (t) { X.pD[t].forEach(function (d) { jinySmysl[d] = 1; }); });
+      smAno.forEach(function (t) { X.pD[t].forEach(function (d) { jinySmysl[d] = 0; }); });
+      for (var dj = 0; dj < N; dj++) if (jinySmysl[dj] && presne[dj]) presne[dj]--;
+    }
     var vyrazene = new Uint8Array(N);
     if (q.minus) q.minus.forEach(function (t) { X.pD[t].forEach(function (d) { vyrazene[d] = 1; }); });
     if (q.vynech) q.vynech.forEach(function (d) { if (d < N) vyrazene[d] = 1; });
@@ -2120,6 +2469,7 @@
       if (ncos) c = (d < X.nvKap && X.nvNorm[d]) ? 0.85 * Math.max(0, (ncos[d] - nPrumer) / nRozp) + 0.15 * c : 0.6 * c;
       var sk = vahaCos * c + vahaBm * (maxBm > 0 ? bm[d] / maxBm : 0);
       if (q.obr && X.dO[d]) sk = sk * 1.3 + 0.06;          // ptá se po obrázcích
+      if (jinySmysl && jinySmysl[d]) { sk *= 0.35; c *= 0.35; }
       // pořadí: nejdřív všechna slova dotazu, pak část, pak jen podobné;
       // samotná doplněná slova („hledám i“) ani podobnost nález nevyvolají, když existuje přesný
       if (presne[d]) { if (presne[d] === 2) presnych++; kandidati.push([d, sk + 10 * presne[d], sk]); }
@@ -2134,6 +2484,7 @@
     var terms = X.dTerm[d], tfs = X.dTf[d], out = [];
     for (var i = 0; i < terms.length; i++) {
       var t = terms[i], r = t < X.radek.length ? X.radek[t] : -1, s = 0;
+      if (jeSmysl(X, t)) continue;
       if (zvyraznit.has(t)) s += 1;
       if (r >= 0 && qv) { var o = r * D, c = 0; for (var j = 0; j < D; j++) c += X.TV[o + j] * qv[j]; s += Math.max(0, c); }
       s *= (1 + Math.log(tfs[i])) * idf(X, t);
@@ -3073,7 +3424,7 @@
     slovnikModeluNacti().then(function () {
       if (SL.kmeny && SL.kmeny.length >= Math.min(4000, I.kmeny.length * 0.5)) return;
       var X = I, kand = [];
-      for (var t = 0; t < X.kmeny.length; t++) if (X.df[t] >= 5 && X.kmeny[t].length >= 3) kand.push(t);
+      for (var t = 0; t < X.kmeny.length; t++) if (X.df[t] >= 5 && X.kmeny[t].length >= 3 && !jeSmysl(X, t)) kand.push(t);
       kand.sort(function (a, b) { return X.df[b] - X.df[a]; });
       kand = kand.slice(0, 4000);
       var kmeny = kand.map(function (t) { return X.kmeny[t]; }), slova = kand.map(function (t) { return povrch(X, t); });
@@ -3110,7 +3461,7 @@
     if (r >= 0) {
       var o = r * D;
       for (var u = 0; u < X.kmeny.length; u++) {
-        if (u === t || X.df[u] < 3) continue;
+        if (u === t || X.df[u] < 3 || jeSmysl(X, u) || (X.vyrInfo && X.vyrInfo.has(u) && !jeJinyVyraz(X, u))) continue;
         var ru = X.radek[u]; if (ru < 0) continue;
         var ou = ru * D, s = 0;
         for (var j = 0; j < D; j++) s += X.TV[o + j] * X.TV[ou + j];
@@ -3161,7 +3512,7 @@
     var poRocich = {}, minRok = 9999;
     for (var d = 0; d < X.N; d++) { var r = rokDok(X, d); if (r && r < minRok) minRok = r; }
     for (var t = 0; t < X.kmeny.length; t++) {
-      if (X.df[t] < 8 || X.kmeny[t].length < 3 || /^\d+$/.test(X.kmeny[t])) continue;
+      if (X.df[t] < 8 || X.kmeny[t].length < 3 || /^\d+$/.test(X.kmeny[t]) || jeSmysl(X, t) || (X.vyrInfo && X.vyrInfo.has(t) && !jeJinyVyraz(X, t))) continue;
       var dd = X.pD[t], prvni = 9999, kluby = new Set();
       for (var i = 0; i < dd.length; i++) { var y = rokDok(X, dd[i]); if (y && y < prvni) prvni = y; if (kluby.size < 3) kluby.add(X.dK[dd[i]]); }
       if (kluby.size < 3 || prvni <= minRok + 1 || prvni === 9999) continue;
@@ -3946,6 +4297,7 @@
     '.hbp-priklady .hbp-sl{border:1px solid var(--hb-line,rgba(0,0,0,.1));border-radius:999px;padding:3px 10px}',
     '.hbp-tise{color:var(--hb-ink-3,#888);font-size:.74rem}',
     '.hbp-mezery{font-size:.8rem;color:var(--hb-ink-2,#555);margin-right:10px}',
+    '.hbp-vyznam-radek{margin:4px 0 8px}.hbp-vyznam-radek>small{display:block;margin-left:4px}.hbp-vyznam .hbp-tise{margin:0 2px}',
     '.hbp-radek-tl{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}',
     '.hbp__vic{display:block;margin:10px auto 0}',
     '.hbp__tl{height:26px;padding:0 9px;border:1px solid var(--hb-line-strong,rgba(0,0,0,.16));border-radius:8px;background:var(--hb-surface,#fff);color:inherit;font:600 .72rem/1 inherit;white-space:nowrap;cursor:pointer}',
@@ -4219,6 +4571,7 @@
     hq = { text: t, textSlova: uv.mimo, fraze: uv.fraze, plus: new Set(), minus: new Set(), minusSlova: minus, navrhy: [], pos: [], neg: new Set(), proud: -1, podobne: null, vysledky: [], proudy: [], ukazano: 30, terms: [], qv: null,
       pise: !!pise, obr: RE_CHCI_OBR.test(t), jenObr: false };
     if (stare && stare.nvText) { hq.nvText = stare.nvText; hq.nvDotaz = stare.nvDotaz; }
+    hq.volba = stare && stare.volba ? stare.volba : {};
     spust(true);
   }
   function podobne(a) {
@@ -4370,10 +4723,21 @@
     hq.frazeEkv = pojmy.ekv;
     pojmy.slova.forEach(function (t) { if (!hq.minus.has(t)) stredne.add(t); });
     pojmy.fraze.forEach(function (F) { var z = X.frazeOver && X.frazeOver.get(F.klic); F.over = z && z.N === X.N ? z : null; });
-    var q = { text: textSlova, fraze: pojmy.fraze, plus: hq.plus, minus: hq.minus, lehce: lehce, stredne: stredne, vektory: vektory, klub: aktualniRozsah(), vynech: vynech, nv: neuron ? vektorDotazuNV(X) : null, obr: hq.obr };
+    // výrazy a významy
+    var vz = vyrazyDotazu(X, textSlova);
+    hq.vyrazy = vz.vyrazy; hq.vyznamy = vz.smysly;
+    if (!hq.volba) hq.volba = {};
+    var smAno = [], smNe = [];
+    vz.smysly.forEach(function (s0) {
+      var g = hq.volba[s0.w] != null ? hq.volba[s0.w] : s0.auto;
+      s0.zvolen = g;
+      if (g === 0 || g === 1) { smAno.push(s0.sm[g].t); smNe.push(s0.sm[1 - g].t); }
+    });
+    var q = { vyrazy: vz.vyrazy, casti: vz.casti, smyslAno: smAno, smyslNe: smNe, text: textSlova, fraze: pojmy.fraze, plus: hq.plus, minus: hq.minus, lehce: lehce, stredne: stredne, vektory: vektory, klub: aktualniRozsah(), vynech: vynech, nv: neuron ? vektorDotazuNV(X) : null, obr: hq.obr };
     var r = hledej(X, q);
     if (noveNavrhy && r.qv) {
       var krome = new Set(r.terms);
+      (hq.vyrazy || []).forEach(function (t) { krome.add(t); });
       hq.plus.forEach(function (t) { krome.add(t); });
       okoT.forEach(function (t) { krome.add(t); });
       stredne.forEach(function (t) { krome.add(t); });
@@ -4418,6 +4782,30 @@
       var ob = obdobyFraze(f.kmeny).map(function (c) { return c.text; });
       sp.append(el('span', 'hbp-nap__st', 'pojem'), document.createTextNode(' „' + f.text + '“' + (ob.length ? ' = i ' + ob.slice(0, 5).join(', ') : '')));
       radekSlov.appendChild(sp); nic = false;
+    });
+    // ustálené výrazy: hledá se celek („prodlužovací pes“ je kabel, ne zvíře)
+    (hq.vyrazy || []).filter(function (t) { return jeJinyVyraz(X, t); }).slice(0, 2).forEach(function (t) {
+      var sp = el('span', 'hbp-mezery');
+      sp.title = 'Tahle slova spolu na Okounu tvoří ustálené spojení s vlastním významem – hledá se jako celek';
+      sp.append(el('span', 'hbp-nap__st', 'výraz'), document.createTextNode(' „' + povrch(X, t) + '“'));
+      radekSlov.appendChild(sp); nic = false;
+    });
+    // víceznačné slovo: volba významu (klik = jen tento, znovu = oba)
+    (hq.vyznamy || []).slice(0, 2).forEach(function (s0) {
+      var r0 = el('span', 'hbp-nap hbp-vyznam');
+      r0.appendChild(el('span', 'hbp-nap__st', povrch(X, s0.w) + ' v souvislosti'));
+      s0.sm.forEach(function (x, g) {
+        var on = s0.zvolen === g;
+        var b = tlac('hbp-sl', popisSmyslu(X, x), on ? 'Hledat „' + povrch(X, s0.w) + '“ v obou významech' : 'Hledat „' + povrch(X, s0.w) + '“ jen v tomhle významu (' + pocetSlovem(x.n, 'příspěvek', 'příspěvky', 'příspěvků') + ')', function () {
+          hq.volba[s0.w] = on ? -2 : g;
+          spust(false);
+        });
+        b.setAttribute('aria-pressed', String(on));
+        if (on && s0.auto === g && hq.volba[s0.w] == null) b.title += ' · vybráno podle ostatních slov dotazu';
+        r0.appendChild(b);
+        if (g === 0) r0.appendChild(el('span', 'hbp-tise', ' · '));
+      });
+      radekSlov.appendChild(r0); nic = false;
     });
     // dotaz s rozbitými mezerami: jak ho Paměť přečetla
     (hq.mezery || []).slice(0, 2).forEach(function (o) {
@@ -4955,7 +5343,8 @@
     return b;
   }
   function kartaSlova(X, slovo, cil) {
-    var k = tokeny(slovo)[0], t = k ? X.slovnik.get(k) : undefined;
+    var tks = tokeny(slovo), k = tks[0], t = k ? X.slovnik.get(k) : undefined;
+    if (tks.length >= 2 && X.slovnik.get(tks[0] + ' ' + tks[1]) !== undefined) t = X.slovnik.get(tks[0] + ' ' + tks[1]);   // ustálený výraz
     var hesla = okoHesla(slovo);
     hesla.slice(0, 2).forEach(function (h) {
       var a = el('a', 'hbp-oko-vysv'); a.href = h.t; a.target = '_blank'; a.rel = 'noopener';
@@ -4982,6 +5371,17 @@
       a2.href = odkaz(X.kluby[X.dK[prvni]], X.ids[prvni]);
       cil.appendChild(a2);
     }
+    var vi = X.vyrInfo && X.vyrInfo.get(t);
+    if (vi && vi.jiny) cil.appendChild(el('p', 'hbp-tise', 'Ustálené spojení: „' + povrch(X, vi.x) + '“ a „' + povrch(X, vi.y) + '“ tu spolu chodí mnohem častěji, než by odpovídalo náhodě, a znamenají dohromady něco vlastního.'));
+    kartaVyznamu(X, t, cil, vsech, ys);
+    var vyr = X.vyrSlova && X.vyrSlova.get(t);
+    vyr = (vyr || []).filter(function (v) { return jeJinyVyraz(X, v); });
+    if (vyr.length) {
+      cil.appendChild(el('h4', null, 'Ustálená spojení'));
+      var cv = el('div', 'hbp-chipy');
+      vyr.slice().sort(function (a, b) { return X.df[b] - X.df[a]; }).slice(0, 12).forEach(function (v) { cv.appendChild(chipSlova(X, v)); });
+      cil.appendChild(cv);
+    }
     var syn = synonyma(X, t, 14);
     if (syn.length) {
       cil.appendChild(el('h4', null, 'Říká se tomu i · pojí se s'));
@@ -4997,7 +5397,52 @@
     var b = tlac('hbp-sl hbp-sl--ram', '⌕ Hledat „' + povrch(X, t) + '“', 'Hledat v paměti', function () { hledejText(povrch(X, t)); });
     cil.appendChild(b);
   }
+  /* významy slova: každý se svými slovy, během let a kluby */
+  function kartaVyznamu(X, t, cil, vsech, ys) {
+    var sm = X.smysly && X.smysly.get(t);
+    if (!sm) return;
+    cil.appendChild(el('h4', null, 'Významy na Okounu'));
+    cil.appendChild(el('p', 'hbp-tise', 'Paměť si všimla, že se tohle slovo tu říká ve dvou různých souvislostech. Pojmenovává je slovy, která je od sebe nejvíc odlišují.'));
+    var omez = omezene(), od = ys.length ? Math.min.apply(null, ys) : 0, po = ys.length ? Math.max.apply(null, ys) : 0;
+    sm.forEach(function (x) {
+      var row = el('div', 'hbp-vyznam-radek'), roky = {}, kl = new Map();
+      X.pD[x.t].forEach(function (d) { var y = rokDok(X, d); if (y) roky[y] = (roky[y] || 0) + 1; kl.set(X.dK[d], (kl.get(X.dK[d]) || 0) + 1); });
+      var podil = {}; ys.forEach(function (y) { podil[y] = (roky[y] || 0) / vsech[y]; });
+      var hl = el('div', 'hbp-slovo-cas');
+      hl.appendChild(tlac('hbp-sl hbp-sl--ram', popisSmyslu(X, x), 'Hledat „' + povrch(X, t) + '“ v tomhle významu', function () {
+        if (hq) { hq.volba = hq.volba || {}; hq.volba[t] = sm.indexOf(x); }   // nový dotaz si volbu převezme
+        hledejText(povrch(X, t));
+      }));
+      if (ys.length) hl.appendChild(sparkline(podil, od, po));
+      hl.appendChild(el('small', null, pocetSlovem(x.n, 'příspěvek', 'příspěvky', 'příspěvků')));
+      row.appendChild(hl);
+      var top = Array.from(kl.entries()).filter(function (z) { return !omez[X.kluby[z[0]]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 4);
+      if (top.length) row.appendChild(el('small', 'hbp-tise', 'hlavně v: ' + top.map(function (z) { return nazvyKlubu[X.kluby[z[0]]] || X.kluby[z[0]]; }).join(', ')));
+      cil.appendChild(row);
+    });
+  }
   function slovaPrisla(X, cil) {
+    // ustálená spojení a víceznačná slova – co Paměť pochopila navíc
+    if (X.vyrInfo && X.vyrInfo.size && Array.from(X.vyrInfo.values()).some(function (v) { return v.jiny; })) {
+      cil.appendChild(el('h4', null, 'Ustálená spojení Okouna'));
+      cil.appendChild(el('p', 'hbp-tise', 'Dvojice slov, které tu dohromady znamenají něco jiného než každé zvlášť (psali je aspoň tři lidé).'));
+      var cv = el('div', 'hbp-chipy'), vs = [];
+      X.vyrInfo.forEach(function (v, tt) { if (v.jiny && !jeBezne(povrch(X, tt))) vs.push([tt, v.n * v.npmi]); });
+      vs.sort(function (a, b) { return b[1] - a[1]; }).slice(0, 30).forEach(function (x) { cv.appendChild(chipSlova(X, x[0])); });
+      cil.appendChild(cv);
+    }
+    if (X.smysly && X.smysly.size) {
+      cil.appendChild(el('h4', null, 'Slova s více významy'));
+      var sv = [];
+      X.smysly.forEach(function (sm, w) { sv.push([w, Math.min(sm[0].n, sm[1].n)]); });
+      sv.sort(function (a, b) { return b[1] - a[1]; }).slice(0, 15).forEach(function (x) {
+        var sm = X.smysly.get(x[0]), row = el('div', 'hbp-rok');
+        row.appendChild(chipSlova(X, x[0]));
+        row.appendChild(el('small', 'hbp-tise', popisSmyslu(X, sm[0]) + '  ×  ' + popisSmyslu(X, sm[1])));
+        cil.appendChild(row);
+      });
+    }
+
     cil.appendChild(el('h4', null, 'Slova, která na Okoun přišla'));
     cil.appendChild(el('p', 'hbp-tise', 'Rok, kdy se slovo v paměti objevilo poprvé a pak se rozšířilo aspoň do tří klubů.'));
     var roky = slovaKteraPrisla(X);
