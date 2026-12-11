@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.65
+// @version      0.66
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -96,7 +96,7 @@
     opuPruh: true,          // pruh opu pod polem pro psaní příspěvku (nahrát, nedávné, moje galerie)
     hledani: true,          // hledání: připnuté nahoře / plovoucí (úchyt ⠿, 📌)
     datumyStran: true,      // stránkování bez čísel (hluboká historie) dostane krátká data
-    rozbiteObrazky: true,   // obrázek, který se nenačte, úplně zmizí (žádná ikonka, žádné místo)
+    rozbiteObrazky: true,   // obrázek, který se nenačte ani na druhý pokus, zmizí i s prázdným rámečkem; zůstane jen tichá poznámka s odkazem
     tvare: true,            // titulní strana: ikony naposledy aktivních v hlavní dlaždici
     sit: true,              // 🕸 síť příbuzných klubů (odkazy ze záhlaví + témata), klávesa S
     pritomni: true,         // 👁 Magické oko Okouna: Přítomní jako blok (naposledy aktivní uprostřed)
@@ -148,7 +148,7 @@
   }
   var BEZ_LIDI = DISKRETNI || ANONYM;   // nic o konkrétních lidech
 
-  var VERZE = '0.65';
+  var VERZE = '0.66';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
   if (DISKRETNI) html.setAttribute('data-hbx-diskretni', '');
@@ -3408,13 +3408,50 @@
      ====================================================================== */
   function oznacRozbity(img) {
     if (!img || img.tagName !== 'IMG' || img.classList.contains('hbx-chybi')) return;
-    if (img.closest('.hbx-dok, .hbx-paleta, .hbx-koncept, .hbx-opu')) return;
+    if (img.closest('.hbx-dok, .hbx-paleta, .hbx-koncept, .hbx-opu, .hbx-chybi-pozn')) return;
+    // jeden pokus znovu (dočasný výpadek serveru, přerušené spojení)
+    var pokus = img.getAttribute('data-hbx-znovu');
+    if (!pokus) {
+      img.setAttribute('data-hbx-znovu', '1');
+      setTimeout(function () {
+        if (!img.isConnected || img.complete && img.naturalWidth > 0) return;
+        img.setAttribute('data-hbx-znovu', '2');
+        var src = img.getAttribute('src');
+        if (src) img.setAttribute('src', src);
+        // když prohlížeč chybu podruhé neohlásí, rozhodne kontrola po chvíli
+        setTimeout(function () { if (img.isConnected && img.complete && img.naturalWidth === 0) oznacRozbity(img); }, 5000);
+      }, 4000);
+      return;
+    }
+    if (pokus !== '2' || img.complete && img.naturalWidth > 0) return;
     img.classList.add('hbx-chybi');
-    var obal = img.closest('.okimg-sized');
-    if (obal) obal.classList.add('hbx-chybi');
-    var odkaz = img.closest('a');
-    if (odkaz && !odkaz.textContent.trim() && odkaz.querySelectorAll('img:not(.hbx-chybi)').length === 0) odkaz.classList.add('hbx-chybi');
+    // schovej i obal, který bez obrázku nic nenese (rámeček, odkaz, prázdný čtverec)
+    var stop = img.closest('.markdown, .html-body, .body, .🐟-content, article.post') || document.body;
+    var kus = img;
+    while (kus.parentElement && kus.parentElement !== stop && jenObal(kus.parentElement)) kus = kus.parentElement;
+    kus.classList.add('hbx-chybi');
+    var sObrazkem = img.closest('.okimg-sized');
+    if (sObrazkem) sObrazkem.classList.add('hbx-chybi');
+    // nenápadná stopa, že tu obrázek byl (s odkazem na původní adresu)
+    if (ANONYM || !img.closest('article.post')) return;
+    var odkaz = img.closest('a[href]');
+    var adresa = odkaz ? odkaz.getAttribute('href') : img.getAttribute('src');
+    if (kus.nextElementSibling && kus.nextElementSibling.classList.contains('hbx-chybi-pozn')) return;
+    var pozn = el('a', 'hbx-chybi-pozn', 'obrázek už není dostupný');
+    pozn.href = adresa || '#';
+    pozn.target = '_blank';
+    pozn.rel = 'noopener noreferrer';
+    pozn.title = adresa ? 'Původní adresa: ' + adresa : 'Obrázek se nepodařilo načíst';
+    kus.parentNode.insertBefore(pozn, kus.nextSibling);
   }
+  // obal je „prázdný“, když kromě rozbitých obrázků nenese text (holá adresa
+  // se nepočítá) ani jiný obrázek, video či vložený obsah
+  function jenObal(n) {
+    if (n.querySelector('img:not(.hbx-chybi), video, iframe, audio, canvas, svg:not(.hbx-ikona-pin)')) return false;
+    var t = (n.textContent || '').replace(/\s+/g, ' ').trim();
+    return !t || /^(https?:\/\/|www\.)\S+$/i.test(t);
+  }
+
   function modulRozbiteObrazky() {
     if (!modulRozbiteObrazky.hotovo) {
       modulRozbiteObrazky.hotovo = true;

@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro nový Okoun (kapybara.okoun.cz, od přechodu www.okoun.cz)
-   verze 1.58.3
+   verze 1.59
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -9963,6 +9963,32 @@ html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-dok__dalsi:is(:
    i tam, kde Okoun zaoblení nepočítá z --🐟-radius-avatar. */
 html[data-ui-mode="standard"] :is(span.avatar, .avatar-shell, .avatar-button, .avatar-trigger, .avatar-letter),
 html[data-ui-mode="standard"] :is(span.avatar, .avatar-shell, .avatar-button, .avatar-trigger) img { border-radius: 50%; }
+
+
+/* === §59 Zmizelý obrázek: místo prázdného rámečku tichá poznámka ========= */
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"])[data-hbx] .hbx-chybi-pozn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0;
+  padding: 1px 9px;
+  border: 1px dashed var(--hb-line-strong, #999);
+  border-radius: 8px;
+  color: var(--hb-ink-3, #777);
+  font-size: .76rem;
+  font-style: italic;
+  text-decoration: none;
+}
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"])[data-hbx] .hbx-chybi-pozn::before {
+  content: "";
+  width: 12px;
+  height: 10px;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+  background: linear-gradient(135deg, transparent 45%, currentColor 45%, currentColor 55%, transparent 55%);
+  opacity: .7;
+}
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"])[data-hbx] .hbx-chybi-pozn:is(:hover, :focus-visible) { color: var(--hb-ink-2, #555); border-color: var(--hb-primary, #4a8); }
 
 html[data-hbx-anonym] :is(#hbx-dok-doplnku, .hbx-hledani-ovl, .hbx-dok-btn, .hbx-cas-btn, .hbx-tlacitka-rada, .hbx-pruh-ovl, .hbx-skupina, .hbx-dok, .hbs-btn, .hbm-btn, .hbp-btn) { display: none !important; } /* !important: doplňky si tlačítka stylují samy (i !important); nepřihlášený je nesmí vidět nikde */
 
