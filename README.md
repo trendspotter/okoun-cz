@@ -4,8 +4,8 @@ Klidnější a modernější vzhled pro nového Okouna (kapybara.okoun.cz, po p�
 
 | Soubor | Co to je | Verze |
 |---|---|---|
-| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.57.2 |
-| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.57.2 |
+| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.57.3 |
+| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.57.3 |
 | `okoun-kapybara-plus.user.js` | **kapybara+**: plovoucí okna, paleta, stroj času, emoce, síť klubů, Magické oko… | 0.62 |
 | `okoun-kapybara-site.user.js` | **📡 Sítě**: čtečka Mastodonu, Bluesky, Lemmy, Bílých myší a RSS | 0.2.3 |
 | `okoun-kapybara-mapa.user.js` | **🗺 Mapa**: místa z příspěvků na mapě přímo v Okounovi | 0.1.5 |
@@ -126,6 +126,7 @@ Když někdo v příspěvku ukáže místo (odkaz na Mapy.com, Google, OSM nebo 
 
 ## Poslední změny
 - **Sítě 0.2.3, Mapa 0.1.5, AI 0.1.4** – jen pro přihlášené: nepřihlášenému se doplněk vůbec nespustí (žádné tlačítko, okno ani čtení na pozadí), po odhlášení se zavře a skryje.
+- **1.57.3** – Okounova dialogová okna (třeba „Upozornění na obsah“ u obrázků 18+) vypadají jako naše plovoucí okna: tenký okraj, hlavička s linkou, kulaté zavírací tlačítko.
 - **1.57.2** – na stránce vlákna je zase vidět jemný tón nálady u příspěvků (1.57 ho u nepřečtených omylem smazala).
 - **1.57.1** – úchyt „vytáhnout vlákno do plovoucího okna“ je zase dobře vidět: kulatý štítek se špendlíkem nahoře uprostřed vlákna (nový Okoun ho smrskl na tenkou čárku přes avatar).
 - **1.57** – nová stránka vlákna je klidnější: avatary jsou zase kulaté a sedí na čáře větve, odpověď nemá dvojí rámeček ani oranžovou čáru (nepřečtené poznáš podle jemného tónu a tečky u jména), příspěvek, na který vede odkaz, má jen tenký obrys. Seznamy „Nejnovější diskuse“ a „Starší vlákna“ pod vláknem jsou tiché řádky: avatar, jméno, čas vpravo, dva řádky textu, klikací celý řádek.
