@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro nový Okoun (kapybara.okoun.cz, od přechodu www.okoun.cz)
-   verze 1.56
+   verze 1.57
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -9696,5 +9696,147 @@ html[data-ui-mode="standard"] .board-admin .🐟-button--error { border-radius: 
 /* --- Nepřihlášený (kapybara+ dává html[data-hbx-anonym]): žádný pruh nástrojů,
    žádná tlačítka skriptů a doplňků. Lišta klubu zůstává taková, jakou ji dělá
    Okoun (hledání, zobrazení, stránkování v obsahu). Platí ve všech vzhledech. --- */
+
+/* === §55 Stránka vlákna (/boards/…/t/ID) a „Nejnovější diskuse“ ===========
+   Nová stránka vlákna kreslí větve vlastními čarami (--thread-axis 24px).
+   Zde: avatar vždy kulatý a na ose čáry, žádné dvojité rámečky a čáry,
+   nepřečtené jen jemným tónem plochy, fokus řádku jako tenký obrys. */
+html[data-ui-mode="standard"] :is(.thread-page, .thread-page .thread-rows, .thread-page .thread-row, .thread-page .post-slot) { --thread-avatar: 28px; }
+html[data-ui-mode="standard"] .thread-page { --🐟-unread-soft: color-mix(in srgb, var(--hb-hot) 7%, transparent); }
+@supports not (color: color-mix(in srgb, red, blue)) { html[data-ui-mode="standard"] .thread-page { --🐟-unread-soft: var(--hb-surface-2); } }
+html[data-ui-mode="standard"] .thread-page article.post { --🐟-space-post-avatar-col: calc(var(--thread-axis, 24px) * 2); }
+html[data-ui-mode="standard"] .thread-page article.post .avatar-col {
+  width: calc(var(--thread-axis, 24px) * 2);
+  overflow: visible;
+}
+html[data-ui-mode="standard"] .thread-page article.post .avatar-col .avatar {
+  flex: none;
+  width: var(--thread-root-avatar, 44px);
+  height: var(--thread-root-avatar, 44px);
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+}
+html[data-ui-mode="standard"] .thread-page .reply-row article.post .avatar-col .avatar {
+  width: var(--thread-avatar, 28px);
+  height: var(--thread-avatar, 28px);
+}
+html[data-ui-mode="standard"] .thread-page article.post .avatar-col .avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+html[data-ui-mode="standard"] .thread-page article.post .avatar-trigger { height: auto; align-self: flex-start; }
+/* nepřečtené: jen tón plochy od aplikace, bez naší oranžové čáry a bubliny */
+html[data-ui-mode="standard"] .thread-page article.post.unread .body-wrap {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+html[data-ui-mode="standard"] .thread-page article.post.unread .post-header .author::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--hb-hot);
+  vertical-align: middle;
+}
+/* řádek s fokusem (odkaz na příspěvek, klávesnice): tenký obrys jen kolem příspěvku */
+html[data-ui-mode="standard"] .thread-page .thread-row:focus-visible {
+  outline: none;
+  box-shadow: none;
+  border-left-color: transparent;
+}
+html[data-ui-mode="standard"] .thread-page .thread-row:focus-visible .post-main {
+  outline: 1px solid color-mix(in srgb, var(--hb-primary) 45%, transparent);
+  outline-offset: 4px;
+  border-radius: var(--hb-r-s);
+}
+@supports not (color: color-mix(in srgb, red, blue)) { html[data-ui-mode="standard"] .thread-page .thread-row:focus-visible .post-main { outline-color: var(--hb-line-strong); } }
+html[data-ui-mode="standard"] .thread-page article.post:has(:focus-visible) .body-wrap { box-shadow: none; }
+/* sbalené větve: tichý štítek */
+html[data-ui-mode="standard"] .thread-page .collapsed .summary {
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-r-m);
+  font-size: .82rem;
+  color: var(--hb-ink-2);
+}
+html[data-ui-mode="standard"] .thread-page .collapsed .summary:hover { border-color: var(--hb-line-strong); }
+html[data-ui-mode="standard"] .thread-page .toggle-disc { border-color: var(--hb-line); color: var(--hb-ink-3); }
+
+/* „Nejnovější diskuse“ / „Starší vlákna“ pod vláknem: tiché řádky */
+html[data-ui-mode="standard"] .board-thread-sections { display: grid; gap: 22px; margin-top: 32px; }
+html[data-ui-mode="standard"] .board-thread-sections .section-heading {
+  margin: 0 0 8px;
+  font: 700 .72rem/1.2 var(--hb-font-ui);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--hb-ink-3);
+}
+html[data-ui-mode="standard"] .board-thread-sections .section-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+html[data-ui-mode="standard"] .board-thread-sections .post-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--hb-r-s);
+  transition: background-color .15s var(--hb-ease);
+}
+html[data-ui-mode="standard"] .board-thread-sections .post-row:hover { background: var(--hb-surface-2); }
+html[data-ui-mode="standard"] .board-thread-sections .post-row .row-activate {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+html[data-ui-mode="standard"] .board-thread-sections .post-row .row-activate:focus-visible { outline: 2px solid var(--hb-primary); outline-offset: -2px; }
+html[data-ui-mode="standard"] .board-thread-sections .post-row > .avatar { position: relative; z-index: 2; flex: none; }
+html[data-ui-mode="standard"] .board-thread-sections .post-row .avatar-trigger { display: block; padding: 0; border: 0; border-radius: 50%; background: none; }
+html[data-ui-mode="standard"] .board-thread-sections .post-row .avatar .avatar,
+html[data-ui-mode="standard"] .board-thread-sections .post-row .avatar img {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+html[data-ui-mode="standard"] .board-thread-sections .post-row .content { display: grid; gap: 2px; flex: 1 1 auto; min-width: 0; }
+html[data-ui-mode="standard"] .board-thread-sections .post-row .header { display: flex; align-items: baseline; gap: 8px; margin: 0; }
+html[data-ui-mode="standard"] .board-thread-sections .post-row .author { font-weight: 700; font-size: .86rem; color: var(--hb-ink); }
+html[data-ui-mode="standard"] .board-thread-sections .post-row .timestamp {
+  margin-left: auto;
+  color: var(--hb-ink-3);
+  font-size: .72rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+html[data-ui-mode="standard"] .board-thread-sections .post-row .post-title { font-weight: 700; font-size: .9rem; line-height: 1.3; color: var(--hb-ink); }
+html[data-ui-mode="standard"] .board-thread-sections .post-row .body-row { margin: 0; min-width: 0; }
+html[data-ui-mode="standard"] .board-thread-sections .post-row .excerpt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin: 0;
+  color: var(--hb-ink-2);
+  font-size: .85rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+html[data-ui-mode="standard"] .board-thread-sections .post-row .excerpt:empty { display: none; }
+
 html[data-hbx-anonym] :is(#hbx-dok-doplnku, .hbx-hledani-ovl, .hbx-dok-btn, .hbx-cas-btn, .hbx-tlacitka-rada, .hbx-pruh-ovl, .hbx-skupina, .hbx-dok, .hbs-btn, .hbm-btn, .hbp-btn) { display: none !important; } /* !important: doplňky si tlačítka stylují samy (i !important); nepřihlášený je nesmí vidět nikde */
 

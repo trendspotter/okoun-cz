@@ -4,8 +4,8 @@ Klidnější a modernější vzhled pro nového Okouna (kapybara.okoun.cz, po p�
 
 | Soubor | Co to je | Verze |
 |---|---|---|
-| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.56 |
-| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.56 |
+| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.57 |
+| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.57 |
 | `okoun-kapybara-plus.user.js` | **kapybara+**: plovoucí okna, paleta, stroj času, emoce, síť klubů, Magické oko… | 0.62 |
 | `okoun-kapybara-site.user.js` | **📡 Sítě**: čtečka Mastodonu, Bluesky, Lemmy, Bílých myší a RSS | 0.2.3 |
 | `okoun-kapybara-mapa.user.js` | **🗺 Mapa**: místa z příspěvků na mapě přímo v Okounovi | 0.1.5 |
@@ -126,6 +126,7 @@ Když někdo v příspěvku ukáže místo (odkaz na Mapy.com, Google, OSM nebo 
 
 ## Poslední změny
 - **Sítě 0.2.3, Mapa 0.1.5, AI 0.1.4** – jen pro přihlášené: nepřihlášenému se doplněk vůbec nespustí (žádné tlačítko, okno ani čtení na pozadí), po odhlášení se zavře a skryje.
+- **1.57** – nová stránka vlákna je klidnější: avatary jsou zase kulaté a sedí na čáře větve, odpověď nemá dvojí rámeček ani oranžovou čáru (nepřečtené poznáš podle jemného tónu a tečky u jména), příspěvek, na který vede odkaz, má jen tenký obrys. Seznamy „Nejnovější diskuse“ a „Starší vlákna“ pod vláknem jsou tiché řádky: avatar, jméno, čas vpravo, dva řádky textu, klikací celý řádek.
 - **1.56** – nepřihlášený nevidí pruh nástrojů ani žádná tlačítka skriptů a doplňků: lišta klubu zůstane taková, jakou ji dělá Okoun (hledání, zobrazení a stránkování v obsahu). Ve vzhledu Zapškle konzervativní je řada doplňků zase malá vlevo dole a kolečka vláken vpravo dole (1.51 je omylem roztáhla přes pravý okraj).
 - **1.55 / skript 0.62** – obsah už nezajíždí pod pruh vpravo (Okoun natvrdo rušil odsazení stránky vpravo) a okraje kolem obsahu jsou užší; pruh vpravo jde uvolnit a přetáhnout kamkoli (⠿ nahoře, špendlík ho vrátí); ovládání klubu má logická místa: ☆ Oblíbit a ⋯ Klub hned za názvem klubu, přepínač vlákna / chronologicky ve skupině Čtení; Moje kluby mají vlastní ikonu (☰), ★ patří jen oblíbeným; nastylovaná stránka Nastavení klubu (záložky, karta, editor uvítací zprávy s náhledem, nebezpečná zóna) – a její záložky už styl neschovává.
 - **1.54 / skript 0.61** – rychlejší běh: kapybara+ se v klidu sama dokola probouzela (4× za vteřinu přestavovala tlačítka), teď spí, dokud se na stránce opravdu něco nezmění; nejdražší pravidla stylu (vlákna se 3+ příspěvky, zvýraznění vlákna s fokusem) prohlížeč nepřepočítává při každé změně stránky – v klubu zhruba 2,5× méně práce. Firefox 115 beze změny. Okna doplňků (Sítě, Mapa, Paměť, Ozvěny, AI) se otevírají vlevo od pruhu nástrojů.
