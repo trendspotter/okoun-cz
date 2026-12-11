@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro nový Okoun (kapybara.okoun.cz, od přechodu www.okoun.cz)
-   verze 1.58.2
+   verze 1.58.3
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -92,7 +92,7 @@ html[data-ui-mode="standard"] {
   --🐟-font-family: var(--hb-font-ui);
   --🐟-content-font: var(--hb-font-read);
   --🐟-heading-font: var(--hb-font-display);
-  --🐟-radius-avatar: 30%;
+  --🐟-radius-avatar: 50%;   /* lidé = vždy kruh, kluby = zaoblený čtverec */
 }
 
 /* HLUBINA – tmavé téma */
@@ -9956,6 +9956,13 @@ html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-dok__dalsi:is(:
     html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]):has(.mobile-bottom-nav) .hbx-dok { --hbx-dok-b0: 76px; }
   }
 }
+
+
+/* === §58 Jedno pravidlo tvarů: člověk = kruh, klub = zaoblený čtverec ======
+   Avatar je všude kruh (příspěvky, karta profilu, Přítomní, účet, seznamy),
+   i tam, kde Okoun zaoblení nepočítá z --🐟-radius-avatar. */
+html[data-ui-mode="standard"] :is(span.avatar, .avatar-shell, .avatar-button, .avatar-trigger, .avatar-letter),
+html[data-ui-mode="standard"] :is(span.avatar, .avatar-shell, .avatar-button, .avatar-trigger) img { border-radius: 50%; }
 
 html[data-hbx-anonym] :is(#hbx-dok-doplnku, .hbx-hledani-ovl, .hbx-dok-btn, .hbx-cas-btn, .hbx-tlacitka-rada, .hbx-pruh-ovl, .hbx-skupina, .hbx-dok, .hbs-btn, .hbm-btn, .hbp-btn) { display: none !important; } /* !important: doplňky si tlačítka stylují samy (i !important); nepřihlášený je nesmí vidět nikde */
 
