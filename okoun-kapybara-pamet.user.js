@@ -68,6 +68,14 @@
     jednou přepočítají samy. Adresy se poznají i bez http a www podle
     tvaru (youtu.be/…, idnes.cz/…, seznam.cz), konec věty bez mezery
     („pes.To je“) za adresu nepovažuje.
+    Pravidla indexování (schvalovaná sada): anglická a slovenská spojovací
+    slova a smajlíky „xD“ pryč; kódy/ID jen od 6 znaků se 3+ číslicemi
+    (covid19, win7 zůstanou); stejné slovo vícekrát za sebou = jednou;
+    řádky se starou citací „>“ pryč (text si nově pamatuje konce řádků);
+    podpisy (stejný závěr ≥ 5 příspěvků a ≥ třetiny autorových) pryč –
+    pamatují se jen otisky; stejný příspěvek od stejného autora ve stejném
+    klubu jednou; drobné překlepy (1 písmeno, slova od 5 písmen) – „čtu i
+    jako“ správný tvar, správný dotaz najde i vzácné překlepy.
   - 0.4.6: chytřejší Memy – ne četnost, ale „memovost“: pryč adresy a
     odkazy a běžná česká spojení („vzhledem k tomu“); váží se pointa
     (obrat uzavírá větu = hláška), nosné vzácné slovo, zrod, vlny
@@ -212,7 +220,14 @@
    'ci clanek clanku co coz cz dalsi dnes do ho i jak jako jake jaky je jeho jej jeji jejich jen jeste jestli ji jine jiz jsem jses jsi jsme jsou jste ' +
    'k kam kde kdo kdy kdyz ke ktera ktere kteri kterou ktery ma mate me mezi mi mit mne mnou moc moje mu muj muze my na nad nam nami nas nase nasi ne nebo nebyl necht neni nez ni nic nich nim no nove novy o od ode on ona oni ono ony pak po pod podle pokud potom pouze prave pred pres pri pro proc proto protoze prvni s se si sice sve svych svym svymi ta tak take takze tam tamhle tato te tedy ten tento teto tim timto tipy to tohle toho tohoto tom tomto tomuto tu tuto tve ty tyto u uz v vam vas vase ve vice vsak vy z za zda zde ze zpet ' +
    'taky tady jo jen jenom treba proste fakt tak nejak neco nekdo nekde nekdy vsechno vsichni vsechny kazdy uplne hodne docela spis porad jeste ted pak jinak furt zase snad mozna ' +
-   'http https www com jpg png gif html').split(' ').forEach(function (w) { if (w) STOP[w] = 1; });
+   'http https www com jpg png gif html ' +
+   // angličtina a slovenština (spojovací slova; ne ta, co jsou i česká slova: had, not, len…)
+   'the and or of in on at by for with from to is are was were be been being am do does did will would can could should shall may might ' +
+   'it its this that these those there their them they we our you your he she his him her i me my an as if so but than then also very just into about ' +
+   'what when where who whom which how why all any some one no yes out up ' +
+   'sa som si sme ste su ako alebo lebo ked ktory ktora ktore ktori tiez este pre preto nie bola bolo maju toto tieto ' +
+   // smajlíky z písmen
+   'xd xdd xp').split(' ').forEach(function (w) { if (w) STOP[w] = 1; });
 
   function konci(s, x) { return s.length >= x.length && s.slice(-x.length) === x; }
   var K5 = ['ech', 'ich', 'ích', 'ého', 'ěmi', 'emi', 'ému', 'ěte', 'ete', 'ěti', 'eti', 'ího', 'iho', 'ími', 'ímu', 'imu', 'ách', 'ata', 'aty', 'ých', 'ama', 'ami', 'ové', 'ovi', 'ými'];
@@ -273,8 +288,11 @@
   var RE_CARY = /[^\s0-9a-zA-ZáčďéěíňóřšťúůýžäôĺľŕöüÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]{4,}/g;
   var RE_OPAK_ZNAK = /([^\s0-9])\1{2,}/g;
   var RE_OPAK_SLAB = /([a-záčďéěíňóřšťúůýž]{1,3}?)\1{2,}/gi;
+  var RE_CITACE = /(^|\n)[ \t]*(?:>|&gt;)[^\n]*/g;        // řádky se starou citací „> …“
   function odsumuj(t) {
-    return String(t || '').replace(RE_HTML, ' ').replace(RE_CARY, function (m) { return /[.!?…]/.test(m) ? '. ' : ' '; })
+    t = String(t || '');
+    if (t.indexOf('\n') >= 0) t = t.replace(RE_CITACE, '$1');
+    return t.replace(RE_HTML, ' ').replace(RE_CARY, function (m) { return /[.!?…]/.test(m) ? '. ' : ' '; })
       .replace(RE_OPAK_ZNAK, '$1').replace(RE_OPAK_SLAB, '$1$1');
   }
   /* Adresa se pozná i bez http a www (youtu.be/…, idnes.cz, seznam.cz/zpravy…).
@@ -293,20 +311,25 @@
     });
   }
   function jeSum(w) {
-    if (w.length >= 5 && /\d/.test(w) && /[a-zá-ž]/.test(w)) return true;          // kódy, ID, hashe
+    if (/\d/.test(w) && /[a-zá-ž]/.test(w)) {                                     // kódy, ID, hashe
+      var cislic = w.replace(/\D/g, '').length;                                   // (covid19, win7, mp3 zůstanou)
+      if (w.length >= 6 && cislic >= 3 || w.length >= 8 && /^[0-9a-f]+$/.test(w)) return true;
+    }
     if (w.length >= 6 && /^(.)\1+$/.test(w)) return true;                          // aaaaaa
     return false;
   }
   /* Text → kmeny v pořadí (bez stop-slov). Volitelně si zapamatuje
      nejčastější podobu slova pro zobrazení (povrch). */
   function tokeny(text, povrch) {
-    var out = [];
+    var out = [], pred = '';
     var m, s = cistyText(text).toLowerCase();
     RE_SLOVO.lastIndex = 0;
     while ((m = RE_SLOVO.exec(s))) {
       var w = m[0];
-      if (w.length < 2 || w.length > 40 || jeSum(w)) continue;
+      if (w.length < 2 || w.length > 40 || jeSum(w)) { pred = ''; continue; }
       var k = kmen(w);
+      if (k === pred) continue;                    // „super super super“ = jednou
+      pred = k;
       if (!k) continue;
       out.push(k);
       if (povrch) {
@@ -951,7 +974,7 @@
   function sloucit(p, stary) {
     if (!stary) { if (!p.e) p.f = 1; return true; }
     ZACHOVAT.forEach(function (k) { if (p[k] === undefined && stary[k] !== undefined) p[k] = stary[k]; });
-    if (p.x !== stary.x && p.e) { delete p.e; p.f = 1; }        // text se změnil → nový otisk
+    if (p.e && String(p.x).replace(/\s+/g, ' ') !== String(stary.x).replace(/\s+/g, ' ')) { delete p.e; p.f = 1; }        // text se změnil → nový otisk
     return false;
   }
   function dbUlozPrispevky(seznam) {
@@ -1285,9 +1308,10 @@
     if (!telo) return '';
     var k = telo.cloneNode(true);
     $$('blockquote, script, style, button, .hbp-cip, [class^="hbx"], [class^="hbm"], [class^="hbs"], .reply-ref', k).forEach(function (x) { x.remove(); });
-    $$('br, p, div, li, h1, h2, h3, h4, tr', k).forEach(function (x) { x.appendChild(document.createTextNode(' ')); });
+    $$('br, p, div, li, h1, h2, h3, h4, tr', k).forEach(function (x) { x.appendChild(document.createTextNode('\n')); });
     $$('img[alt]', k).forEach(function (i) { var a = i.getAttribute('alt'); if (a && a.length > 2 && !/^https?:/.test(a)) i.replaceWith(document.createTextNode(' ' + a + ' ')); });
-    return (k.textContent || '').replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT);
+    // konce řádků zůstanou (stará citace „>“, podpisy), jinak mezery sloučit
+    return (k.textContent || '').replace(/[^\S\n]+/g, ' ').replace(/ ?\n\s*/g, '\n').trim().slice(0, MAX_TEXT);
   }
   /* Obrázky v příspěvku. „Sdělení“ obrázku poskládáme z toho, co o něm
      víme bez dívání: popisek (alt/title), slova z názvu souboru, text
@@ -1576,16 +1600,77 @@
     if (i === undefined) { i = X.kluby.length; X.klubIdx.set(slug, i); X.kluby.push(slug); }
     return i;
   }
+  /* PODPISY: stejný závěr (2–12 slov), kterým autor končí aspoň 5 svých
+     příspěvků a aspoň třetinu všech, se neindexuje. Pamatují se jen
+     otisky (číselný hash autora a závěru), ne text. Poznají se při
+     skládání paměti a platí od dalšího složení. */
+  var RE_SL_PODPIS = /[0-9a-záčďéěíňóřšťúůýžäôĺľŕöü]+/gi;
+  var PODPISY = null;
+  function podpisy() { if (!PODPISY) PODPISY = new Set(nacti('podpisy', [])); return PODPISY; }
+  function slovaSPozici(x) {
+    var out = [], m; RE_SL_PODPIS.lastIndex = 0;
+    while ((m = RE_SL_PODPIS.exec(x)) && out.length < 2000) out.push([bezDiakritiky(m[0].toLowerCase()), m.index]);
+    return out;
+  }
+  function klicPodpisu(a, ws, k) {
+    var c = []; for (var i = ws.length - k; i < ws.length; i++) c.push(ws[i][0]);
+    return String(hash32(a + '|' + c.join(' ')));
+  }
+  function bezPodpisu(p, ws) {
+    var x = String(p.x || ''), P = podpisy();
+    if (!P.size || !p.a) return x;
+    ws = ws || slovaSPozici(x);
+    for (var k = Math.min(12, ws.length); k >= 2; k--) if (P.has(klicPodpisu(p.a, ws, k))) return x.slice(0, ws[ws.length - k][1]);
+    return x;
+  }
+  function podpisySbirej(X, p, ws) {
+    var n = ws.length, S = X.podpisStat;
+    X.autorPocet.set(p.a, (X.autorPocet.get(p.a) || 0) + 1);
+    for (var k = 2; k <= Math.min(12, n - 2); k++) {
+      var h = klicPodpisu(p.a, ws, k), c = (S.get(h) || 0) + 1;
+      S.set(h, c);
+      if (c === 2) X.podpisAutor.set(h, p.a);
+    }
+    if (S.size > 1200000) {                       // šetřit pamětí: zapomenout jednorázové konce
+      S.forEach(function (c2, h2) { if (c2 <= X.podpisPrah) { S.delete(h2); X.podpisAutor.delete(h2); } });
+      X.podpisPrah++;
+    }
+  }
+  function podpisyUzavri(X) {
+    if (!X.podpisStat) return;
+    var nove = [];
+    X.podpisStat.forEach(function (c, h) {
+      if (c < 5) return;
+      var a = X.podpisAutor.get(h), celkem = a ? X.autorPocet.get(a) || 0 : 0;
+      if (celkem && c * 3 >= celkem) nove.push(h);
+    });
+    nove = nove.slice(0, 5000);
+    uloz('podpisy', nove); PODPISY = new Set(nove);
+    X.podpisu = nove.length;
+    X.podpisStat = X.podpisAutor = X.autorPocet = null;
+  }
+  /* stejný text od stejného autora ve stejném klubu = jednou */
+  function klicDuplikatu(p, x) {
+    var t = bezDiakritiky(String(x).toLowerCase()).replace(/[^0-9a-z]+/g, ' ').trim();
+    return hash32((p.k || '') + '|' + (p.a || '') + '|' + t) * 4096 + (t.length & 4095);
+  }
   /* přidá příspěvek do slovníku a seznamů výskytů; vrátí sekvenci termů */
   function vlozDokument(X, p) {
     if (X.poId.has(p.id)) return null;
-    var tk = tokeny(p.x, X.povrch);
-    if (LEX) lexPridej(LEX, p.x);
+    var ws = p.a && (X.podpisStat || podpisy().size) ? slovaSPozici(String(p.x || '')) : null;
+    if (X.podpisStat && p.a) podpisySbirej(X, p, ws);
+    var x = bezPodpisu(p, ws);
+    if (!X.duplikaty) X.duplikaty = new Set();
+    var dup = klicDuplikatu(p, x);
+    if (X.duplikaty.has(dup)) { X.duplikatu = (X.duplikatu || 0) + 1; return null; }
+    X.duplikaty.add(dup);
+    var tk = tokeny(x, X.povrch);
+    if (LEX) lexPridej(LEX, x);
     // rozbité mezery („jduna ve čeři“): připsat, jak se to asi myslelo
-    var opr = lexAktivni() ? textOprav(p.x) : '';
+    var opr = lexAktivni() ? textOprav(x) : '';
     if (opr) X.sOpravou = (X.sOpravou || 0) + 1;
     // skrytá vrstva: co znamenají okounské pojmy, co je na obrázku, co na něj řekli ostatní
-    var navic = [opr, okoVyznam(p.x), p.ot || '', p.oh || ''].join(' ');
+    var navic = [opr, okoVyznam(x), p.ot || '', p.oh || ''].join(' ');
     if (navic.trim()) tk = tk.concat(tokeny(navic));
     if (tk.length < 1) return null;
     var d = X.N++;
@@ -1654,6 +1739,7 @@
   function postavIndex(prubeh) {
     if (stavba) return stavba;
     var X = novyIndex(), seqs = [];
+    X.podpisStat = new Map(); X.podpisAutor = new Map(); X.autorPocet = new Map(); X.podpisPrah = 1;
     var t0 = Date.now();
     prubeh = prubeh || function () {};
     var omez = omezene();
@@ -1676,7 +1762,7 @@
         for (var i = 0; i < davka.length; i++) {
           var p = davka[i], d = X.poId.get(p.id);
           if (d === undefined) continue;
-          var opr = textOprav(p.x, LEX);
+          var opr = textOprav(bezPodpisu(p), LEX);
           if (!opr) continue;
           X.sOpravou = (X.sOpravou || 0) + 1;
           doplnTermy(X, d, tokeny(opr), seqs);
@@ -1685,6 +1771,7 @@
       });
     }).then(function () {
       lexUloz(LEX);
+      podpisyUzavri(X);
       // které termy dostanou otisk
       var kandidati = [];
       for (var t = 0; t < X.kmeny.length; t++) if (X.df[t] >= 2) kandidati.push(t);
@@ -1821,6 +1908,41 @@
     }
     nej.sort(function (a, b) { return b[1] - a[1]; });
     return nej.slice(0, kolik).filter(function (x) { return x[1] > 0.12; });
+  }
+  /* DROBNÉ PŘEKLEPY (Damerau-Levenshtein, 1 úprava, slova od 5 písmen):
+     dotaz s překlepem najde správný tvar (ten musí být v paměti aspoň
+     10× častější) a správný dotaz najde i vzácné překlepy v příspěvcích. */
+  var ABECEDA = 'abcdefghijklmnopqrstuvwxyz';
+  function varianty1(k) {
+    var out = new Set(), i, c, n = k.length;
+    for (i = 0; i < n; i++) {
+      out.add(k.slice(0, i) + k.slice(i + 1));                                     // chybí
+      if (i + 1 < n) out.add(k.slice(0, i) + k[i + 1] + k[i] + k.slice(i + 2));     // prohozená
+      for (c = 0; c < 26; c++) out.add(k.slice(0, i) + ABECEDA[c] + k.slice(i + 1)); // jiné
+    }
+    for (i = 0; i <= n; i++) for (c = 0; c < 26; c++) out.add(k.slice(0, i) + ABECEDA[c] + k.slice(i)); // navíc
+    out.delete(k);
+    return out;
+  }
+  function preklepyDotazu(X, text) {
+    var out = [], videno = new Set();
+    (cistyText(text).toLowerCase().match(RE_SLOVO) || []).forEach(function (w) {
+      if (w.length < 5) return;
+      var k = kmen(w);
+      if (!k || k.length < 4 || videno.has(k)) return;
+      videno.add(k);
+      var t = X.slovnik.get(k), df = t === undefined ? 0 : X.df[t], nej = null, vzacne = [];
+      varianty1(k).forEach(function (v) {
+        var u = X.slovnik.get(v);
+        if (u === undefined) return;
+        var du = X.df[u];
+        if (du >= 3 && du >= 10 * Math.max(1, df)) { if (!nej || du > X.df[nej]) nej = u; }
+        else if (df >= 3 && df >= 10 * du && du <= Math.max(5, X.N * 0.0002)) vzacne.push(u);
+      });
+      if (nej !== null) out.push({ t: nej, oprava: true, z: w });
+      vzacne.slice(0, 3).forEach(function (u) { out.push({ t: u, oprava: false }); });
+    });
+    return out;
   }
   /* úlomek slova z klubů s rozbitými mezerami („gu“, „láš“) – nenabízet */
   function jeUlomek(X, t) {
@@ -2193,7 +2315,7 @@
   /* co dostane model: text + význam okounských pojmů + sdělení obrázku */
   function textProModel(p) {
     if (!p) return '';
-    var t = cistyText(p.x || '').replace(/\s+/g, ' ');
+    var t = cistyText(bezPodpisu(p)).replace(/\s+/g, ' ');
     var opr = textOprav(t);
     if (opr) t += ' (' + opr + ')';
     var g = okoGlosy(p.x || '');
@@ -3991,6 +4113,12 @@
         tokeny(o.nove.join(' ')).forEach(function (k) { var t = X.slovnik.get(k); if (t !== undefined && !hq.minus.has(t)) stredne.add(t); });
       });
     }
+    // drobné překlepy: dotaz s překlepem → správný tvar; správný dotaz → i překlepy v příspěvcích
+    hq.preklepy = [];
+    if (textSlova) preklepyDotazu(X, textSlova).forEach(function (o) {
+      if (hq.minus.has(o.t)) return;
+      if (o.oprava) { stredne.add(o.t); hq.preklepy.push(o); } else okoT.add(o.t);
+    });
     hq.oko.pribuzne.slice(0, 6).forEach(function (h) { termyZ(h.h, true); });
     if (!hq.doplneno) hq.doplneno = rozepsane(X);
     hq.doplneno.forEach(function (t) { stredne.add(t); });
@@ -4055,6 +4183,13 @@
       var sp = el('span', 'hbp-mezery');
       sp.title = 'V dotazu jsou mezery na neobvyklých místech – Paměť hledá i takhle';
       sp.append(el('span', 'hbp-nap__st', 'čtu i jako'), document.createTextNode(' ' + o.na.join(' ')));
+      radekSlov.appendChild(sp); nic = false;
+    });
+    // dotaz s překlepem: co Paměť hledá místo něj
+    (hq.preklepy || []).slice(0, 2).forEach(function (o) {
+      var sp = el('span', 'hbp-mezery');
+      sp.title = 'Slovo „' + o.z + '“ vypadá jako překlep – Paměť hledá i správný tvar';
+      sp.append(el('span', 'hbp-nap__st', 'čtu i jako'), document.createTextNode(' ' + povrch(X, o.t)));
       radekSlov.appendChild(sp); nic = false;
     });
     // hledám i: doplněná a příbuzná slova (klik = důraz)
