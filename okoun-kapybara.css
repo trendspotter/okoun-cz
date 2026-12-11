@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro nový Okoun (kapybara.okoun.cz, od přechodu www.okoun.cz)
-   verze 1.57
+   verze 1.57.1
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -5306,28 +5306,36 @@ html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-misto__zpet:is(
 
 /* --- 44.2 Vlákno jako plovoucí okno --- */
 html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-pin {
+  /* úchyt nahoře uprostřed okna vlákna: nepřekryje jméno vlevo ani čas vpravo;
+     flex:none – vlákno je dnes flex sloupec a tlačítko by se smrsklo na 12 px */
   position: sticky;
-  top: 6px;
+  top: 4px;
   z-index: 4;
-  float: right;
+  float: none;
+  flex: none;
+  align-self: center;
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  margin: 4px calc(-10px * var(--hb-d, 1)) -32px 0;
+  box-sizing: border-box;
+  width: 40px;
+  height: 22px;
+  min-height: 22px;
+  margin: 2px auto -24px;
   padding: 0;
-  border: 1px solid var(--hb-line);
-  border-radius: 9px;
-  background: var(--hb-surface);
+  border: 1px solid var(--hb-line-strong);
+  border-radius: 999px;
+  background: var(--hb-surface-2);
+  color: var(--hb-ink-2);
   font-size: .8rem;
   line-height: 1;
   cursor: pointer;
   opacity: 0;
-  transition: opacity .15s var(--hb-ease);
+  transition: opacity .15s var(--hb-ease), color .15s var(--hb-ease);
 }
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-pin .hbx-ikona-pin { width: 14px; height: 14px; }
 html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .threads > section.thread:is(:hover, :focus-within) > .hbx-pin,
 html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-pin:focus-visible { opacity: 1; }
-html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-pin:hover { border-color: var(--hb-primary); }
+html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-pin:hover { border-color: var(--hb-primary); color: var(--hb-primary); }
 html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-okno > .hbx-pin { display: none; }
 
 /* --- 44.14 Vlákna sbalená do lišt (▁ u vlákna, ▤ v pruhu, klávesa L) ----- */
