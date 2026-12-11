@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara · Hejna myšlenek
 // @namespace    okoun-kapybara-hejna
-// @version      0.1.2
+// @version      0.1.3
 // @description  O čem se teď na Okounu mluví napříč kluby: myšlenky, memy a vracející se spory na mapě klubů. Vrstva 💭 v okně Sítě (kapybara+) nebo samostatné okno. Staví na Paměti (okoun-kapybara-pamet), bez jmen, jen veřejné kluby, nic neodesílá.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -59,11 +59,11 @@
   if (window.__hbxHejna) return;
   window.__hbxHejna = true;
 
-  var VERZE = '0.1.2';
+  var VERZE = '0.1.3';
   var KLIC = 'hbx-hejna-';
   var html = document.documentElement;
   var DEN = 86400000;
-  var PRAH = { kluby: 3, lide: 3, prispevky: 8 };
+  var PRAH = { kluby: 3, lide: 3, prispevky: 6 };
   var OBDOBI = [['den', 'dnes', 1], ['tyden', 'týden', 7], ['mesic', 'měsíc', 30], ['rok', 'rok', 365], ['vse', '25 let', 0]];
 
   /* ---------------------------- nastavení ------------------------------ */
@@ -242,7 +242,8 @@
   // obecná slovesa a výplně, které o myšlence nic neřeknou
   ('rikal rikala rikali psal psala psali napsal napsala myslel myslela videl videla chtel chtela musel musela delal delala ' +
    'slo sel sla prisel prisla rekl rekla vidim vidis taky stejne porad furt nekdo nekomu nikdo neco nic vubec celkem ' +
-   'clovek lidi lide den dny tyden rok roky let mesic dnes vcera zitra rano vecer jednou dvakrat hned pak potom').split(' ').forEach(function (w) { STOP[w] = 1; });
+   'clovek lidi lide den dny tyden rok roky let mesic dnes vcera zitra rano vecer jednou dvakrat hned pak potom ' +
+   'diky dik dekuju dekuji radu rada rady souhlasim souhlas uvidime ahoj zdravim pozdrav otazka pravda pravdu').split(' ').forEach(function (w) { STOP[w] = 1; });
   stemCache = Object.create(null);
   var CITLIVE = {};
   ['nemoc', 'nemocnice', 'nemocný', 'rakovina', 'nádor', 'diagnóza', 'léčba', 'chemoterapie', 'onkologie', 'operace', 'infarkt', 'mrtvice',
@@ -463,7 +464,8 @@
   function analyzuj(D, prubeh) {
     var W = D.okno, B = D.pozadi, nW = W.length, nB = B.length;
     var J = jmena(W.concat(B.slice(0, 5000)));
-    var A = { D: D, J: J, nW: nW, termy: new Array(nW), cas: new Float64Array(nW), au: new Uint32Array(nW), povrch: Object.create(null),
+    var klW = {}; W.forEach(function (p) { klW[p.k] = 1; });
+    var A = { D: D, J: J, nW: nW, klubuW: Object.keys(klW).length, termy: new Array(nW), cas: new Float64Array(nW), au: new Uint32Array(nW), povrch: Object.create(null),
       df: new Map(), dfB: new Map(), post: new Map(), klT: new Map(), auT: new Map(), mysl: [], kluby: {} };
     var i = 0;
     function davkaW() {
@@ -595,6 +597,20 @@
       vysl.push(m);
     });
     vysl.forEach(function (m) { popisMyslenku(A, m); });
+    // stejná myšlenka jinými slovy: sdílí aspoň dvě ze tří hlavních slov → jedno hejno
+    for (var zmena = true; zmena;) {
+      zmena = false;
+      for (var x = 0; x < vysl.length && !zmena; x++) for (var y = x + 1; y < vysl.length && !zmena; y++) {
+        var sa = vysl[x].slova.slice(0, 3), sb = vysl[y].slova.slice(0, 3);
+        if (sa.filter(function (k) { return sb.indexOf(k) >= 0; }).length < 2) continue;
+        var o = vysl[x], m2 = vysl[y];
+        o.clenove = Array.from(new Set(o.clenove.concat(m2.clenove))).sort(function (a, b) { return a - b; });
+        o.g = o.g.concat(m2.g.filter(function (q) { return !o.g.some(function (r) { return r.k === q.k; }); })).slice(0, 8);
+        popisMyslenku(A, o);
+        vysl.splice(y, 1);
+        zmena = true;
+      }
+    }
     vysl = vysl.filter(function (m) { return m.nKl >= PRAH.kluby && m.lide >= PRAH.lide; });
     vysl.sort(function (a, b) { return b.vaha - a.vaha; });
     var skryte = new Set(nast.skryte || []);
@@ -677,21 +693,24 @@
   /* Vrací se myšlenka? Ve vzorku starších příspěvků hledá měsíce, kdy se
      o tomtéž psalo výrazně víc než jindy; aspoň dva různé roky = vrací se. */
   function ozvena(A, m) {
-    var B = A.D.pozadi;
-    if (B.length < 300 || !A.pozT) return null;
-    var sl = m.slova.slice(0, 4), mes = {};
-    for (var i = 0; i < B.length; i++) {
-      var t = A.pozT[i], n = 0;
-      for (var j = 0; j < sl.length; j++) if (t.indexOf(sl[j]) >= 0) n++;
-      if (n >= Math.min(2, sl.length)) { var d = new Date(B[i].t), k = d.getFullYear() * 12 + d.getMonth(); mes[k] = (mes[k] || 0) + 1; }
+    // Vrací se myšlenka? V dřívějších letech hledá roky, kdy se o tomtéž
+    // psalo výrazně častěji než obvykle (podíl na všem, co je z toho roku
+    // v Paměti – funguje i s řídkými ukázkami z různých let).
+    var sl = m.slova.slice(0, 4), min = Math.min(2, sl.length);
+    var tot = {}, hit = {}, T = 0, H = 0, hranice = A.D.ted - 60 * DEN;
+    function zapocti(t, terms) {
+      var y = new Date(t).getFullYear(), n = 0;
+      tot[y] = (tot[y] || 0) + 1; T++;
+      for (var j = 0; j < sl.length; j++) if (terms.indexOf(sl[j]) >= 0) n++;
+      if (n >= min) { hit[y] = (hit[y] || 0) + 1; H++; }
     }
-    var kl = Object.keys(mes);
-    if (kl.length < 2) return null;
-    var vse = kl.reduce(function (s, k) { return s + mes[k]; }, 0), prum = vse / Math.max(12, kl.length);
-    var roky = new Set();
-    kl.forEach(function (k) { if (mes[k] >= 3 && mes[k] >= prum * 3) roky.add(Math.floor(+k / 12)); });
-    var r = Array.from(roky).sort();
-    return r.length >= 2 ? r : null;
+    var B = A.D.pozadi, i;
+    for (i = 0; i < B.length; i++) if (A.pozT && A.pozT[i]) zapocti(Date.parse(B[i].t), A.pozT[i]);
+    for (i = 0; i < A.nW; i++) if (A.cas[i] < hranice) zapocti(A.cas[i], A.termy[i]);
+    if (T < 200 || H < 4) return null;
+    var podil = H / T, letos = new Date(A.D.ted).getFullYear();
+    var roky = Object.keys(hit).filter(function (y) { return +y < letos && hit[y] >= 2 && (tot[y] || 0) >= 15 && hit[y] / tot[y] >= podil * 2; }).map(Number).sort();
+    return roky.length >= 2 ? roky : null;
   }
 
   function pridejMemy(A) {
@@ -704,6 +723,11 @@
     memy.sort(function (a, b) { return b.ted - a.ted || b.n - a.n; });
     A.memy = memy.slice(0, 6).map(function (r) {
       return { typ: 'mem', klic: 'm:' + r.h, nazev: '„' + zkrat(r.f, 40) + '“', f: r.f, n: r.n, kl: r.kl, od: r.od, do: r.do, pr: r.pr, y: r.y };
+    });
+    // myšlenka, která je jen memem v jiných šatech, se ukáže jako mem
+    A.memy.forEach(function (r) {
+      var km = unikat(tokeny(r.f));
+      A.mysl = A.mysl.filter(function (m) { return m.slova.slice(0, 3).filter(function (k) { return km.indexOf(k) >= 0; }).length < 2; });
     });
     // ukázky memů (věty z příkladů, bez jmen)
     var ids = []; A.memy.forEach(function (m) { m.pr.slice(0, 4).forEach(function (x) { ids.push(String(x[0])); }); });
@@ -983,6 +1007,25 @@
   }
 
   var V = null;
+  /* Když je ve zvoleném období v Paměti málo dat, mapa sama sáhne po delším
+     období a poctivě řekne proč. */
+  function ziskejSRozsirenim(obdobi) {
+    var poradi = OBDOBI.map(function (o) { return o[0]; }), i = Math.max(0, poradi.indexOf(obdobi)), malo = null;
+    function zkus(j) {
+      return ziskejAnalyzu(poradi[j], function () {}).then(function (A) {
+        if (!A) return null;
+        var n = A.mysl.filter(function (m) { return !m.osobni; }).length;
+        if (j === i) malo = { n: A.nW, kluby: A.klubuW };
+        if (n || j >= poradi.length - 1) {
+          A.obdobiSkutecne = poradi[j];
+          A.rozsireni = j > i ? { z: poradi[i], malo: malo } : null;
+          return A;
+        }
+        return zkus(j + 1);
+      });
+    }
+    return zkus(i);
+  }
   function vytvorPohled(kontejner, vSiti) {
     var root = el('div', 'hbh');
     var hlava = el('div', 'hbh__hlava');
@@ -1044,7 +1087,8 @@
     var klub = !!slugKlubu();
     V.segPohled.hidden = !klub;
     $$('button', V.segPohled).forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-h') === (klub ? nast.pohled : 'vse'))); });
-    $$('button', V.segObd).forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-o') === nast.obdobi)); });
+    var obd = V.A && V.A.obdobiSkutecne || nast.obdobi;
+    $$('button', V.segObd).forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-o') === obd)); });
   }
   function zprava(radky, akce) {
     var z = V.zpr;
@@ -1058,7 +1102,7 @@
     var muj = ++V.beh, pohled = V;
     V.svet.textContent = ''; V.karta.hidden = true;
     zprava(['Skládám mapu…']);
-    ziskejAnalyzu(nast.obdobi, function () { /* bez technických výpisů */ }).then(function (A) {
+    ziskejSRozsirenim(nast.obdobi).then(function (A) {
       if (pohled !== V || muj !== V.beh) return;
       V.A = A;
       if (!A) return bezPameti();
@@ -1074,6 +1118,8 @@
       tlac('hbh__tl hbh__tl--hl', '🧠 Otevřít Paměť', 'Otevře doplněk Paměť', function () { window.dispatchEvent(new CustomEvent('hbx-pamet', { detail: { akce: 'otevri' } })); }));
   }
   var JAK = { den: 'Dnes', tyden: 'Tento týden', mesic: 'Tento měsíc', rok: 'Za poslední rok', vse: 'Za celou dobu' };
+  var ZA = { den: 'Za dnešek', tyden: 'Za poslední týden', mesic: 'Za poslední měsíc', rok: 'Za poslední rok' };
+  var NA = { tyden: 'poslední týden', mesic: 'poslední měsíc', rok: 'poslední rok', vse: 'celou dobu' };
 
   function kresliMapu() {
     var A = V.A; if (!A) return;
@@ -1095,12 +1141,18 @@
     var hlavni = mapa.mysl.filter(function (m) { return !m.osobni && !m.hledana; });
     var vsechKl = new Set(); mapa.mysl.forEach(function (m) { Object.keys(m.kl).forEach(function (k) { vsechKl.add(k); }); });
     V.veta.textContent = '';
+    var obd = A.obdobiSkutecne || nast.obdobi;
+    obnovTlacitka();
+    if (A.rozsireni) {
+      var ml = A.rozsireni.malo || { n: 0, kluby: 0 };
+      V.veta.appendChild(document.createTextNode(ZA[A.rozsireni.z] + ' je v tvé Paměti ' + (ml.n ? 'jen ' + pocetSlovem(ml.n, 'příspěvek', 'příspěvky', 'příspěvků') + ' z ' + pocetSlovem(ml.kluby, 'klubu', 'klubů', 'klubů') : 'málo příspěvků') + ', proto mapa ukazuje ' + NA[obd] + '. '));
+    }
     if (A.hledana && A.hledana.prazdna) {
       V.veta.appendChild(document.createTextNode('„' + V.dotaz + '“ se v tomhle období neobjevuje aspoň ve třech klubech u tří lidí. '));
     }
     if (hlavni.length) {
       var top = hlavni[0];
-      V.veta.appendChild(document.createTextNode(JAK[nast.obdobi] + ' se ' + (rezim === 'klub' ? 's tímhle klubem a dalšími' : 'napříč') + ' '));
+      V.veta.appendChild(document.createTextNode(JAK[obd] + ' se ' + (rezim === 'klub' ? 's tímhle klubem a dalšími' : 'napříč') + ' '));
       V.veta.appendChild(el('b', null, pocetSlovem(vsechKl.size, 'klubem', 'kluby', 'kluby')));
       V.veta.appendChild(document.createTextNode(' drží '));
       V.veta.appendChild(el('b', null, pocetSlovem(hlavni.length, 'myšlenka', 'myšlenky', 'myšlenek')));
@@ -1108,10 +1160,13 @@
       V.veta.appendChild(el('q', null, top.nazev));
       V.veta.appendChild(document.createTextNode(' – ' + pocetSlovem(top.nKl, 'klub', 'kluby', 'klubů') + ', ' + pocetSlovem(top.lide, 'hlas', 'hlasy', 'hlasů') + ', ' + top.trend + '.'));
     } else if (!(A.hledana && A.hledana.prazdna)) {
-      V.veta.textContent = JAK[nast.obdobi] + ' se žádná myšlenka neobjevila aspoň ve třech klubech u tří různých lidí' + (rezim === 'klub' ? ' s účastí tohoto klubu.' : '.');
+      V.veta.appendChild(document.createTextNode(JAK[obd] + ' se žádná myšlenka neobjevila aspoň ve třech klubech u tří různých lidí' + (rezim === 'klub' ? ' s účastí tohoto klubu.' : '.')));
+      if (obd === 'vse') V.veta.appendChild(document.createTextNode(' V Paměti je ' + pocetSlovem(A.nW, 'příspěvek', 'příspěvky', 'příspěvků') + ' z ' + pocetSlovem(A.klubuW, 'klubu', 'klubů', 'klubů') + '; mapa se zaplní, až v ní bude víc klubů, které čteš.'));
     }
     if (!mapa.uzly.length) {
-      zprava(['Na mapu zatím nic nedosáhlo. Zkus delší období.'], nast.obdobi !== 'vse' ? tlac('hbh__tl', 'Ukázat měsíc', '', function () { nast.obdobi = 'mesic'; ulozNast(); obnovTlacitka(); obnov(); }) : null);
+      zprava(['V tvé Paměti je ' + pocetSlovem(A.nW, 'příspěvek', 'příspěvky', 'příspěvků') + ' z ' + pocetSlovem(A.klubuW, 'veřejného klubu', 'veřejných klubů', 'veřejných klubů') + ', ale žádná myšlenka ani mem zatím nemá aspoň tři kluby a tři různé lidi.',
+        'Mapa se zaplní, až si v Paměti necháš uložit víc klubů, které čteš.'],
+        tlac('hbh__tl hbh__tl--hl', '🧠 Otevřít Paměť', 'Otevře doplněk Paměť', function () { window.dispatchEvent(new CustomEvent('hbx-pamet', { detail: { akce: 'otevri' } })); }));
       kresliKrivku(null);
       return;
     }
@@ -1407,6 +1462,7 @@
     }
     b.setAttribute('aria-pressed', String(!!nast.vSiti));
     o.classList.toggle('hbh-sit-on', !!nast.vSiti);
+    pocetNaPrepinaci(b);
     var vr = $('.hbh-vrstva', plocha);
     if (nast.vSiti && !vr) {
       zavriOkno();
@@ -1418,6 +1474,21 @@
     }
   }
 
+  /* na přepínači 💭 v okně Sítě je vidět, kolik myšlenek čeká (spočítá se
+     v klidu na pozadí, jen když je okno Sítě otevřené) */
+  var pocitam = false, posledniPocet = 0;
+  function pocetNaPrepinaci(b) {
+    if (pocitam || Date.now() - posledniPocet < 10 * 60000) return;
+    pocitam = true;
+    setTimeout(function () {
+      ziskejSRozsirenim(nast.obdobi).then(function (A) {
+        pocitam = false; posledniPocet = Date.now();
+        var n = A ? A.mysl.filter(function (m) { return !m.osobni; }).length + (A.memy || []).length : 0;
+        var t = $('.hbh-prepinac');
+        if (t) t.textContent = '💭 myšlenky' + (n ? ' · ' + n : '');
+      }, function () { pocitam = false; posledniPocet = Date.now(); });
+    }, 1200);
+  }
   var okno = null, tlacitko = null;
   function otevriOkno() {
     var o = $('.hbx-sit');
