@@ -4,9 +4,9 @@ Klidnější a modernější vzhled pro nového Okouna (kapybara.okoun.cz, po p�
 
 | Soubor | Co to je | Verze |
 |---|---|---|
-| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.58.1 |
-| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.58.1 |
-| `okoun-kapybara-plus.user.js` | **kapybara+**: plovoucí okna, paleta, stroj času, emoce, síť klubů, Magické oko… | 0.64 |
+| `okoun-kapybara.user.css` | **styl** pro Stylus, sám se aktualizuje (doporučeno) | 1.58.2 |
+| `okoun-kapybara.css` | tentýž styl jako prostý CSS | 1.58.2 |
+| `okoun-kapybara-plus.user.js` | **kapybara+**: plovoucí okna, paleta, stroj času, emoce, síť klubů, Magické oko… | 0.65 |
 | `okoun-kapybara-site.user.js` | **📡 Sítě**: čtečka Mastodonu, Bluesky, Lemmy, Bílých myší a RSS | 0.2.3 |
 | `okoun-kapybara-mapa.user.js` | **🗺 Mapa**: místa z příspěvků na mapě přímo v Okounovi | 0.1.5 |
 | `okoun-kapybara-ai.user.js` | **✦ AI agent**: shrnutí, vysvětlení, návrh odpovědi | 0.1.4 |
@@ -126,6 +126,7 @@ Když někdo v příspěvku ukáže místo (odkaz na Mapy.com, Google, OSM nebo 
 
 ## Poslední změny
 - **Sítě 0.2.3, Mapa 0.1.5, AI 0.1.4** – jen pro přihlášené: nepřihlášenému se doplněk vůbec nespustí (žádné tlačítko, okno ani čtení na pozadí), po odhlášení se zavře a skryje.
+- **1.58.2 / skript 0.65** – kolečka v úzkém okně spolehlivě nad spodní lištou i tehdy, když se lišta vykreslí až po načtení stránky (skript ji přeměřuje, styl má pojistku 76 px).
 - **1.58.1 / skript 0.64** – v úzkém okně a na dotykových zařízeních jsou odložená vlákna jen malá kolečka v řadě nad spodní lištou Okounu (dřív široké karty s textem přes obsah i přes lištu).
 - **1.58 / skript 0.63** – kolečka odložených vláken se zalamují jen v prostoru obsahu (nikdy přes levý panel, seznam klubů ani pruh vpravo), zaberou nejvýš dvě řady a zbytek schová kolečko „+N“, které je rozbalí.
 - **1.57.3** – Okounova dialogová okna (třeba „Upozornění na obsah“ u obrázků 18+) vypadají jako naše plovoucí okna: tenký okraj, hlavička s linkou, kulaté zavírací tlačítko.

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.64
+// @version      0.65
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -148,7 +148,7 @@
   }
   var BEZ_LIDI = DISKRETNI || ANONYM;   // nic o konkrétních lidech
 
-  var VERZE = '0.64';
+  var VERZE = '0.65';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
   if (DISKRETNI) html.setAttribute('data-hbx-diskretni', '');
@@ -7472,6 +7472,7 @@
   }
   window.addEventListener('resize', function () { clearTimeout(pouzijPruh.t); pouzijPruh.t = setTimeout(pouzijPruh, 200); });
   window.addEventListener('resize', function () { clearTimeout(omezDok.t); omezDok.t = setTimeout(omezDok, 200); });
+  setInterval(omezDok, 1500);   // spodní lišta Okounu se vykreslí až po načtení a umí se schovávat
 
   function spustModuly() {
     if (bezi) return;
