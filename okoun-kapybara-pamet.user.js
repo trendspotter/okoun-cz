@@ -65,7 +65,9 @@
     a řady znaků (-----, *****, ======), natažená písmena a opakované
     slabiky („Jóóóóó“ = „Jó“, „hahahaha“ = „haha“). Nové tlačítko
     ⚙ Údržba → 🧹 Přepočítat memy a slovník; po aktualizaci se memy
-    jednou přepočítají samy.
+    jednou přepočítají samy. Adresy se poznají i bez http a www podle
+    tvaru (youtu.be/…, idnes.cz/…, seznam.cz), konec věty bez mezery
+    („pes.To je“) za adresu nepovažuje.
   - 0.4.6: chytřejší Memy – ne četnost, ale „memovost“: pryč adresy a
     odkazy a běžná česká spojení („vzhledem k tomu“); váží se pointa
     (obrat uzavírá větu = hláška), nosné vzácné slovo, zrod, vlny
@@ -263,7 +265,7 @@
   /* Čištění pro hledání: z adresy zůstane jen jméno webu
      („youtube.com/watch?v=dQw4w9WgXcQ“ → „youtube“), e-maily a @přezdívky
      pryč; kódy a ID (písmena smíchaná s číslicemi) se neindexují. */
-  var RE_ADR_INDEX = /(?:https?:\/\/)?(?:www\.)?((?:[\w-]+\.)*([\w-]+)\.(?:cz|sk|com|org|net|eu|io|biz|info|de|at|pl|ru|uk|us|fr|it|tv|me|ly|be|gl|to|co|app|dev|gov|edu))\b(?:[\/?#]\S*)?|https?:\/\/\S+|[\w.+-]+@[\w-]+\.[\w.]+|(^|\s)@[\w-]{2,}/gi;
+  var RE_ADR_INDEX = /(?:https?:\/\/)?(?:www\.)?((?:[\w-]+\.)*([\w-]+)\.(?:cz|sk|com|org|net|eu|io|biz|info|online|shop|site|blog|news|tech|link|club|xyz|de|at|pl|ru|ua|su|uk|us|ca|au|jp|cn|fr|it|es|pt|nl|ch|hu|dk|fi|ro|bg|hr|rs|gr|lt|lv|ee|ie|tv|fm|gg|ai|cc|ws|tk|me|ly|be|gl|to|co|app|dev|gov|edu))\b(?:[\/?#]\S*)?|https?:\/\/\S+|[\w.+-]+@[\w-]+\.[\w.]+|(^|\s)@[\w-]{2,}/gi;
   /* Šum pryč: HTML kód a entity, oddělovací čáry a ASCII art (řady
      ne-písmen), přehnaně opakované znaky a slabiky zkrátí na běžný tvar
      („!!!!!!“ → „!“, „jóóóóó“ → „jó“, „hahahaha“ → „haha“). */
@@ -275,11 +277,18 @@
     return String(t || '').replace(RE_HTML, ' ').replace(RE_CARY, function (m) { return /[.!?…]/.test(m) ? '. ' : ' '; })
       .replace(RE_OPAK_ZNAK, '$1').replace(RE_OPAK_SLAB, '$1$1');
   }
+  /* Adresa se pozná i bez http a www (youtu.be/…, idnes.cz, seznam.cz/zpravy…).
+     Konec věty bez mezery („pes.To je“, „dobře.Co“) adresa není. */
+  function jeAdresa(m) {
+    if (/^(?:https?:\/\/|www\.)/i.test(m) || /@/.test(m) || /[\/?#]/.test(m)) return true;
+    return !/\.[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]/.test(m);
+  }
   function cistyText(t) {
     t = odsumuj(t);
     if (t.indexOf('.') < 0 && t.indexOf('@') < 0 && t.indexOf('://') < 0) return t;
     return t.replace(RE_ADR_INDEX, function (m, host, jmeno, mez) {
-      if (jmeno && !/@/.test(m)) return ' ' + jmeno + ' ';
+      if (!jeAdresa(m)) return m;
+      if (jmeno) return ' ' + jmeno + ' ';
       return mez != null ? mez + ' ' : ' ';
     });
   }
@@ -2526,10 +2535,10 @@
   window.addEventListener('pagehide', memyUlozNacrt);
   /* Co memem není: odkazy a adresy (youtube.com/watch…) se z textu vyhodí
      dřív, než se v něm hledají obraty, a obrat nesmí přeskočit konec věty. */
-  var RE_ADRESA = /(?:https?:\/\/|www\.)\S+|[\w.+-]+@[\w-]+\.[\w.]+|\b[\w-]+(?:\.[\w-]+)*\.(?:cz|sk|com|org|net|eu|io|biz|info|de|at|pl|ru|uk|us|fr|it|tv|me|ly|be|gl|to|co|app|dev|gov|edu|html?|php|jpe?g|png|gif)\b(?:\/\S*)?|@[\w-]{2,}/gi;
+  var RE_ADRESA = /(?:https?:\/\/|www\.)\S+|[\w.+-]+@[\w-]+\.[\w.]+|\b[\w-]+(?:\.[\w-]+)*\.(?:cz|sk|com|org|net|eu|io|biz|info|online|shop|site|blog|news|tech|link|club|xyz|de|at|pl|ru|ua|su|uk|us|ca|au|jp|cn|fr|it|es|pt|nl|ch|hu|dk|fi|ro|bg|hr|rs|gr|lt|lv|ee|ie|tv|fm|gg|ai|cc|ws|tk|me|ly|be|gl|to|co|app|dev|gov|edu|html?|php|jpe?g|png|gif|webp|pdf)\b(?:[\/?#]\S*)?|@[\w-]{2,}/gi;
   var RE_SLOVO_M = /[0-9a-záčďéěíňóřšťúůýžäôĺľŕöü]+/gi;
   function obratyPrispevku(text) {
-    var slova = [], m, t = odsumuj(String(text || '').replace(RE_ADRESA, ' ¶ '));
+    var slova = [], m, t = odsumuj(String(text || '').replace(RE_ADRESA, function (m) { return jeAdresa(m) ? ' ¶ ' : m; }));
     RE_SLOVO_M.lastIndex = 0;
     var veta = 0, konecPred = 0;
     while ((m = RE_SLOVO_M.exec(t)) && slova.length < 400) {
