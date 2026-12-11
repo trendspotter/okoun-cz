@@ -17,6 +17,8 @@ Okoun je ryba a myšlenky na něm táhnou jako hejna: objeví se v jednom klubu 
 - Nahoře jedna věta, co se v období děje. Vpravo karta **Odkud to je**: kluby a počty příspěvků, slova, podle kterých se myšlenka pozná, s čím souvisí a tři ukázky s odkazem na příspěvek.
 - **▶** přehraje, v jakém pořadí se myšlenka objevovala v klubech (čísla a dny u klubů).
 - Dole období **dnes · týden · měsíc · rok · 25 let** a křivka, jak myšlenka sílila.
+- Když je ve zvoleném období v Paměti málo dat, mapa sama ukáže delší období a nahoře řekne proč (kolik příspěvků z kolika klubů za zvolené období má). Neuronový model Paměti není potřeba.
+- Na přepínači **💭 myšlenky** v okně Sítě je vidět, kolik myšlenek a memů na mapě čeká.
 - Na stránce klubu přepínač **kolem klubu / celý Okoun**: buď jen myšlenky, ve kterých je tvůj klub, nebo celá mapa.
 - **🧠 v Paměti** otevře myšlenku v Paměti, **🙈 skrýt** ji přestane ukazovat (lze vrátit dole přes *ukázat*). Klepnutím na klub ho otevřeš.
 
