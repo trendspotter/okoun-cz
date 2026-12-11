@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara+ (doplněk ke stylu okoun-kapybara.css)
 // @namespace    okoun-kapybara-plus
-// @version      0.63
+// @version      0.64
 // @description  Plovoucí okna vláken se špendlíkem, plovoucí video, rozepsané odpovědi v oknech, paleta příkazů, stroj času, plovoucí levý panel, tisk a čistý režim, nahrávání obrázků na opu.peklo.biz, vlastní rozložení oblíbených, režim zen, klávesové zkratky.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -148,7 +148,7 @@
   }
   var BEZ_LIDI = DISKRETNI || ANONYM;   // nic o konkrétních lidech
 
-  var VERZE = '0.63';
+  var VERZE = '0.64';
   var html = document.documentElement;
   html.setAttribute('data-hbx', VERZE);
   if (DISKRETNI) html.setAttribute('data-hbx-diskretni', '');
@@ -1042,6 +1042,10 @@
       var l = Math.max(12, Math.round(sh.getBoundingClientRect().left)) + 'px';
       if (dok.style.getPropertyValue('--hbx-dok-l') !== l) dok.style.setProperty('--hbx-dok-l', l);
     }
+    // spodní lišta Okounu (úzké okno): kolečka nad ní
+    var nav = $('.mobile-bottom-nav'), nb = '';
+    if (nav) { var nr = nav.getBoundingClientRect(); if (nr.height && nr.top < innerHeight) nb = Math.round(innerHeight - nr.top + 8) + 'px'; }
+    if (dok.style.getPropertyValue('--hbx-dok-b') !== nb) { if (nb) dok.style.setProperty('--hbx-dok-b', nb); else dok.style.removeProperty('--hbx-dok-b'); }
     var obaly = $$(':scope > .hbx-dok__obal', dok);
     var dalsi = $(':scope > .hbx-dok__dalsi', dok);
     var prvni = obaly[0] && obaly[0].getBoundingClientRect().width || 44;

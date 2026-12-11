@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro nový Okoun (kapybara.okoun.cz, od přechodu www.okoun.cz)
-   verze 1.58
+   verze 1.58.1
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -9928,7 +9928,26 @@ html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-dok__dalsi {
   cursor: pointer;
 }
 html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-dok__dalsi:is(:hover, :focus-visible) { border-color: var(--hb-primary); color: var(--hb-primary); }
+/* Úzké okno / dotyk: jen malá kolečka v řadě nad spodní lištou Okounu
+   (výšku lišty měří skript do --hbx-dok-b), zalamují se nahoru, bez textu */
 @media (width < 1200px), (hover: none), (pointer: coarse) {
+  html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]):not(#hbx-nic) .hbx-dok {
+    left: 12px;
+    right: 12px;
+    bottom: var(--hbx-dok-b, 12px);
+    flex-direction: row-reverse;
+    flex-wrap: wrap-reverse;
+    justify-content: flex-start;
+    align-content: flex-start;
+    gap: 6px;
+    width: auto;
+    max-width: none;
+    pointer-events: none;
+  }
+  html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]):not(#hbx-nic) .hbx-dok > * { pointer-events: auto; }
+  html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]):not(#hbx-nic) .hbx-dok__polozka { width: 38px; height: 38px; max-width: none; padding: 0; justify-content: center; }
+  html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]):not(#hbx-nic) .hbx-dok__pismeno { width: 30px; height: 30px; }
+  html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]):not(#hbx-nic) .hbx-dok__text { display: none; }
   html:is([data-ui-mode="standard"], [data-ui-mode="legacy"]) .hbx-dok__dalsi { width: 38px; height: 38px; }
 }
 
