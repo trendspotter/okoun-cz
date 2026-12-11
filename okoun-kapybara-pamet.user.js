@@ -82,8 +82,8 @@
     znaků, přesné otisky jen pro živou paměť, hloubka má 4bitové; při plném
     limitu se rovnoměrně ztenčuje (osmina příspěvků na 280 znaků), Atlas
     ukazuje skutečnou velikost Paměti zvlášť od celého webu. Jednorázové
-    zeštíhlení už uložené paměti bez stahování. Kluby z tématu „Odpad“
-    a boti (jméno, šablona, holé odkazy) se nečtou ani neindexují.
+    zeštíhlení už uložené paměti bez stahování. Kluby ze složky „Kluby do
+    odpadu“ a boti (jméno, šablona, holé odkazy) se nečtou ani neindexují.
     Hledání: nejdřív příspěvky se všemi slovy dotazu, pak část, pak jen
     podobné; doplněná slova nález samy nevyvolají, „nic přesného“.
   - 0.4.6: chytřejší Memy – ne četnost, ale „memovost“: pryč adresy a
@@ -3520,7 +3520,7 @@
       $$('a[href^="/topics/"]', d).forEach(function (a) {
         var m = /^\/topics\/(\d+)\/?$/.exec(a.getAttribute('href') || '');
         if (m && temata.indexOf(m[1]) < 0) temata.push(m[1]);
-        if (m && /^\s*(odpad|odpadky|smeti|smetiste)\b/i.test(bezDiakritiky((a.textContent || '').toLowerCase()))) odpadTemata[m[1]] = 1;
+        if (m && /^\s*(kluby\s+)?(do\s+)?odpadu?[\s\d()]*$/.test(bezDiakritiky((a.textContent || '').toLowerCase()))) odpadTemata[m[1]] = 1;   // složka „Kluby do odpadu“ (ne „Ekologie a odpady“)
       });
       if (!temata.length) throw new Error('na stránce Témata nejsou žádná témata');
       var vse = new Map(), i = 0;
