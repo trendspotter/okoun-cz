@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara · Paměť (hledání podle významu)
 // @namespace    okoun-kapybara-pamet
-// @version      0.4.6
+// @version      0.4.7
 // @description  Osobní paměť čtenáře Okouna: veřejné kluby, které si přečteš, si prohlížeč pamatuje podle významu – souvislosti napříč kluby, dlouhé memy, synonyma okounštiny. Jen pro tebe, nic nesdílí. chytré hledání ve veřejných klubech uložených v tvém prohlížeči. Navenek obyčejné pole, uvnitř význam (volitelně neuronový model v prohlížeči), okounština z Okopædie a sdělení obrázků. ≈ podobné, ⟿ proměny v čase. Nic neodesílá, kluby s omezeným přístupem vynechává.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -61,6 +61,31 @@
       k Okounu: nejvýš 1 stránka za 2 s, jen v jedné kartě, jen když je
       prohlížeč otevřený, s limitem místa na disku; pak už jen dočítá
       novinky. Kdykoli jde pozastavit ⏸ a paměť smazat.
+  - 0.4.7: z indexu i memů pryč HTML značky a entity (&nbsp;…), čáry
+    a řady znaků (-----, *****, ======), natažená písmena a opakované
+    slabiky („Jóóóóó“ = „Jó“, „hahahaha“ = „haha“). Nové tlačítko
+    ⚙ Údržba → 🧹 Přepočítat memy a slovník; po aktualizaci se memy
+    jednou přepočítají samy. Adresy se poznají i bez http a www podle
+    tvaru (youtu.be/…, idnes.cz/…, seznam.cz), konec věty bez mezery
+    („pes.To je“) za adresu nepovažuje.
+    Pravidla indexování (schvalovaná sada): anglická a slovenská spojovací
+    slova a smajlíky „xD“ pryč; kódy/ID jen od 6 znaků se 3+ číslicemi
+    (covid19, win7 zůstanou); stejné slovo vícekrát za sebou = jednou;
+    řádky se starou citací „>“ pryč (text si nově pamatuje konce řádků);
+    podpisy (stejný závěr ≥ 5 příspěvků a ≥ třetiny autorových) pryč –
+    pamatují se jen otisky; stejný příspěvek od stejného autora ve stejném
+    klubu jednou; drobné překlepy (1 písmeno, slova od 5 písmen) – „čtu i
+    jako“ správný tvar, správný dotaz najde i vzácné překlepy.
+    Atlas a pata okna při pročítání už neproblikávají: mění se jen čísla
+    a texty, výběr místa (GB) i tlačítka zůstávají a dají se ovládat.
+    Úsporný formát (celý Okoun ≈ 4 GB): ukládá se vyčištěný text do 1000
+    znaků, přesné otisky jen pro živou paměť, hloubka má 4bitové; při plném
+    limitu se rovnoměrně ztenčuje (osmina příspěvků na 280 znaků), Atlas
+    ukazuje skutečnou velikost Paměti zvlášť od celého webu. Jednorázové
+    zeštíhlení už uložené paměti bez stahování. Kluby ze složky „Kluby do
+    odpadu“ a boti (jméno, šablona, holé odkazy) se nečtou ani neindexují.
+    Hledání: nejdřív příspěvky se všemi slovy dotazu, pak část, pak jen
+    podobné; doplněná slova nález samy nevyvolají, „nic přesného“.
   - 0.4.6: chytřejší Memy – ne četnost, ale „memovost“: pryč adresy a
     odkazy a běžná česká spojení („vzhledem k tomu“); váží se pointa
     (obrat uzavírá větu = hláška), nosné vzácné slovo, zrod, vlny
@@ -124,7 +149,7 @@
   if (!/^(localhost$|127\.)/.test(location.hostname) && !document.documentElement.hasAttribute('data-ui-mode')) return;
   window.__hbxPamet = true;
 
-  var VERZE = '0.4.6';
+  var VERZE = '0.4.7';
   var KLIC = 'hbx-pamet-';
   var html = document.documentElement;
   var D = 128;                  // rozměr otisku (vektoru) slova a příspěvku
@@ -205,7 +230,14 @@
    'ci clanek clanku co coz cz dalsi dnes do ho i jak jako jake jaky je jeho jej jeji jejich jen jeste jestli ji jine jiz jsem jses jsi jsme jsou jste ' +
    'k kam kde kdo kdy kdyz ke ktera ktere kteri kterou ktery ma mate me mezi mi mit mne mnou moc moje mu muj muze my na nad nam nami nas nase nasi ne nebo nebyl necht neni nez ni nic nich nim no nove novy o od ode on ona oni ono ony pak po pod podle pokud potom pouze prave pred pres pri pro proc proto protoze prvni s se si sice sve svych svym svymi ta tak take takze tam tamhle tato te tedy ten tento teto tim timto tipy to tohle toho tohoto tom tomto tomuto tu tuto tve ty tyto u uz v vam vas vase ve vice vsak vy z za zda zde ze zpet ' +
    'taky tady jo jen jenom treba proste fakt tak nejak neco nekdo nekde nekdy vsechno vsichni vsechny kazdy uplne hodne docela spis porad jeste ted pak jinak furt zase snad mozna ' +
-   'http https www com jpg png gif html').split(' ').forEach(function (w) { if (w) STOP[w] = 1; });
+   'http https www com jpg png gif html ' +
+   // angličtina a slovenština (spojovací slova; ne ta, co jsou i česká slova: had, not, len…)
+   'the and or of in on at by for with from to is are was were be been being am do does did will would can could should shall may might ' +
+   'it its this that these those there their them they we our you your he she his him her i me my an as if so but than then also very just into about ' +
+   'what when where who whom which how why all any some one no yes out up ' +
+   'sa som si sme ste su ako alebo lebo ked ktory ktora ktore ktori tiez este pre preto nie bola bolo maju toto tieto ' +
+   // smajlíky z písmen
+   'xd xdd xp').split(' ').forEach(function (w) { if (w) STOP[w] = 1; });
 
   function konci(s, x) { return s.length >= x.length && s.slice(-x.length) === x; }
   var K5 = ['ech', 'ich', 'ích', 'ého', 'ěmi', 'emi', 'ému', 'ěte', 'ete', 'ěti', 'eti', 'ího', 'iho', 'ími', 'ímu', 'imu', 'ách', 'ata', 'aty', 'ých', 'ama', 'ami', 'ové', 'ovi', 'ými'];
@@ -258,30 +290,56 @@
   /* Čištění pro hledání: z adresy zůstane jen jméno webu
      („youtube.com/watch?v=dQw4w9WgXcQ“ → „youtube“), e-maily a @přezdívky
      pryč; kódy a ID (písmena smíchaná s číslicemi) se neindexují. */
-  var RE_ADR_INDEX = /(?:https?:\/\/)?(?:www\.)?((?:[\w-]+\.)*([\w-]+)\.(?:cz|sk|com|org|net|eu|io|biz|info|de|at|pl|ru|uk|us|fr|it|tv|me|ly|be|gl|to|co|app|dev|gov|edu))\b(?:[\/?#]\S*)?|https?:\/\/\S+|[\w.+-]+@[\w-]+\.[\w.]+|(^|\s)@[\w-]{2,}/gi;
-  function cistyText(t) {
+  var RE_ADR_INDEX = /(?:https?:\/\/)?(?:www\.)?((?:[\w-]+\.)*([\w-]+)\.(?:cz|sk|com|org|net|eu|io|biz|info|online|shop|site|blog|news|tech|link|club|xyz|de|at|pl|ru|ua|su|uk|us|ca|au|jp|cn|fr|it|es|pt|nl|ch|hu|dk|fi|ro|bg|hr|rs|gr|lt|lv|ee|ie|tv|fm|gg|ai|cc|ws|tk|me|ly|be|gl|to|co|app|dev|gov|edu))\b(?:[\/?#]\S*)?|https?:\/\/\S+|[\w.+-]+@[\w-]+\.[\w.]+|(^|\s)@[\w-]{2,}/gi;
+  /* Šum pryč: HTML kód a entity, oddělovací čáry a ASCII art (řady
+     ne-písmen), přehnaně opakované znaky a slabiky zkrátí na běžný tvar
+     („!!!!!!“ → „!“, „jóóóóó“ → „jó“, „hahahaha“ → „haha“). */
+  var RE_HTML = /<\/?[a-z!][^<>]{0,300}>|&(?:[a-z]{2,8}|#\d{2,6}|#x[0-9a-f]{2,5});/gi;
+  var RE_CARY = /[^\s0-9a-zA-ZáčďéěíňóřšťúůýžäôĺľŕöüÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]{4,}/g;
+  var RE_OPAK_ZNAK = /([^\s0-9])\1{2,}/g;
+  var RE_OPAK_SLAB = /([a-záčďéěíňóřšťúůýž]{1,3}?)\1{2,}/gi;
+  var RE_CITACE = /(^|\n)[ \t]*(?:>|&gt;)[^\n]*/g;        // řádky se starou citací „> …“
+  function odsumuj(t) {
     t = String(t || '');
+    if (t.indexOf('\n') >= 0) t = t.replace(RE_CITACE, '$1');
+    return t.replace(RE_HTML, ' ').replace(RE_CARY, function (m) { return /[.!?…]/.test(m) ? '. ' : ' '; })
+      .replace(RE_OPAK_ZNAK, '$1').replace(RE_OPAK_SLAB, '$1$1');
+  }
+  /* Adresa se pozná i bez http a www (youtu.be/…, idnes.cz, seznam.cz/zpravy…).
+     Konec věty bez mezery („pes.To je“, „dobře.Co“) adresa není. */
+  function jeAdresa(m) {
+    if (/^(?:https?:\/\/|www\.)/i.test(m) || /@/.test(m) || /[\/?#]/.test(m)) return true;
+    return !/\.[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]/.test(m);
+  }
+  function cistyText(t) {
+    t = odsumuj(t);
     if (t.indexOf('.') < 0 && t.indexOf('@') < 0 && t.indexOf('://') < 0) return t;
     return t.replace(RE_ADR_INDEX, function (m, host, jmeno, mez) {
-      if (jmeno && !/@/.test(m)) return ' ' + jmeno + ' ';
+      if (!jeAdresa(m)) return m;
+      if (jmeno) return ' ' + jmeno + ' ';
       return mez != null ? mez + ' ' : ' ';
     });
   }
   function jeSum(w) {
-    if (w.length >= 5 && /\d/.test(w) && /[a-zá-ž]/.test(w)) return true;          // kódy, ID, hashe
+    if (/\d/.test(w) && /[a-zá-ž]/.test(w)) {                                     // kódy, ID, hashe
+      var cislic = w.replace(/\D/g, '').length;                                   // (covid19, win7, mp3 zůstanou)
+      if (w.length >= 6 && cislic >= 3 || w.length >= 8 && /^[0-9a-f]+$/.test(w)) return true;
+    }
     if (w.length >= 6 && /^(.)\1+$/.test(w)) return true;                          // aaaaaa
     return false;
   }
   /* Text → kmeny v pořadí (bez stop-slov). Volitelně si zapamatuje
      nejčastější podobu slova pro zobrazení (povrch). */
   function tokeny(text, povrch) {
-    var out = [];
+    var out = [], pred = '';
     var m, s = cistyText(text).toLowerCase();
     RE_SLOVO.lastIndex = 0;
     while ((m = RE_SLOVO.exec(s))) {
       var w = m[0];
-      if (w.length < 2 || w.length > 40 || jeSum(w)) continue;
+      if (w.length < 2 || w.length > 40 || jeSum(w)) { pred = ''; continue; }
       var k = kmen(w);
+      if (k === pred) continue;                    // „super super super“ = jednou
+      pred = k;
       if (!k) continue;
       out.push(k);
       if (povrch) {
@@ -922,13 +980,30 @@
   /* Uloží příspěvky; vrátí ty, které v paměti ještě nebyly. Nové dostanou
      značku f (fronta na otisk modelu), u známých zůstane, co už se
      spočítalo (popis obrázku, značka otisku). */
+  /* ÚSPORNÝ FORMÁT: ukládá se vyčištěný text (bez HTML, čar, staré citace
+     a podpisu), nejvýš 1000 znaků; celý příspěvek je vždy na Okounu.
+     Ztenčené příspěvky (když je limit místa plný) drží 280 znaků. */
+  var ULOZ_ZNAKU = 1000, TENKY_ZNAKU = 280;
+  function zhutniText(p, max) {
+    var x = odsumuj(bezPodpisu(p)).replace(/[^\S\n]+/g, ' ').replace(/ ?\n[\s]*/g, '\n').trim();
+    max = max || ULOZ_ZNAKU;
+    if (x.length > max) {
+      var rez = x.lastIndexOf(' ', max);
+      x = x.slice(0, rez > max * 0.7 ? rez : max) + ' …';
+      p.z = max < ULOZ_ZNAKU ? 2 : 1;
+    }
+    p.x = x;
+    return p;
+  }
   var ZACHOVAT = ['op', 'e', 'f'];
   function sloucit(p, stary) {
+    zhutniText(p, stary && stary.z === 2 ? TENKY_ZNAKU : 0);
     if (!stary) { if (!p.e) p.f = 1; return true; }
     ZACHOVAT.forEach(function (k) { if (p[k] === undefined && stary[k] !== undefined) p[k] = stary[k]; });
-    if (p.x !== stary.x && p.e) { delete p.e; p.f = 1; }        // text se změnil → nový otisk
+    if (p.e && normText(p.x) !== normText(zhutniText({ x: stary.x, a: stary.a }, stary.z === 2 ? TENKY_ZNAKU : 0).x)) { delete p.e; p.f = 1; }        // text se změnil → nový otisk
     return false;
   }
+  function normText(x) { return String(x || '').replace(/\s+/g, ' ').replace(/ …$/, '').trim(); }
   function dbUlozPrispevky(seznam) {
     if (!seznam.length) return Promise.resolve([]);
     return tx('p', 'readwrite', function (t) {
@@ -1231,9 +1306,12 @@
     return null;
   }
   var verdikty = {};
-  function omezene() { try { return JSON.parse(localStorage.getItem('hbx2-omezene')) || {}; } catch (e) { return {}; } }
+  function omezeneJen() { try { return JSON.parse(localStorage.getItem('hbx2-omezene')) || {}; } catch (e) { return {}; } }
+  /* kluby v odpadu (téma „Odpad“ v Atlasu) se nečtou ani neindexují */
+  function odpad() { return nacti('odpad', {}) || {}; }
+  function omezene() { var o = omezeneJen(), x = odpad(); for (var k in x) o[k] = 1; return o; }
   function oznacOmezeny(slug) {
-    var o = omezene();
+    var o = omezeneJen();
     if (!o[slug]) { o[slug] = Date.now(); try { localStorage.setItem('hbx2-omezene', JSON.stringify(o)); } catch (e) { /* nic */ } }
     verdikty[slug] = 'omezeny';
     zapomenKlub(slug, true);
@@ -1260,9 +1338,10 @@
     if (!telo) return '';
     var k = telo.cloneNode(true);
     $$('blockquote, script, style, button, .hbp-cip, [class^="hbx"], [class^="hbm"], [class^="hbs"], .reply-ref', k).forEach(function (x) { x.remove(); });
-    $$('br, p, div, li, h1, h2, h3, h4, tr', k).forEach(function (x) { x.appendChild(document.createTextNode(' ')); });
+    $$('br, p, div, li, h1, h2, h3, h4, tr', k).forEach(function (x) { x.appendChild(document.createTextNode('\n')); });
     $$('img[alt]', k).forEach(function (i) { var a = i.getAttribute('alt'); if (a && a.length > 2 && !/^https?:/.test(a)) i.replaceWith(document.createTextNode(' ' + a + ' ')); });
-    return (k.textContent || '').replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT);
+    // konce řádků zůstanou (stará citace „>“, podpisy), jinak mezery sloučit
+    return (k.textContent || '').replace(/[^\S\n]+/g, ' ').replace(/ ?\n\s*/g, '\n').trim().slice(0, MAX_TEXT);
   }
   /* Obrázky v příspěvku. „Sdělení“ obrázku poskládáme z toho, co o něm
      víme bez dívání: popisek (alt/title), slova z názvu souboru, text
@@ -1551,16 +1630,118 @@
     if (i === undefined) { i = X.kluby.length; X.klubIdx.set(slug, i); X.kluby.push(slug); }
     return i;
   }
+  /* PODPISY: stejný závěr (2–12 slov), kterým autor končí aspoň 5 svých
+     příspěvků a aspoň třetinu všech, se neindexuje. Pamatují se jen
+     otisky (číselný hash autora a závěru), ne text. Poznají se při
+     skládání paměti a platí od dalšího složení. */
+  var RE_SL_PODPIS = /[0-9a-záčďéěíňóřšťúůýžäôĺľŕöü]+/gi;
+  var PODPISY = null;
+  function podpisy() { if (!PODPISY) PODPISY = new Set(nacti('podpisy', [])); return PODPISY; }
+  function slovaSPozici(x) {
+    var out = [], m; RE_SL_PODPIS.lastIndex = 0;
+    while ((m = RE_SL_PODPIS.exec(x)) && out.length < 2000) out.push([bezDiakritiky(m[0].toLowerCase()), m.index]);
+    return out;
+  }
+  function klicPodpisu(a, ws, k) {
+    var c = []; for (var i = ws.length - k; i < ws.length; i++) c.push(ws[i][0]);
+    return String(hash32(a + '|' + c.join(' ')));
+  }
+  function bezPodpisu(p, ws) {
+    var x = String(p.x || ''), P = podpisy();
+    if (!P.size || !p.a) return x;
+    ws = ws || slovaSPozici(x);
+    for (var k = Math.min(12, ws.length); k >= 2; k--) if (P.has(klicPodpisu(p.a, ws, k))) return x.slice(0, ws[ws.length - k][1]).replace(/[\s\-–—_=*~|]+$/, '');
+    return x;
+  }
+  function podpisySbirej(X, p, ws) {
+    var n = ws.length, S = X.podpisStat;
+    X.autorPocet.set(p.a, (X.autorPocet.get(p.a) || 0) + 1);
+    for (var k = 2; k <= Math.min(12, n - 2); k++) {
+      var h = klicPodpisu(p.a, ws, k), c = (S.get(h) || 0) + 1;
+      S.set(h, c);
+      if (c === 2) X.podpisAutor.set(h, p.a);
+    }
+    if (S.size > 1200000) {                       // šetřit pamětí: zapomenout jednorázové konce
+      S.forEach(function (c2, h2) { if (c2 <= X.podpisPrah) { S.delete(h2); X.podpisAutor.delete(h2); } });
+      X.podpisPrah++;
+    }
+  }
+  function podpisyUzavri(X) {
+    if (!X.podpisStat) return;
+    var nove = [];
+    X.podpisStat.forEach(function (c, h) {
+      if (c < 5) return;
+      var a = X.podpisAutor.get(h), celkem = a ? X.autorPocet.get(a) || 0 : 0;
+      if (celkem && c * 3 >= celkem) nove.push(h);
+    });
+    podpisy().forEach(function (h) { if (nove.indexOf(h) < 0) nove.push(h); });   // známé zůstávají (texty už jsou bez nich)
+    nove = nove.slice(0, 5000);
+    uloz('podpisy', nove); PODPISY = new Set(nove);
+    X.podpisu = nove.length;
+    X.podpisStat = X.podpisAutor = X.autorPocet = null;
+  }
+  /* BOTI: účty, které píšou automaticky. Pozná se to po složení paměti
+     u autorů s aspoň 20 příspěvky: jméno s „bot/robot/rss/feed“, nebo
+     ≥ 60 % příspěvků podle jedné šablony (stejná první tři slova, jiná
+     čísla a odkazy), nebo ≥ 80 % jen odkaz s pár slovy a zároveň ≥ 30 %
+     podle šablony (člověk, který sdílí písničky, botem není). Pamatuje
+     se jen otisk jména. Jejich příspěvky se neindexují ani neukládají. */
+  var BOTI = null;
+  function boti() { if (!BOTI) BOTI = new Set(nacti('boti', [])); return BOTI; }
+  function jeBot(a) { return !!a && boti().has(String(hash32('bot|' + a))); }
+  function sablona(x) {
+    var t = bezDiakritiky(String(x || '').toLowerCase()).replace(RE_ADRESA, ' U ').replace(/\d+/g, '0');
+    return (t.match(/[a-z0]+/g) || []).slice(0, 3).join(' ');
+  }
+  function jenOdkaz(x) {
+    var bez = String(x || '').replace(RE_ADRESA, function (m) { return jeAdresa(m) ? ' ' : m; });
+    return bez.length < String(x || '').length && (bez.match(/[a-záčďéěíňóřšťúůýž]{2,}/gi) || []).length <= 12;
+  }
+  function botiSbirej(X, p) {
+    var b = X.botStat.get(p.a);
+    if (!b) { b = { n: 0, odkaz: 0, sab: new Map() }; X.botStat.set(p.a, b); }
+    b.n++;
+    if (jenOdkaz(p.x)) b.odkaz++;
+    var s2 = sablona(p.x);
+    if (s2.split(' ').length >= 2 && (b.sab.has(s2) || b.sab.size < 40)) b.sab.set(s2, (b.sab.get(s2) || 0) + 1);
+  }
+  function botiUzavri(X) {
+    if (!X.botStat) return;
+    var nove = [];
+    X.botStat.forEach(function (b, a) {
+      if (b.n < 20) return;
+      var top = 0; b.sab.forEach(function (c) { if (c > top) top = c; });
+      if (/(^|[^a-z])((ro)?bot|rss|feed)([^a-z]|$)/i.test(a) || top >= 0.6 * b.n || (b.odkaz >= 0.8 * b.n && top >= 0.3 * b.n)) nove.push(String(hash32('bot|' + a)));
+    });
+    if (nove.some(function (h) { return !boti().has(h); })) uloz('stihla1', false);   // noví boti → jejich uložené příspěvky pryč
+    boti().forEach(function (h) { if (nove.indexOf(h) < 0) nove.push(h); });           // známí boti zůstávají
+    uloz('boti', nove); BOTI = new Set(nove);
+    X.botu = nove.length; X.botStat = null;
+    if (nove.length) { X.botDoc = new Uint8Array(X.N); for (var d = 0; d < X.N; d++) if (jeBot(X.dA[d])) X.botDoc[d] = 1; }   // nově poznaní: z výsledků hned pryč
+  }
+  /* stejný text od stejného autora ve stejném klubu = jednou */
+  function klicDuplikatu(p, x) {
+    var t = bezDiakritiky(String(x).toLowerCase()).replace(/[^0-9a-z]+/g, ' ').trim();
+    return hash32((p.k || '') + '|' + (p.a || '') + '|' + t) * 4096 + (t.length & 4095);
+  }
   /* přidá příspěvek do slovníku a seznamů výskytů; vrátí sekvenci termů */
   function vlozDokument(X, p) {
     if (X.poId.has(p.id)) return null;
-    var tk = tokeny(p.x, X.povrch);
-    if (LEX) lexPridej(LEX, p.x);
+    var ws = p.a && (X.podpisStat || podpisy().size) ? slovaSPozici(String(p.x || '')) : null;
+    if (X.podpisStat && p.a) { podpisySbirej(X, p, ws); botiSbirej(X, p); }
+    if (jeBot(p.a)) { X.botuPrisp = (X.botuPrisp || 0) + 1; return null; }
+    var x = bezPodpisu(p, ws);
+    if (!X.duplikaty) X.duplikaty = new Set();
+    var dup = klicDuplikatu(p, x);
+    if (X.duplikaty.has(dup)) { X.duplikatu = (X.duplikatu || 0) + 1; return null; }
+    X.duplikaty.add(dup);
+    var tk = tokeny(x, X.povrch);
+    if (LEX) lexPridej(LEX, x);
     // rozbité mezery („jduna ve čeři“): připsat, jak se to asi myslelo
-    var opr = lexAktivni() ? textOprav(p.x) : '';
+    var opr = lexAktivni() ? textOprav(x) : '';
     if (opr) X.sOpravou = (X.sOpravou || 0) + 1;
     // skrytá vrstva: co znamenají okounské pojmy, co je na obrázku, co na něj řekli ostatní
-    var navic = [opr, okoVyznam(p.x), p.ot || '', p.oh || ''].join(' ');
+    var navic = [opr, okoVyznam(x), p.ot || '', p.oh || ''].join(' ');
     if (navic.trim()) tk = tk.concat(tokeny(navic));
     if (tk.length < 1) return null;
     var d = X.N++;
@@ -1629,6 +1810,7 @@
   function postavIndex(prubeh) {
     if (stavba) return stavba;
     var X = novyIndex(), seqs = [];
+    X.podpisStat = new Map(); X.podpisAutor = new Map(); X.autorPocet = new Map(); X.podpisPrah = 1; X.botStat = new Map();
     var t0 = Date.now();
     prubeh = prubeh || function () {};
     var omez = omezene();
@@ -1651,7 +1833,7 @@
         for (var i = 0; i < davka.length; i++) {
           var p = davka[i], d = X.poId.get(p.id);
           if (d === undefined) continue;
-          var opr = textOprav(p.x, LEX);
+          var opr = textOprav(bezPodpisu(p), LEX);
           if (!opr) continue;
           X.sOpravou = (X.sOpravou || 0) + 1;
           doplnTermy(X, d, tokeny(opr), seqs);
@@ -1660,6 +1842,7 @@
       });
     }).then(function () {
       lexUloz(LEX);
+      podpisyUzavri(X); botiUzavri(X);
       // které termy dostanou otisk
       var kandidati = [];
       for (var t = 0; t < X.kmeny.length; t++) if (X.df[t] >= 2) kandidati.push(t);
@@ -1795,7 +1978,42 @@
       if (nej.length > kolik * 3) { nej.sort(function (a, b) { return b[1] - a[1]; }); nej.length = kolik; hranice = nej[kolik - 1][1]; }
     }
     nej.sort(function (a, b) { return b[1] - a[1]; });
-    return nej.slice(0, kolik).filter(function (x) { return x[1] > 0.12; });
+    return nej.slice(0, kolik).filter(function (x) { return x[1] > 0.25; });      // jen jisté souvislosti
+  }
+  /* DROBNÉ PŘEKLEPY (Damerau-Levenshtein, 1 úprava, slova od 5 písmen):
+     dotaz s překlepem najde správný tvar (ten musí být v paměti aspoň
+     10× častější) a správný dotaz najde i vzácné překlepy v příspěvcích. */
+  var ABECEDA = 'abcdefghijklmnopqrstuvwxyz';
+  function varianty1(k) {
+    var out = new Set(), i, c, n = k.length;
+    for (i = 0; i < n; i++) {
+      out.add(k.slice(0, i) + k.slice(i + 1));                                     // chybí
+      if (i + 1 < n) out.add(k.slice(0, i) + k[i + 1] + k[i] + k.slice(i + 2));     // prohozená
+      for (c = 0; c < 26; c++) out.add(k.slice(0, i) + ABECEDA[c] + k.slice(i + 1)); // jiné
+    }
+    for (i = 0; i <= n; i++) for (c = 0; c < 26; c++) out.add(k.slice(0, i) + ABECEDA[c] + k.slice(i)); // navíc
+    out.delete(k);
+    return out;
+  }
+  function preklepyDotazu(X, text) {
+    var out = [], videno = new Set();
+    (cistyText(text).toLowerCase().match(RE_SLOVO) || []).forEach(function (w) {
+      if (w.length < 5) return;
+      var k = kmen(w);
+      if (!k || k.length < 4 || videno.has(k)) return;
+      videno.add(k);
+      var t = X.slovnik.get(k), df = t === undefined ? 0 : X.df[t], nej = null, vzacne = [];
+      varianty1(k).forEach(function (v) {
+        var u = X.slovnik.get(v);
+        if (u === undefined) return;
+        var du = X.df[u];
+        if (du >= 3 && du >= 10 * Math.max(1, df)) { if (!nej || du > X.df[nej]) nej = u; }
+        else if (df >= 3 && df >= 10 * du && du <= Math.max(5, X.N * 0.0002)) vzacne.push(u);
+      });
+      if (nej !== null) out.push({ t: nej, oprava: true, z: w });
+      vzacne.slice(0, 3).forEach(function (u) { out.push({ t: u, oprava: false }); });
+    });
+    return out;
   }
   /* úlomek slova z klubů s rozbitými mezerami („gu“, „láš“) – nenabízet */
   function jeUlomek(X, t) {
@@ -1828,13 +2046,22 @@
     var klub = q.klub != null ? X.klubIdx.get(q.klub) : null;
     if (q.klub != null && klub === undefined) return { vysledky: [], terms: terms, qv: qv, zadne: 'klub' };
     var N = X.N, bm = new Float32Array(N), avg = X.sumLen / Math.max(1, N), k1 = 1.2, b = 0.75, maxBm = 0;
+    var nHlav = 0, shod = new Uint8Array(N), hlavniT = new Set(terms);
     bmT.forEach(function (t, i) {
       var idfb = Math.log(1 + (N - X.df[t] + 0.5) / (X.df[t] + 0.5)) * bmW[i], dd = X.pD[t], ff = X.pF[t];
+      var hlavni = hlavniT.has(t) && bmW[i] === 1;
+      if (hlavni) nHlav++;
       for (var j = 0; j < dd.length; j++) {
         var d = dd[j], f = ff[j];
         bm[d] += idfb * f * (k1 + 1) / (f + k1 * (1 - b + b * X.dLen[d] / avg));
+        if (hlavni && shod[d] < 255) shod[d]++;
       }
     });
+    // koordinace (jako klasický Lucene): příspěvek se všemi slovy dotazu před tím s jedním
+    if (nHlav > 1) for (var dk = 0; dk < N; dk++) if (bm[dk]) bm[dk] *= shod[dk] / nHlav;
+    // přesná shoda = všechna slova dotazu (nebo pojem v uvozovkách ověřený v textu)
+    var presne = new Uint8Array(N), presnych = 0;
+    if (nHlav) for (dk = 0; dk < N; dk++) if (shod[dk] === nHlav) presne[dk] = 2; else if (shod[dk]) presne[dk] = 1;
     // pojmy v uvozovkách: body jen za slova po sobě (ověřeno v textu), ne za jednotlivá slova
     var frazeT = [];
     (q.fraze || []).forEach(function (F) {
@@ -1845,12 +2072,14 @@
       var idfP = Math.log(1 + (N - nP + 0.5) / (nP + 0.5)) * F.w;
       kand.forEach(function (d) {
         var fakt = F.over ? (F.over.ano.has(d) ? 1 : F.over.ne.has(d) ? 0.1 : 0.5) : 0.5;
+        if (fakt === 1 && (!nHlav || shod[d] === nHlav)) presne[d] = 2; else if (fakt >= 0.5 && !presne[d]) presne[d] = 1;
         bm[d] += idfP * fakt * (k1 + 1) / (1 + k1 * (1 - b + b * X.dLen[d] / avg));
       });
     });
     var vyrazene = new Uint8Array(N);
     if (q.minus) q.minus.forEach(function (t) { X.pD[t].forEach(function (d) { vyrazene[d] = 1; }); });
     if (q.vynech) q.vynech.forEach(function (d) { if (d < N) vyrazene[d] = 1; });
+    if (X.botDoc) for (var bd = 0; bd < X.botDoc.length; bd++) if (X.botDoc[bd]) vyrazene[bd] = 1;
     // kosinus pro všechny (v rozsahu)
     var cos = new Float32Array(N), sum = 0, cnt = 0, maxCos = 0;
     if (qv) {
@@ -1883,18 +2112,22 @@
     var vyznam = !!(qv || ncos);
     // krátký dotaz = spíš fulltext (přesná slova váží víc), delší popis = spíš význam
     var vahaCos = vyznam ? (maxBm > 0 ? (ncos ? (terms.length <= 2 ? 0.5 : 0.65) : 0.6) : 1) : 0, vahaBm = maxBm > 0 ? (vyznam ? 1 - vahaCos : 1) : 0;
-    var kandidati = [];
+    var kandidati = [], maPresne = false;
+    for (d = 0; d < N; d++) if (presne[d] && !vyrazene[d] && (klub == null || X.dK[d] === klub)) { maPresne = true; break; }
     for (d = 0; d < N; d++) {
       if (vyrazene[d] || (klub != null && X.dK[d] !== klub)) continue;
       var c = qv ? Math.max(0, (cos[d] - prumer) / rozpeti) : 0;
       if (ncos) c = (d < X.nvKap && X.nvNorm[d]) ? 0.85 * Math.max(0, (ncos[d] - nPrumer) / nRozp) + 0.15 * c : 0.6 * c;
       var sk = vahaCos * c + vahaBm * (maxBm > 0 ? bm[d] / maxBm : 0);
       if (q.obr && X.dO[d]) sk = sk * 1.3 + 0.06;          // ptá se po obrázcích
-      if (sk > 0.18) kandidati.push([d, sk]);
+      // pořadí: nejdřív všechna slova dotazu, pak část, pak jen podobné;
+      // samotná doplněná slova („hledám i“) ani podobnost nález nevyvolají, když existuje přesný
+      if (presne[d]) { if (presne[d] === 2) presnych++; kandidati.push([d, sk + 10 * presne[d], sk]); }
+      else if (sk > 0.18 && (!maPresne || c >= 0.55)) kandidati.push([d, sk, sk]);
     }
     kandidati.sort(function (a, b2) { return b2[1] - a[1]; });
-    kandidati = kandidati.slice(0, 400);
-    return { vysledky: kandidati, terms: terms.concat(frazeT.filter(function (t) { return terms.indexOf(t) < 0; })), qv: qv, neuron: !!ncos };
+    kandidati = kandidati.slice(0, 400).map(function (x) { return [x[0], x[2]]; });
+    return { vysledky: kandidati, presnych: presnych, jenPodobne: maPresne === false && (terms.length > 0 || (q.fraze || []).length > 0), terms: terms.concat(frazeT.filter(function (t) { return terms.indexOf(t) < 0; })), qv: qv, neuron: !!ncos };
   }
   /* proč se příspěvek našel: slova, která nejvíc přispěla */
   function proc(X, d, qv, zvyraznit) {
@@ -2129,6 +2362,26 @@
     X.NV = a; X.nvNorm = b; X.nvKap = k;
     return true;
   }
+  /* Kompaktní otisk pro hloubku: 384 hodnot po 4 bitech (192 B místo 384 B);
+     přesný Int8 zůstává jen u příspěvků živé paměti. */
+  function zabal4(q) {
+    var mx = 0, j;
+    for (j = 0; j < q.length; j++) if (Math.abs(q[j]) > mx) mx = Math.abs(q[j]);
+    var s = mx ? 7 / mx : 0, out = new Uint8Array(Math.ceil(q.length / 2));
+    for (j = 0; j < q.length; j++) { var v = Math.max(-7, Math.min(7, Math.round(q[j] * s))) + 8; out[j >> 1] |= (j & 1) ? v << 4 : v; }
+    return out;
+  }
+  function rozbal4(b, n) {
+    var q = new Int8Array(n || b.length * 2);
+    for (var j = 0; j < q.length; j++) q[j] = (((j & 1) ? b[j >> 1] >> 4 : b[j >> 1] & 15) - 8) * 18;
+    return q;
+  }
+  function otiskZeZaznamu(r) {
+    if (!r) return null;
+    if (r.q && r.m === MODEL_ID) return r.q;
+    if (r.q4 && r.m4 === 1) return rozbal4(r.q4, 384);
+    return null;
+  }
   function vlozOtisk(X, d, q) {
     if (!zajistiNV(X, d + 1, q.length)) return;
     var o = d * X.ndim, n = 0;
@@ -2155,7 +2408,7 @@
         for (var d2 = od; d2 < po; d2++) sv.get(X.ids[d2]).onsuccess = function (e) { if (e.target.result) out.push(e.target.result); };
         return out;
       }).then(function (out) {
-        out.forEach(function (rec) { if (rec.m !== MODEL_ID || !rec.q) return; var d = X.poId.get(rec.id); if (d != null) vlozOtisk(X, d, rec.q); });
+        out.forEach(function (rec) { var q = otiskZeZaznamu(rec); if (!q) return; var d = X.poId.get(rec.id); if (d != null) vlozOtisk(X, d, q); });
         return chvilka().then(davka);
       });
     }
@@ -2168,7 +2421,7 @@
   /* co dostane model: text + význam okounských pojmů + sdělení obrázku */
   function textProModel(p) {
     if (!p) return '';
-    var t = cistyText(p.x || '').replace(/\s+/g, ' ');
+    var t = cistyText(bezPodpisu(p)).replace(/\s+/g, ' ');
     var opr = textOprav(t);
     if (opr) t += ' (' + opr + ')';
     var g = okoGlosy(p.x || '');
@@ -2368,10 +2621,11 @@
     }).then(function (zaznamy) {
       var vys = [];
       zaznamy.forEach(function (r) {
-        if (r.m !== MODEL_ID || !r.q || r.q.length !== nv.length) return;
-        var s = 0, n = 0, q = r.q;
+        var q = otiskZeZaznamu(r);
+        if (!q || q.length !== nv.length) return;
+        var s = 0, n = 0;
         for (var j = 0; j < q.length; j++) { s += q[j] * nv[j]; n += q[j] * q[j]; }
-        vys.push([r.id, n ? s / Math.sqrt(n) : 0, r.q]);
+        vys.push([r.id, n ? s / Math.sqrt(n) : 0, q]);
       });
       vys.sort(function (a, b) { return b[1] - a[1]; });
       return vys.slice(0, kolik);
@@ -2510,10 +2764,10 @@
   window.addEventListener('pagehide', memyUlozNacrt);
   /* Co memem není: odkazy a adresy (youtube.com/watch…) se z textu vyhodí
      dřív, než se v něm hledají obraty, a obrat nesmí přeskočit konec věty. */
-  var RE_ADRESA = /(?:https?:\/\/|www\.)\S+|[\w.+-]+@[\w-]+\.[\w.]+|\b[\w-]+(?:\.[\w-]+)*\.(?:cz|sk|com|org|net|eu|io|biz|info|de|at|pl|ru|uk|us|fr|it|tv|me|ly|be|gl|to|co|app|dev|gov|edu|html?|php|jpe?g|png|gif)\b(?:\/\S*)?|@[\w-]{2,}/gi;
+  var RE_ADRESA = /(?:https?:\/\/|www\.)\S+|[\w.+-]+@[\w-]+\.[\w.]+|\b[\w-]+(?:\.[\w-]+)*\.(?:cz|sk|com|org|net|eu|io|biz|info|online|shop|site|blog|news|tech|link|club|xyz|de|at|pl|ru|ua|su|uk|us|ca|au|jp|cn|fr|it|es|pt|nl|ch|hu|dk|fi|ro|bg|hr|rs|gr|lt|lv|ee|ie|tv|fm|gg|ai|cc|ws|tk|me|ly|be|gl|to|co|app|dev|gov|edu|html?|php|jpe?g|png|gif|webp|pdf)\b(?:[\/?#]\S*)?|@[\w-]{2,}/gi;
   var RE_SLOVO_M = /[0-9a-záčďéěíňóřšťúůýžäôĺľŕöü]+/gi;
   function obratyPrispevku(text) {
-    var slova = [], m, t = String(text || '').replace(RE_ADRESA, ' ¶ ');
+    var slova = [], m, t = odsumuj(String(text || '').replace(RE_ADRESA, function (m) { return jeAdresa(m) ? ' ¶ ' : m; }));
     RE_SLOVO_M.lastIndex = 0;
     var veta = 0, konecPred = 0;
     while ((m = RE_SLOVO_M.exec(t)) && slova.length < 400) {
@@ -2548,7 +2802,7 @@
     if (!prepocet && nove && nove.length && nast.model && !prohl.bezi) { clearTimeout(memyPrijmi.t); memyPrijmi.t = setTimeout(spustProhlubovani, 2000); }
     if (!nove || !nove.length) return memy.fronta;
     var omez = omezene();
-    nove = nove.filter(function (p) { return !omez[p.k] && p.x; });
+    nove = nove.filter(function (p) { return !omez[p.k] && p.x && !jeBot(p.a); });
     if (!nove.length) return memy.fronta;
     memy.fronta = memy.fronta.then(memyNacti).then(function () {
       var kandidati = new Map();
@@ -2610,7 +2864,7 @@
      měřítko – pointy, objem po letech, bez adres). Po dávkách, na pozadí. */
   function memyPrepocitej() {
     if (memy.prepocet) return memy.prepocet;
-    if (nacti('memy2', false)) return Promise.resolve();
+    if (nacti('memy3', false)) return Promise.resolve();
     memy.stavPrepoctu = { hotovo: 0 };
     memy.prepocet = memyNacti().then(function () {
       return tx('m', 'readwrite', function (t) {
@@ -2643,7 +2897,7 @@
       }
       return davka();
     }).then(function () {
-      uloz('memy2', true); memy.cache = null; memyUlozNacrt(); memy.stavPrepoctu = null;
+      uloz('memy3', true); memy.cache = null; memyUlozNacrt(); memy.stavPrepoctu = null;
       if (okno && !okno.hidden && stav.rezim === 'memy') kresliMemy();
     }, function () { memy.prepocet = null; memy.stavPrepoctu = null; });
     return memy.prepocet;
@@ -3262,10 +3516,11 @@
     prubeh = prubeh || function () {};
     prubeh('Atlas: čtu témata…');
     return htmlStranky('/topics').then(function (d) {
-      var temata = [];
+      var temata = [], odpadTemata = {};
       $$('a[href^="/topics/"]', d).forEach(function (a) {
         var m = /^\/topics\/(\d+)\/?$/.exec(a.getAttribute('href') || '');
         if (m && temata.indexOf(m[1]) < 0) temata.push(m[1]);
+        if (m && /^\s*(kluby\s+)?(do\s+)?odpadu?[\s\d()]*$/.test(bezDiakritiky((a.textContent || '').toLowerCase()))) odpadTemata[m[1]] = 1;   // složka „Kluby do odpadu“ (ne „Ekologie a odpady“)
       });
       if (!temata.length) throw new Error('na stránce Témata nejsou žádná témata');
       var vse = new Map(), i = 0;
@@ -3275,11 +3530,15 @@
         var id = temata[i++];
         prubeh('Atlas: téma ' + i + ' z ' + temata.length + ' · ' + cislo(vse.size) + ' klubů');
         return htmlStranky('/topics/' + id).then(function (dd) {
-          klubyZTematu(dd, id).forEach(function (k) { if (!vse.has(k.slug)) vse.set(k.slug, k); });
+          klubyZTematu(dd, id).forEach(function (k) { if (odpadTemata[id]) k.odpad = 1; if (!vse.has(k.slug) || k.odpad) vse.set(k.slug, k); });
         }, function () { /* téma přeskočit */ }).then(function () { return spi(tempoPozadi()); }).then(dalsi);
       }
       return Promise.resolve().then(dalsi).then(function () { return vse; });
     }).then(function (vse) {
+      var od = {};
+      vse.forEach(function (a, slug) { if (a.odpad) od[slug] = 1; });
+      uloz('odpad', od);
+      Object.keys(od).forEach(function (slug) { zapomenKlub(slug, true); });   // už uložené pryč
       var omez = omezene();
       return dbKluby().then(function (kl) {
         var mapa = new Map(kl.map(function (k) { return [k.slug, k]; }));
@@ -3345,9 +3604,131 @@
       return dbUlozKlub(k);
     });
   }
+  /* Místo: prohlížeč hlásí jen součet za celý web (i data Okouna samotného),
+     proto si Paměť svou velikost odhadne sama: počet záznamů v každé
+     zásobárně × průměrná velikost vzorku 300 záznamů. */
+  var velikostCache = null;
+  function velikostZaznamu(v) {
+    var b = 0;
+    (function mer(x) {
+      if (x == null) return;
+      if (typeof x === 'string') { b += x.length + 4; return; }
+      if (typeof x === 'number' || typeof x === 'boolean') { b += 8; return; }
+      if (x.buffer instanceof ArrayBuffer) { b += x.byteLength + 8; return; }
+      if (x instanceof ArrayBuffer) { b += x.byteLength + 8; return; }
+      if (Array.isArray(x)) { x.forEach(mer); b += 4; return; }
+      if (typeof x === 'object') Object.keys(x).forEach(function (k) { b += k.length + 2; mer(x[k]); });
+    })(v);
+    return b;
+  }
+  function velikostPameti() {
+    if (velikostCache && Date.now() - velikostCache.cas < 60000) return Promise.resolve(velikostCache);
+    var zasobarny = ['p', 'v', 'm', 'b', 'k'], out = { cas: Date.now(), celkem: 0, z: {} };
+    return zasobarny.reduce(function (pr, st) {
+      return pr.then(function () {
+        return tx(st, 'readonly', function (t) {
+          var o = { n: 0, vzorek: 0, bajtu: 0, zvlast: 0, nZvlast: 0 };
+          if (!t) { var vals = dbNahradni && dbNahradni[st] ? Object.keys(dbNahradni[st]).map(function (k) { return dbNahradni[st][k]; }) : []; o.n = vals.length; vals.slice(0, 300).forEach(function (v) { o.vzorek++; o.bajtu += velikostZaznamu(v); }); return o; }
+          var os = t.objectStore(st);
+          os.count().onsuccess = function (e) { o.n = e.target.result; };
+          os.openCursor().onsuccess = function (e) {
+            var c = e.target.result; if (!c) return;
+            if (!(st === 'm' && String(c.primaryKey).charAt(0) === '_')) { o.vzorek++; o.bajtu += velikostZaznamu(c.value); }
+            if (o.vzorek < 300) c.continue();
+          };
+          // zvláštní velké záznamy (náčrt memů, slovníky) se měří zvlášť, ne průměrem
+          if (st === 'm') ['_nacrt', '_slova', '_lex'].forEach(function (h) {
+            os.get(h).onsuccess = function (e) { if (e.target.result) { o.zvlast += velikostZaznamu(e.target.result); o.nZvlast++; } };
+          });
+          return o;
+        }).then(function (o) {
+          var b = o.zvlast + (o.vzorek ? Math.max(0, o.n - o.nZvlast) * o.bajtu / o.vzorek : 0);
+          out.z[st] = b; out.celkem += b;
+        }, function () { /* zásobárna chybí */ });
+      });
+    }, Promise.resolve()).then(function () { velikostCache = out; return out; });
+  }
+  /* Projde zásobárnu po dávkách (krátké transakce); fn(záznam) vrátí
+     'put' (záznam změnila), 'del' (smazat) nebo nic. */
+  function projdiPoDavkach(st, fn, prubeh) {
+    var posledni = null, celkem = 0, zmen = 0;
+    function davka() {
+      if (!db) return Promise.resolve({ celkem: celkem, zmen: zmen });
+      var konec = false;
+      return tx(st, 'readwrite', function (t) {
+        var os = t.objectStore(st), n = 0;
+        os.openCursor(posledni == null ? null : IDBKeyRange.lowerBound(posledni, true)).onsuccess = function (e) {
+          var c = e.target.result;
+          if (!c) { konec = true; return; }
+          posledni = c.primaryKey; celkem++; n++;
+          var r = fn(c.value);
+          if (r === 'put') { c.update(c.value); zmen++; } else if (r === 'del') { c.delete(); zmen++; }
+          if (n < 1500) c.continue();
+        };
+      }).then(function () {
+        if (prubeh) prubeh(celkem);
+        return konec ? { celkem: celkem, zmen: zmen } : spi(30).then(davka);
+      });
+    }
+    return davka();
+  }
+  /* ZEŠTÍHLENÍ (jednou po aktualizaci, pak při údržbě a když dochází místo):
+     texty do úsporného formátu, kluby v odpadu pryč, přesné otisky jen pro
+     živou paměť – hloubka má kompaktní (4 bity). Nic se znovu nestahuje. */
+  var stihl = { bezi: false, popis: '' };
+  function stihlej() {
+    if (stihl.bezi || !db) return Promise.resolve();
+    stihl.bezi = true;
+    var omez = omezene(), smazane = {};
+    stihl.popis = 'Zeštíhluji paměť: texty…';
+    return projdiPoDavkach('p', function (p) {
+      if (omez[p.k] || jeBot(p.a)) { smazane[p.id] = 1; return 'del'; }
+      var x = p.x, z = p.z;
+      zhutniText(p, p.z === 2 ? TENKY_ZNAKU : 0);
+      return p.x !== x || p.z !== z ? 'put' : null;
+    }, function (n) { stihl.popis = 'Zeštíhluji paměť: texty ' + cislo(n); prekresliPaticku(); }).then(function () {
+      var zive = I && I.hotovo ? I.poId : null;
+      return projdiPoDavkach('v', function (r) {
+        if (smazane[r.id] || omez[r.k]) return 'del';
+        if (r.q && r.m === MODEL_ID && zive && !zive.has(r.id)) {
+          r.q4 = zabal4(r.q); r.m4 = 1; delete r.q; delete r.m;
+          return 'put';
+        }
+        return null;
+      }, function (n) { stihl.popis = 'Zeštíhluji paměť: otisky ' + cislo(n); prekresliPaticku(); });
+    }).then(function () {
+      uloz('stihla1', true); velikostCache = null;
+      if (I && I.hotovo) I.pridano = I.N;      // texty se změnily → při příštím hledání složit znovu
+    }, function () { /* příště */ }).then(function () { stihl.bezi = false; stihl.popis = ''; prekresliPaticku(); });
+  }
+  /* Když je limit plný: ztenčit texty rovnoměrně (každý osmý příspěvek podle
+     otisku id – tedy stejným dílem ze všech klubů a let) na 280 znaků. */
+  function ztencuj(limit) {
+    var dily = [0, 1, 2, 3, 4, 5, 6, 7], i = 0;
+    function dalsi() {
+      if (i >= dily.length) return Promise.resolve(false);
+      var dil = dily[i++];
+      stihl.popis = 'Místo dochází – ztenčuji texty (' + i + '/8)';
+      prekresliPaticku();
+      return projdiPoDavkach('p', function (p) {
+        if (p.z === 2 || hash32(String(p.id)) % 8 !== dil) return null;
+        var x = p.x; zhutniText(p, TENKY_ZNAKU);
+        if (p.x === x) { p.z = 2; return 'put'; }
+        return 'put';
+      }).then(function () { velikostCache = null; return velikostPameti(); }).then(function (v) {
+        return v.celkem <= limit * 0.9 ? true : dalsi();
+      });
+    }
+    return dalsi().then(function (r) { stihl.popis = ''; return r; });
+  }
   function mistoNaDisku() {
-    if (!navigator.storage || !navigator.storage.estimate) return Promise.resolve(null);
-    return navigator.storage.estimate().then(function (e) { sber.misto = e; return e; }, function () { return null; });
+    var odhad = navigator.storage && navigator.storage.estimate ? navigator.storage.estimate().then(null, function () { return null; }) : Promise.resolve(null);
+    return Promise.all([odhad, velikostPameti().then(null, function () { return null; })]).then(function (v) {
+      var e = v[0] || {}, my = v[1];
+      var r = { usage: e.usage || 0, quota: e.quota || 0, pamet: my ? my.celkem : 0, z: my ? my.z : {} };
+      sber.misto = r;
+      return r;
+    });
   }
   function dalsiKlubKeSberu() {
     var omez = omezene();
@@ -3377,7 +3758,12 @@
       if (sber.stop || !nast.sber) return;
       return mistoNaDisku().then(function (e) {
         var limit = (+nast.limitGB || 2) * 1e9;
-        if (e && (e.usage > limit || (e.quota && e.usage > e.quota * 0.85))) { sber.popis = 'místo pro Paměť je plné (' + gb(e.usage) + ')'; sber.stop = true; return; }
+        if (e && e.pamet > limit && !sber.ztenceno) {
+          sber.ztenceno = true;                 // nejdřív zeštíhlit a ztenčit, pak teprve stát
+          return stihlej().then(function () { return ztencuj(limit); }).then(function () { velikostCache = null; return kolo(); });
+        }
+        if (e && (e.pamet > limit || (e.quota && e.usage > e.quota * 0.85))) { sber.popis = 'místo pro Paměť je plné (' + gb(e.pamet > limit ? e.pamet : e.usage) + ') – zvětši limit, nebo smaž kluby'; sber.stop = true; return; }
+        if (e && e.pamet < limit * 0.8) sber.ztenceno = false;
         var a = nacti('atlas', null);
         if (!a || Date.now() - a.cas > 7 * 864e5) { sber.faze = 'atlas'; return atlasObnov(function (t) { sber.popis = t; prekresliSber(); }).then(kolo, function (e) { if (jeHlidani(e)) return kolo(); throw e; }); }
         return dalsiKlubKeSberu().then(function (dalsi) {
@@ -3407,7 +3793,7 @@
       sber.bezi = false; prekresliSber(); prekresliPaticku();
     });
   }
-  function gb(b) { return b >= 1e9 ? (Math.round(b / 1e8) / 10).toString().replace('.', ',') + ' GB' : Math.round(b / 1e6) + ' MB'; }
+  function gb(b) { return b >= 1e9 ? (Math.round(b / 1e8) / 10).toString().replace('.', ',') + ' GB' : b >= 1e6 ? Math.round(b / 1e6) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' kB'; }
   function prekresliSber() { if (okno && !okno.hidden && stav.rezim === 'atlas') kresliAtlas(true); prekresliPaticku(); }
 
   /* ---------------- průběžné ukládání toho, co čteš ------------------- */
@@ -3811,6 +4197,7 @@
     vysledkyEl.appendChild(p);
     return postavIndex(function (t) { stavIndexu = t; p.textContent = t; }).then(function (X) {
       stavIndexu = '';
+      if (!nacti('stihla1', false)) setTimeout(stihlej, 4000);     // jednou: úsporný formát i pro už uložené
       if (nast.model) { if (motorZije()) spustProhlubovani(); else pripojMotor(); }
       return dbKluby().then(function (kl) { kl.forEach(function (k) { nazvyKlubu[k.slug] = k.nazev || k.slug; }); prekresliPaticku(); return X; });
     }, function (e) {
@@ -3966,6 +4353,12 @@
         tokeny(o.nove.join(' ')).forEach(function (k) { var t = X.slovnik.get(k); if (t !== undefined && !hq.minus.has(t)) stredne.add(t); });
       });
     }
+    // drobné překlepy: dotaz s překlepem → správný tvar; správný dotaz → i překlepy v příspěvcích
+    hq.preklepy = [];
+    if (textSlova) preklepyDotazu(X, textSlova).forEach(function (o) {
+      if (hq.minus.has(o.t)) return;
+      if (o.oprava) { stredne.add(o.t); hq.preklepy.push(o); } else okoT.add(o.t);
+    });
     hq.oko.pribuzne.slice(0, 6).forEach(function (h) { termyZ(h.h, true); });
     if (!hq.doplneno) hq.doplneno = rozepsane(X);
     hq.doplneno.forEach(function (t) { stredne.add(t); });
@@ -3998,6 +4391,7 @@
     hq.vysledky = r.vysledky;
     hq.proudy = proudy(X, r.vysledky);
     hq.proud = -1; hq.ukazano = 30; hq.obdobi = null;
+    hq.jenPodobne = !!r.jenPodobne;
     hq.zadne = r.zadne || (!r.qv && !r.neuron && !r.vysledky.length ? 'slova' : '');
     kresliVse();
   }
@@ -4030,6 +4424,19 @@
       var sp = el('span', 'hbp-mezery');
       sp.title = 'V dotazu jsou mezery na neobvyklých místech – Paměť hledá i takhle';
       sp.append(el('span', 'hbp-nap__st', 'čtu i jako'), document.createTextNode(' ' + o.na.join(' ')));
+      radekSlov.appendChild(sp); nic = false;
+    });
+    if (hq.jenPodobne && hq.vysledky.length) {
+      var jp = el('span', 'hbp-mezery');
+      jp.title = 'Žádný příspěvek neobsahuje všechna slova dotazu – níž jsou nejpodobnější';
+      jp.append(el('span', 'hbp-nap__st', 'nic přesného'), document.createTextNode(' – ukazuju podobné'));
+      radekSlov.appendChild(jp); nic = false;
+    }
+    // dotaz s překlepem: co Paměť hledá místo něj
+    (hq.preklepy || []).slice(0, 2).forEach(function (o) {
+      var sp = el('span', 'hbp-mezery');
+      sp.title = 'Slovo „' + o.z + '“ vypadá jako překlep – Paměť hledá i správný tvar';
+      sp.append(el('span', 'hbp-nap__st', 'čtu i jako'), document.createTextNode(' ' + povrch(X, o.t)));
       radekSlov.appendChild(sp); nic = false;
     });
     // hledám i: doplněná a příbuzná slova (klik = důraz)
@@ -4486,7 +4893,7 @@
     var box = el('div', 'hbp-pohled');
     box.appendChild(el('p', 'hbp-uvod', 'Hlášky a obraty, které na Okounu žijí vlastním životem: vznikly tu, putují mezi kluby, vracejí se po letech a obměňují se. Ne běžné fráze ani odkazy. Jen co použili aspoň tři lidé v aspoň třech klubech; bez jmen.'));
     var prep = el('p', 'hbp-tise hbp-memy__prepocet');
-    if (!nacti('memy2', false)) { prep.textContent = 'Přepočítávám memy z paměti…'; memyPrepocitej(); }
+    if (!nacti('memy3', false)) { prep.textContent = 'Přepočítávám memy z paměti…'; memyPrepocitej(); }
     box.appendChild(prep);
     var seznam = el('div', 'hbp-memy'); seznam.appendChild(el('p', 'hbp-tise', 'Počítám…'));
     box.appendChild(seznam);
@@ -4604,67 +5011,96 @@
     });
   }
   /* ---- 🗺 Atlas ---- */
+  /* Atlas: kostra (přepínač, výběr místa, příbuzné kluby) se staví jednou;
+     během pročítání se přepisují jen čísla a stavové řádky, takže otevřený
+     výběr ani zaškrtávátko neproblikávají. */
   function kresliAtlas(jenStav) {
     var box = $('.hbp-atlas', vysledkyEl);
-    if (!box || !jenStav) {
+    if (!box || !jenStav || !box._atlas) {
       vysledkyEl.textContent = '';
       box = el('div', 'hbp-pohled hbp-atlas');
       vysledkyEl.appendChild(box);
-    }
-    box.textContent = '';
-    box.appendChild(el('p', 'hbp-uvod', 'Tvoje paměť čtenáře: co z veřejných klubů už máš přečteno. Jen u tebe v prohlížeči, nic se nikam neposílá ani nesdílí.'));
-    var stats = el('div', 'hbp-statistiky'); box.appendChild(stats);
-    var sb = el('div', 'hbp-sber'); box.appendChild(sb);
-    var pribuzne = el('div'); box.appendChild(pribuzne);
-    Promise.all([dbKluby(), dbPocet(), mistoNaDisku(), hlubokaNacti()]).then(function (v) {
-      var kl = v[0], n = v[1], m = v[2], omez = omezene();
-      kl = kl.filter(function (k) { return !omez[k.slug]; });
-      var atl = kl.filter(function (k) { return k.atlas; }), sit = atl.filter(function (k) { return k.vz === 1; }), cele = kl.filter(function (k) { return k.hotovo; });
-      var naOkounu = atl.reduce(function (a, k) { return a + (k.n_ok || 0); }, 0);
-      function radek(c, t) { var r = el('div', 'hbp-stat'); r.append(el('b', null, c), el('span', null, t)); stats.appendChild(r); }
-      radek(cislo(n), 'příspěvků v paměti' + (naOkounu ? ' (Okoun jich má asi ' + cislo(naOkounu) + ', tj. ' + (Math.round(1000 * n / naOkounu) / 10).toString().replace('.', ',') + ' %)' : ''));
-      radek(cislo(H.n), 'z nich má otisk významu (hluboká paměť)');
-      radek(atl.length ? cislo(sit.length) + ' / ' + cislo(atl.length) : cislo(kl.length), atl.length ? 'klubů v řídké síti (Atlas)' : 'klubů v paměti');
-      radek(cislo(cele.length), 'klubů celých až do začátku');
-      if (m) radek(gb(m.usage || 0), 'na disku' + (m.quota ? ' z dostupných ' + gb(m.quota) : '') + ' · limit ' + (nast.limitGB || 2) + ' GB');
-      // sběr
+      var A = box._atlas = {};
+      box.appendChild(el('p', 'hbp-uvod', 'Tvoje paměť čtenáře: co z veřejných klubů už máš přečteno. Jen u tebe v prohlížeči, nic se nikam neposílá ani nesdílí.'));
+      A.stats = el('div', 'hbp-statistiky'); box.appendChild(A.stats);
+      var sb = el('div', 'hbp-sber'); box.appendChild(sb);
       var l = el('label', 'hbp-prepinac');
-      var c = el('input'); c.type = 'checkbox'; c.checked = !!nast.sber;
-      c.addEventListener('change', function () { nast.sber = c.checked; ulozNast(); if (nast.sber) spustSber(); else sber.stop = true; kresliAtlas(true); });
-      l.append(c, document.createTextNode(' 🌍 Pomalu pročítat veřejné kluby'));
+      A.c = el('input'); A.c.type = 'checkbox'; A.c.checked = !!nast.sber;
+      A.c.addEventListener('change', function () { nast.sber = A.c.checked; ulozNast(); if (nast.sber) spustSber(); else sber.stop = true; kresliAtlas(true); });
+      l.append(A.c, document.createTextNode(' 🌍 Pomalu pročítat veřejné kluby'));
       sb.appendChild(l);
-      var stavT = sber.bezi && sber.odpociva > Date.now() ? odpocinekText()
-        : sber.bezi ? (sber.faze === 'sit' ? 'Řídká síť: ' : sber.faze === 'hloubka' ? 'Zahušťuji: ' : '') + sber.popis + (sber.zbyva ? ' · zbývá ' + cislo(sber.zbyva) + ' klubů' : '') + ' · +' + cislo(sber.novych) + ' příspěvků'
-        : nast.sber ? (sber.popis || 'čeká') : 'Vypnuto. Čte v klidném tempu jako člověk: nejdřív pár stránek z každého klubu napříč lety, pak kluby postupně celé. Jedna stránka za ' + Math.round(MIN_PRODLEVA) + '–' + Math.round(MIN_PRODLEVA * 1.66) + ' s, nejvýš ' + cislo(STRAN_ZA_DEN) + ' stránek denně, jen v jedné kartě. Když Okoun víc hlídá provoz (ověření Cloudflare), pročítání samo odpočívá.';
-      sb.appendChild(el('p', 'hbp-tise', stavT));
-      if (sber.chyba) sb.appendChild(el('p', 'hbp-tise hbp__chyba', sber.chyba));
+      A.stav = el('p', 'hbp-tise'); sb.appendChild(A.stav);
+      A.chyba = el('p', 'hbp-tise hbp__chyba'); sb.appendChild(A.chyba);
       var lim = el('label', 'hbp-tise');
-      var sel = el('select');
-      [1, 2, 5, 10, 20].forEach(function (g) { var o = el('option', null, g + ' GB'); o.value = g; sel.appendChild(o); });
-      sel.value = String(nast.limitGB || 2);
-      sel.addEventListener('change', function () { nast.limitGB = +sel.value; ulozNast(); });
-      lim.append(document.createTextNode('Kolik místa smí Paměť zabrat: '), sel);
+      A.sel = el('select');
+      [1, 2, 5, 10, 20].forEach(function (g) { var o = el('option', null, g + ' GB'); o.value = g; A.sel.appendChild(o); });
+      A.sel.value = String(nast.limitGB || 2);
+      A.sel.addEventListener('change', function () { nast.limitGB = +A.sel.value; ulozNast(); kresliAtlas(true); });
+      lim.append(document.createTextNode('Kolik místa smí Paměť zabrat: '), A.sel);
       sb.appendChild(lim);
-      if (nast.sber && !nast.model) sb.appendChild(el('p', 'hbp-tise', 'Tip: zapni 🧠 porozumění (dole) – bez něj se ve sebraném hledá jen v posledních ' + cislo(ZIVA_MAX) + ' příspěvcích.'));
-      // příbuzné kluby
+      A.tip = el('p', 'hbp-tise', 'Tip: zapni 🧠 porozumění (dole) – bez něj se ve sebraném hledá jen v posledních ' + cislo(ZIVA_MAX) + ' příspěvcích.');
+      sb.appendChild(A.tip);
+      A.pribuzne = el('div'); box.appendChild(A.pribuzne);
       var sl = slugKlubu();
       if (sl && I && I.klubIdx.has(sl)) {
         var pk = pribuzneKluby(I, sl, 8);
         if (pk.length) {
-          pribuzne.appendChild(el('h4', null, 'Kluby příbuzné tomuhle'));
+          A.pribuzne.appendChild(el('h4', null, 'Kluby příbuzné tomuhle'));
           var ch = el('div', 'hbp-chipy');
-          pk.forEach(function (x) { var a = el('a', 'hbp-sl', nazvyKlubu[x[0]] || x[0]); a.href = '/boards/' + encodeURIComponent(x[0]); ch.appendChild(a); });
-          pribuzne.appendChild(ch);
+          pk.forEach(function (x) { var a2 = el('a', 'hbp-sl', nazvyKlubu[x[0]] || x[0]); a2.href = '/boards/' + encodeURIComponent(x[0]); ch.appendChild(a2); });
+          A.pribuzne.appendChild(ch);
         }
       }
-    });
+    }
+    var A2 = box._atlas;
+    // stav pročítání (synchronně, jen texty)
+    if (A2.c !== document.activeElement && A2.c.checked !== !!nast.sber) A2.c.checked = !!nast.sber;
+    var stavT = sber.bezi && sber.odpociva > Date.now() ? odpocinekText()
+      : sber.bezi ? (sber.faze === 'sit' ? 'Řídká síť: ' : sber.faze === 'hloubka' ? 'Zahušťuji: ' : '') + sber.popis + (sber.zbyva ? ' · zbývá ' + cislo(sber.zbyva) + ' klubů' : '') + ' · +' + cislo(sber.novych) + ' příspěvků'
+      : nast.sber ? (sber.popis || 'čeká') : 'Vypnuto. Čte v klidném tempu jako člověk: nejdřív pár stránek z každého klubu napříč lety, pak kluby postupně celé. Jedna stránka za ' + Math.round(MIN_PRODLEVA) + '–' + Math.round(MIN_PRODLEVA * 1.66) + ' s, nejvýš ' + cislo(STRAN_ZA_DEN) + ' stránek denně, jen v jedné kartě. Když Okoun víc hlídá provoz (ověření Cloudflare), pročítání samo odpočívá.';
+    if (A2.stav.textContent !== stavT) A2.stav.textContent = stavT;
+    var ch2 = sber.chyba || '';
+    if (A2.chyba.textContent !== ch2) A2.chyba.textContent = ch2;
+    A2.chyba.hidden = !ch2;
+    A2.tip.hidden = !(nast.sber && !nast.model);
+    // čísla (asynchronně; jen jedno čtení najednou)
+    if (A2.cte) return;
+    A2.cte = true;
+    Promise.all([dbKluby(), dbPocet(), mistoNaDisku(), hlubokaNacti()]).then(function (v) {
+      A2.cte = false;
+      var kl = v[0], n = v[1], m = v[2], omez = omezene();
+      kl = kl.filter(function (k) { return !omez[k.slug]; });
+      var atl = kl.filter(function (k) { return k.atlas; }), sit = atl.filter(function (k) { return k.vz === 1; }), cele = kl.filter(function (k) { return k.hotovo; });
+      var naOkounu = atl.reduce(function (a, k) { return a + (k.n_ok || 0); }, 0);
+      var radky = [
+        [cislo(n), 'příspěvků v paměti' + (naOkounu ? ' (Okoun jich má asi ' + cislo(naOkounu) + ', tj. ' + (Math.round(1000 * n / naOkounu) / 10).toString().replace('.', ',') + ' %)' : '')],
+        [cislo(H.n), 'z nich má otisk významu (hluboká paměť)'],
+        [atl.length ? cislo(sit.length) + ' / ' + cislo(atl.length) : cislo(kl.length), atl.length ? 'klubů v řídké síti (Atlas)' : 'klubů v paměti'],
+        [cislo(cele.length), 'klubů celých až do začátku']
+      ];
+      if (m) {
+        var na = n ? m.pamet / n : 0, z = m.z || {};
+        var cast = [['p', 'texty'], ['v', 'otisky'], ['m', 'memy a slovník'], ['b', 'hluboká paměť']].filter(function (x) { return z[x[0]] >= 1e6; })
+          .map(function (x) { return x[1] + ' ' + gb(z[x[0]]); }).join(', ');
+        radky.push(['≈ ' + gb(m.pamet || 0), 'zabírá Paměť' + (cast ? ' (' + cast + ')' : '') + ' · limit ' + (nast.limitGB || 2) + ' GB' +
+          (na ? ' · asi ' + (na >= 1000 ? (Math.round(na / 100) / 10).toString().replace('.', ',') + ' kB' : Math.round(na) + ' B') + ' na příspěvek' : '') +
+          (m.usage ? '. Celý web Okouna v tomto prohlížeči: ' + gb(m.usage) + (m.quota ? ' z dostupných ' + gb(m.quota) : '') : '')]);
+      }
+      radky.forEach(function (r, i) {
+        var d = A2.stats.children[i];
+        if (!d) { d = el('div', 'hbp-stat'); d.append(el('b'), el('span')); A2.stats.appendChild(d); }
+        if (d.firstChild.textContent !== r[0]) d.firstChild.textContent = r[0];
+        if (d.lastChild.textContent !== r[1]) d.lastChild.textContent = r[1];
+      });
+      while (A2.stats.children.length > radky.length) A2.stats.removeChild(A2.stats.lastChild);
+    }, function () { A2.cte = false; });
   }
 
   /* --------------------------- pata a nastavení ------------------------ */
   var pocetVPameti = null;
   function prekresliPaticku() {
     if (!pataEl || okno.hidden) return;
-    pataEl.textContent = '';
+    var nove = el('div');      // postavit stranou a vyměnit jen při změně (tlačítka neproblikávají)
     var slug = slugKlubu();
     var info = el('span');
     if (sber.bezi && sber.odpociva > Date.now()) info.textContent = '🌍 ' + odpocinekText();
@@ -4672,21 +5108,35 @@
     else if (nas.bezi) info.textContent = '⬇ Nasávám ' + (nazvyKlubu[nas.slug] || nas.slug) + ': ' + nas.popis;
     else if (nas.chyba) { info.textContent = 'Nasávání se zastavilo: ' + nas.chyba; info.className = 'hbp__chyba'; }
     else if (nas.slug && nas.popis) info.textContent = (nazvyKlubu[nas.slug] || nas.slug) + ': ' + nas.popis;
+    else if (stihl.popis) info.textContent = '🧹 ' + stihl.popis;
     else if (stavIndexu) info.textContent = stavIndexu;
     else if (I) info.textContent = 'V paměti ' + pocetSlovem(I.N, 'příspěvek', 'příspěvky', 'příspěvků') + ' z ' + pocetSlovem(I.kluby.length, 'klubu', 'klubů', 'klubů') + (indexZastaraly() ? ' · přepočítám při dalším otevření' : '');
     else info.textContent = 'Paměť: jen veřejné kluby, jen v tomto prohlížeči.';
-    pataEl.appendChild(info);
+    nove.appendChild(info);
     if (sber.bezi) {
-      pataEl.appendChild(tlac('hbp__tl', '⏸', 'Pozastavit pročítání', function () { nast.sber = false; ulozNast(); sber.stop = true; nas.stop = true; prekresliPaticku(); }));
+      nove.appendChild(tlac('hbp__tl', '⏸', 'Pozastavit pročítání', function () { nast.sber = false; ulozNast(); sber.stop = true; nas.stop = true; prekresliPaticku(); }));
     } else if (nas.bezi) {
-      pataEl.appendChild(tlac('hbp__tl', '⏸ Zastavit', 'Zastavit nasávání (příště pokračuje, kde skončilo)', function () { nas.stop = true; nas.popis = 'zastavuji…'; prekresliPaticku(); }));
+      nove.appendChild(tlac('hbp__tl', '⏸ Zastavit', 'Zastavit nasávání (příště pokračuje, kde skončilo)', function () { nas.stop = true; nas.popis = 'zastavuji…'; prekresliPaticku(); }));
     } else if (slug && stavStranky === 'verejny') {
-      pataEl.appendChild(tlac('hbp__tl', '⬇ Nasát tento klub', 'Projít klub stránku po stránce až do historie a uložit ho do Paměti (pomalu, ohleduplně; jde přerušit)', function () { nasaj(slug); }));
+      nove.appendChild(tlac('hbp__tl', '⬇ Nasát tento klub', 'Projít klub stránku po stránce až do historie a uložit ho do Paměti (pomalu, ohleduplně; jde přerušit)', function () { nasaj(slug); }));
     } else if (slug && stavStranky === 'omezeny') {
-      pataEl.appendChild(el('span', null, '🔒 klub s omezeným přístupem – Paměť ho nečte'));
+      nove.appendChild(el('span', null, '🔒 klub s omezeným přístupem – Paměť ho nečte'));
     }
-    pataEl.appendChild(radekMotoru());
+    nove.appendChild(radekMotoru());
+      sladUzly(pataEl, nove, 0);
   }
+  /* vymění jen to, co se změnilo (tlačítko pod myší zůstane tím samým prvkem) */
+  function sladUzly(stary, novy, hloubka) {
+    var a = stary.childNodes, b = novy.childNodes;
+    if (a.length !== b.length) { stary.textContent = ''; while (novy.firstChild) stary.appendChild(novy.firstChild); return; }
+    for (var i = b.length - 1; i >= 0; i--) {
+      var x = a[i], y = b[i];
+      if (x.nodeType === 1 && y.nodeType === 1 ? x.outerHTML === y.outerHTML : x.nodeType === y.nodeType && x.nodeValue === y.nodeValue) continue;
+      if (hloubka < 2 && x.nodeType === 1 && y.nodeType === 1 && x.tagName === y.tagName && x.className === y.className && y.children.length) sladUzly(x, y, hloubka + 1);
+      else stary.replaceChild(y, x);
+    }
+  }
+
   function radekMotoru() {
     var r = el('div', 'hbp__motor'), t = el('span');
     r.appendChild(t);
@@ -4715,7 +5165,7 @@
         if (I && I.nvN < I.N && nast.prohlubovat) r.appendChild(tlac('hbp__tl', '▶ Prohloubit', 'Spočítat otisky pro zbývající příspěvky', function () { spustProhlubovani(); }));
       }
     } else if (st === 'blokovano') {
-      t.textContent = '🧠 Okoun nepustil motor do skrytého rámu.';
+      t.textContent = '🧠 Motor porozumění se ve skrytém rámu nespustil (Okoun ho nepustil, nebo stránka motoru není dostupná).';
       r.appendChild(tlac('hbp__tl', 'Otevřít motor v okně', 'Motor poběží v malém okně, které nech otevřené', function () { otevriMotorOkno(); }));
     } else if (st === 'chyba') {
       t.textContent = '🧠 Model se nenačetl: ' + motor.zprava;
@@ -4761,6 +5211,20 @@
       dbSmazOtisky().then(function () { if (I) { I.NV = null; I.nvNorm = null; I.nvKap = 0; I.ndim = 0; I.nvN = 0; } smazO.textContent = '✓ smazáno'; prekresliPaticku(); });
     });
     nastPanel.appendChild(smazO);
+    nastPanel.appendChild(el('h3', null, 'Údržba'));
+    nastPanel.appendChild(el('p', null, 'Paměť se při každém otevření skládá znovu z uložených příspěvků, takže vylepšené čištění textu platí hned. Memy a slovník pro rozbité mezery se ale počítají průběžně – tímhle je přepočítáš znovu z toho, co máš v paměti, a paměť zeštíhlíš do úsporného formátu (nic se znovu nestahuje).'));
+    var precisti = tlac('hbp__tl', '🧹 Přepočítat a zeštíhlit', 'Spočítat memy a slovník znovu z uložených příspěvků', function () {
+      precisti.disabled = true; precisti.textContent = '🧹 Přepočítávám…';
+      tx('m', 'readwrite', function (t) { if (t) t.objectStore('m').delete('_lex'); else if (dbNahradni && dbNahradni.m) delete dbNahradni.m._lex; })
+        .catch(function () {}).then(function () {
+          LEXB = null; LEX = null; I = null; uloz('stihla1', false);
+          uloz('memy3', false); memy.prepocet = null; memy.cache = null;
+          return memyPrepocitej();
+        }).then(function () { return pripravIndex(); }).then(function () { return stihlej(); })
+        .then(function () { precisti.textContent = '✓ přepočítáno'; precisti.disabled = false; prekresliPaticku(); },
+          function () { precisti.textContent = 'Nepodařilo se – zkus to znovu'; precisti.disabled = false; });
+    });
+    nastPanel.appendChild(precisti);
     nastPanel.appendChild(el('h3', null, 'Nastavení'));
     nastPanel.appendChild(zaskrt('Pamatovat si, co čtu ve veřejných klubech', 'pamatovat'));
     nastPanel.appendChild(zaskrt('Tlačítko ≈ (podobné) u příspěvků', 'cipy', cipy));
