@@ -1,6 +1,6 @@
 /* ==========================================================================
    OKOUN · HLUBINA  —  uživatelský styl pro nový Okoun (kapybara.okoun.cz, od přechodu www.okoun.cz)
-   verze 1.57.1
+   verze 1.57.2
 
    Jak to funguje
    - Platí jen pro moderní rozhraní: html[data-ui-mode="standard"].
@@ -9742,8 +9742,14 @@ html[data-ui-mode="standard"] .thread-page article.post .avatar-trigger { height
 html[data-ui-mode="standard"] .thread-page article.post.unread .body-wrap {
   padding: 0;
   border-radius: 0;
-  background: none;
+  background-color: transparent;   /* jen barva: tón nálady (background-image) zůstává */
   box-shadow: none;
+}
+/* tón nálady na stránce vlákna: plocha přesahuje text, text se neposune */
+html[data-ui-mode="standard"][data-hbx]:not([data-hbx-emo-styl="zare"]):not(.hbx-emo-vyp) .thread-page article.post:is([data-hbx-emo-sila], [data-hbx-emo-ozvena]) .body-wrap {
+  margin: -6px -10px;
+  padding: 6px 10px;
+  border-radius: var(--hb-r-m);
 }
 html[data-ui-mode="standard"] .thread-page article.post.unread .post-header .author::after {
   content: "";
