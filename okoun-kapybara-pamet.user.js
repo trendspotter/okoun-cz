@@ -3494,9 +3494,58 @@
       return dbUlozKlub(k);
     });
   }
+  /* Místo: prohlížeč hlásí jen součet za celý web (i data Okouna samotného),
+     proto si Paměť svou velikost odhadne sama: počet záznamů v každé
+     zásobárně × průměrná velikost vzorku 300 záznamů. */
+  var velikostCache = null;
+  function velikostZaznamu(v) {
+    var b = 0;
+    (function mer(x) {
+      if (x == null) return;
+      if (typeof x === 'string') { b += x.length + 4; return; }
+      if (typeof x === 'number' || typeof x === 'boolean') { b += 8; return; }
+      if (x.buffer instanceof ArrayBuffer) { b += x.byteLength + 8; return; }
+      if (x instanceof ArrayBuffer) { b += x.byteLength + 8; return; }
+      if (Array.isArray(x)) { x.forEach(mer); b += 4; return; }
+      if (typeof x === 'object') Object.keys(x).forEach(function (k) { b += k.length + 2; mer(x[k]); });
+    })(v);
+    return b;
+  }
+  function velikostPameti() {
+    if (velikostCache && Date.now() - velikostCache.cas < 60000) return Promise.resolve(velikostCache);
+    var zasobarny = ['p', 'v', 'm', 'b', 'k'], out = { cas: Date.now(), celkem: 0, z: {} };
+    return zasobarny.reduce(function (pr, st) {
+      return pr.then(function () {
+        return tx(st, 'readonly', function (t) {
+          var o = { n: 0, vzorek: 0, bajtu: 0, zvlast: 0, nZvlast: 0 };
+          if (!t) { var vals = dbNahradni && dbNahradni[st] ? Object.keys(dbNahradni[st]).map(function (k) { return dbNahradni[st][k]; }) : []; o.n = vals.length; vals.slice(0, 300).forEach(function (v) { o.vzorek++; o.bajtu += velikostZaznamu(v); }); return o; }
+          var os = t.objectStore(st);
+          os.count().onsuccess = function (e) { o.n = e.target.result; };
+          os.openCursor().onsuccess = function (e) {
+            var c = e.target.result; if (!c) return;
+            if (!(st === 'm' && String(c.primaryKey).charAt(0) === '_')) { o.vzorek++; o.bajtu += velikostZaznamu(c.value); }
+            if (o.vzorek < 300) c.continue();
+          };
+          // zvláštní velké záznamy (náčrt memů, slovníky) se měří zvlášť, ne průměrem
+          if (st === 'm') ['_nacrt', '_slova', '_lex'].forEach(function (h) {
+            os.get(h).onsuccess = function (e) { if (e.target.result) { o.zvlast += velikostZaznamu(e.target.result); o.nZvlast++; } };
+          });
+          return o;
+        }).then(function (o) {
+          var b = o.zvlast + (o.vzorek ? Math.max(0, o.n - o.nZvlast) * o.bajtu / o.vzorek : 0);
+          out.z[st] = b; out.celkem += b;
+        }, function () { /* zásobárna chybí */ });
+      });
+    }, Promise.resolve()).then(function () { velikostCache = out; return out; });
+  }
   function mistoNaDisku() {
-    if (!navigator.storage || !navigator.storage.estimate) return Promise.resolve(null);
-    return navigator.storage.estimate().then(function (e) { sber.misto = e; return e; }, function () { return null; });
+    var odhad = navigator.storage && navigator.storage.estimate ? navigator.storage.estimate().then(null, function () { return null; }) : Promise.resolve(null);
+    return Promise.all([odhad, velikostPameti().then(null, function () { return null; })]).then(function (v) {
+      var e = v[0] || {}, my = v[1];
+      var r = { usage: e.usage || 0, quota: e.quota || 0, pamet: my ? my.celkem : 0, z: my ? my.z : {} };
+      sber.misto = r;
+      return r;
+    });
   }
   function dalsiKlubKeSberu() {
     var omez = omezene();
@@ -3526,7 +3575,7 @@
       if (sber.stop || !nast.sber) return;
       return mistoNaDisku().then(function (e) {
         var limit = (+nast.limitGB || 2) * 1e9;
-        if (e && (e.usage > limit || (e.quota && e.usage > e.quota * 0.85))) { sber.popis = 'místo pro Paměť je plné (' + gb(e.usage) + ')'; sber.stop = true; return; }
+        if (e && (e.pamet > limit || (e.quota && e.usage > e.quota * 0.85))) { sber.popis = 'místo pro Paměť je plné (' + gb(e.pamet > limit ? e.pamet : e.usage) + ')'; sber.stop = true; return; }
         var a = nacti('atlas', null);
         if (!a || Date.now() - a.cas > 7 * 864e5) { sber.faze = 'atlas'; return atlasObnov(function (t) { sber.popis = t; prekresliSber(); }).then(kolo, function (e) { if (jeHlidani(e)) return kolo(); throw e; }); }
         return dalsiKlubKeSberu().then(function (dalsi) {
@@ -3556,7 +3605,7 @@
       sber.bezi = false; prekresliSber(); prekresliPaticku();
     });
   }
-  function gb(b) { return b >= 1e9 ? (Math.round(b / 1e8) / 10).toString().replace('.', ',') + ' GB' : Math.round(b / 1e6) + ' MB'; }
+  function gb(b) { return b >= 1e9 ? (Math.round(b / 1e8) / 10).toString().replace('.', ',') + ' GB' : b >= 1e6 ? Math.round(b / 1e6) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' kB'; }
   function prekresliSber() { if (okno && !okno.hidden && stav.rezim === 'atlas') kresliAtlas(true); prekresliPaticku(); }
 
   /* ---------------- průběžné ukládání toho, co čteš ------------------- */
@@ -4833,7 +4882,14 @@
         [atl.length ? cislo(sit.length) + ' / ' + cislo(atl.length) : cislo(kl.length), atl.length ? 'klubů v řídké síti (Atlas)' : 'klubů v paměti'],
         [cislo(cele.length), 'klubů celých až do začátku']
       ];
-      if (m) radky.push([gb(m.usage || 0), 'na disku' + (m.quota ? ' z dostupných ' + gb(m.quota) : '') + ' · limit ' + (nast.limitGB || 2) + ' GB']);
+      if (m) {
+        var na = n ? m.pamet / n : 0, z = m.z || {};
+        var cast = [['p', 'texty'], ['v', 'otisky'], ['m', 'memy a slovník'], ['b', 'hluboká paměť']].filter(function (x) { return z[x[0]] >= 1e6; })
+          .map(function (x) { return x[1] + ' ' + gb(z[x[0]]); }).join(', ');
+        radky.push(['≈ ' + gb(m.pamet || 0), 'zabírá Paměť' + (cast ? ' (' + cast + ')' : '') + ' · limit ' + (nast.limitGB || 2) + ' GB' +
+          (na ? ' · asi ' + (na >= 1000 ? (Math.round(na / 100) / 10).toString().replace('.', ',') + ' kB' : Math.round(na) + ' B') + ' na příspěvek' : '') +
+          (m.usage ? '. Celý web Okouna v tomto prohlížeči: ' + gb(m.usage) + (m.quota ? ' z dostupných ' + gb(m.quota) : '') : '')]);
+      }
       radky.forEach(function (r, i) {
         var d = A2.stats.children[i];
         if (!d) { d = el('div', 'hbp-stat'); d.append(el('b'), el('span')); A2.stats.appendChild(d); }
