@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara · Paměť (hledání podle významu)
 // @namespace    okoun-kapybara-pamet
-// @version      0.4.5
+// @version      0.4.6
 // @description  Osobní paměť čtenáře Okouna: veřejné kluby, které si přečteš, si prohlížeč pamatuje podle významu – souvislosti napříč kluby, dlouhé memy, synonyma okounštiny. Jen pro tebe, nic nesdílí. chytré hledání ve veřejných klubech uložených v tvém prohlížeči. Navenek obyčejné pole, uvnitř význam (volitelně neuronový model v prohlížeči), okounština z Okopædie a sdělení obrázků. ≈ podobné, ⟿ proměny v čase. Nic neodesílá, kluby s omezeným přístupem vynechává.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -61,6 +61,12 @@
       k Okounu: nejvýš 1 stránka za 2 s, jen v jedné kartě, jen když je
       prohlížeč otevřený, s limitem místa na disku; pak už jen dočítá
       novinky. Kdykoli jde pozastavit ⏸ a paměť smazat.
+  - 0.4.6: chytřejší Memy – ne četnost, ale „memovost“: pryč adresy a
+    odkazy a běžná česká spojení („vzhledem k tomu“); váží se pointa
+    (obrat uzavírá větu = hláška), nosné vzácné slovo, zrod, vlny
+    a návraty po letech, obměny (stejná kostra, jiné slovo) a okounština.
+    Memy se jednou přepočítají z celé paměti. Čistší index: z adresy
+    zůstane jen jméno webu, e-maily, @přezdívky, kódy a ID se neindexují.
   - 0.4.5: "pojem v uvozovkách" se hledá jako celek: slova musí být po
     sobě (v jakémkoli tvaru, ověří se v textu), jednotlivá slova body
     nedostanou; k pojmu se přidají obdoby z vestavěného slovníčku
@@ -118,7 +124,7 @@
   if (!/^(localhost$|127\.)/.test(location.hostname) && !document.documentElement.hasAttribute('data-ui-mode')) return;
   window.__hbxPamet = true;
 
-  var VERZE = '0.4.5';
+  var VERZE = '0.4.6';
   var KLIC = 'hbx-pamet-';
   var html = document.documentElement;
   var D = 128;                  // rozměr otisku (vektoru) slova a příspěvku
@@ -249,15 +255,32 @@
     stemCache[w] = k; stemCacheN++;
     return k;
   }
+  /* Čištění pro hledání: z adresy zůstane jen jméno webu
+     („youtube.com/watch?v=dQw4w9WgXcQ“ → „youtube“), e-maily a @přezdívky
+     pryč; kódy a ID (písmena smíchaná s číslicemi) se neindexují. */
+  var RE_ADR_INDEX = /(?:https?:\/\/)?(?:www\.)?((?:[\w-]+\.)*([\w-]+)\.(?:cz|sk|com|org|net|eu|io|biz|info|de|at|pl|ru|uk|us|fr|it|tv|me|ly|be|gl|to|co|app|dev|gov|edu))\b(?:[\/?#]\S*)?|https?:\/\/\S+|[\w.+-]+@[\w-]+\.[\w.]+|(^|\s)@[\w-]{2,}/gi;
+  function cistyText(t) {
+    t = String(t || '');
+    if (t.indexOf('.') < 0 && t.indexOf('@') < 0 && t.indexOf('://') < 0) return t;
+    return t.replace(RE_ADR_INDEX, function (m, host, jmeno, mez) {
+      if (jmeno && !/@/.test(m)) return ' ' + jmeno + ' ';
+      return mez != null ? mez + ' ' : ' ';
+    });
+  }
+  function jeSum(w) {
+    if (w.length >= 5 && /\d/.test(w) && /[a-zá-ž]/.test(w)) return true;          // kódy, ID, hashe
+    if (w.length >= 6 && /^(.)\1+$/.test(w)) return true;                          // aaaaaa
+    return false;
+  }
   /* Text → kmeny v pořadí (bez stop-slov). Volitelně si zapamatuje
      nejčastější podobu slova pro zobrazení (povrch). */
   function tokeny(text, povrch) {
     var out = [];
-    var m, s = String(text || '').toLowerCase();
+    var m, s = cistyText(text).toLowerCase();
     RE_SLOVO.lastIndex = 0;
     while ((m = RE_SLOVO.exec(s))) {
       var w = m[0];
-      if (w.length < 2 || w.length > 40) continue;
+      if (w.length < 2 || w.length > 40 || jeSum(w)) continue;
       var k = kmen(w);
       if (!k) continue;
       out.push(k);
@@ -429,7 +452,7 @@
   var RE_LEX = /[0-9a-záčďéěíňóřšťúůýžäôĺľŕöü]+/g;
   function lexNovy() { return { n: new Map(), s: new Map(), tok: 0 }; }
   function lexPridej(L, text) {
-    var s = String(text || '').toLowerCase(), m;
+    var s = cistyText(text).toLowerCase(), m;
     RE_LEX.lastIndex = 0;
     while ((m = RE_LEX.exec(s))) {
       var w = m[0];
@@ -499,7 +522,7 @@
   function opravyMezer(text, L) {
     L = L || lexAktivni();
     if (!L || !text) return [];
-    var s = String(text).toLowerCase(), m, slova = [];
+    var s = cistyText(text).toLowerCase(), m, slova = [];
     RE_LEX.lastIndex = 0;
     while ((m = RE_LEX.exec(s))) slova.push({ w: m[0], a: m.index, b: m.index + m[0].length });
     if (slova.length < 2) return [];
@@ -2145,7 +2168,7 @@
   /* co dostane model: text + význam okounských pojmů + sdělení obrázku */
   function textProModel(p) {
     if (!p) return '';
-    var t = p.x || '';
+    var t = cistyText(p.x || '').replace(/\s+/g, ' ');
     var opr = textOprav(t);
     if (opr) t += ' (' + opr + ')';
     var g = okoGlosy(p.x || '');
@@ -2460,7 +2483,7 @@
      3 klubech – nic, co by šlo vztáhnout k jednomu člověku.
      ====================================================================== */
   var CMS_BITY = 21, CMS_N = 1 << CMS_BITY;
-  var memy = { cms: null, zmena: 0, cache: null, zaznamu: 0, nacteni: null, fronta: Promise.resolve() };
+  var memy = { cms: null, vol: {}, zmena: 0, cache: null, zaznamu: 0, nacteni: null, fronta: Promise.resolve(), prepocet: null };
   function memyNacti() {
     if (memy.nacteni) return memy.nacteni;
     memy.nacteni = tx('m', 'readonly', function (t) {
@@ -2472,6 +2495,7 @@
       return o;
     }).then(function (o) {
       memy.cms = o.v && o.v.a && o.v.a.length === 2 * CMS_N ? o.v.a : new Uint16Array(2 * CMS_N);
+      memy.vol = o.v && o.v.vol || {};
       memy.zaznamu = o.n || 0;
     }, function () { memy.cms = new Uint16Array(2 * CMS_N); });
     return memy.nacteni;
@@ -2479,19 +2503,29 @@
   function memyUlozNacrt() {
     if (!memy.cms || !memy.zmena) return;
     memy.zmena = 0;
-    tx('m', 'readwrite', function (t) { if (!t) { dbNahradni.m._nacrt = { h: '_nacrt', a: memy.cms }; return; } t.objectStore('m').put({ h: '_nacrt', a: memy.cms }); }).catch(function () { /* nic */ });
+    var z = { h: '_nacrt', a: memy.cms, vol: memy.vol };
+    tx('m', 'readwrite', function (t) { if (!t) { dbNahradni.m._nacrt = z; return; } t.objectStore('m').put(z); }).catch(function () { /* nic */ });
   }
   setInterval(memyUlozNacrt, 60000);
   window.addEventListener('pagehide', memyUlozNacrt);
+  /* Co memem není: odkazy a adresy (youtube.com/watch…) se z textu vyhodí
+     dřív, než se v něm hledají obraty, a obrat nesmí přeskočit konec věty. */
+  var RE_ADRESA = /(?:https?:\/\/|www\.)\S+|[\w.+-]+@[\w-]+\.[\w.]+|\b[\w-]+(?:\.[\w-]+)*\.(?:cz|sk|com|org|net|eu|io|biz|info|de|at|pl|ru|uk|us|fr|it|tv|me|ly|be|gl|to|co|app|dev|gov|edu|html?|php|jpe?g|png|gif)\b(?:\/\S*)?|@[\w-]{2,}/gi;
   var RE_SLOVO_M = /[0-9a-záčďéěíňóřšťúůýžäôĺľŕöü]+/gi;
   function obratyPrispevku(text) {
-    var slova = [], m, t = String(text || '');
+    var slova = [], m, t = String(text || '').replace(RE_ADRESA, ' ¶ ');
     RE_SLOVO_M.lastIndex = 0;
-    while ((m = RE_SLOVO_M.exec(t)) && slova.length < 400) slova.push([bezDiakritiky(m[0].toLowerCase()), m.index, m.index + m[0].length]);
+    var veta = 0, konecPred = 0;
+    while ((m = RE_SLOVO_M.exec(t)) && slova.length < 400) {
+      if (slova.length && /[.!?…¶;:\n()\[\]"„“”«»]/.test(t.slice(konecPred, m.index))) veta++;
+      slova.push([bezDiakritiky(m[0].toLowerCase()), m.index, m.index + m[0].length, veta]);
+      konecPred = m.index + m[0].length;
+    }
     var out = new Map();
     for (var n = 3; n <= 4; n++) {
       for (var i = 0; i + n <= slova.length; i++) {
         var obsah = 0, ok = true, cast = [];
+        if (slova[i + n - 1][3] !== slova[i][3]) continue;          // přes konec věty ne
         for (var j = i; j < i + n; j++) {
           var w = slova[j][0];
           if (w.length > 20 || /^\d+$/.test(w)) { ok = false; break; }
@@ -2500,23 +2534,28 @@
         }
         if (!ok || obsah < 2) continue;
         var klic = cast.join(' ');
-        if (!out.has(klic)) out.set(klic, t.slice(slova[i][1], slova[i + n - 1][2]));
+        if (out.has(klic)) continue;
+        // uzavírá větu? (pointa: „Celá tramvaj zatleskala.“) – spojovací obraty větu neuzavírají
+        var dalsi = slova[i + n], konec = !dalsi || dalsi[3] !== slova[i][3];
+        var predchozi = slova[i - 1], cela = konec && (!predchozi || predchozi[3] !== slova[i][3]);
+        out.set(klic, { f: t.slice(slova[i][1], slova[i + n - 1][2]), konec: konec, cela: cela });
         if (out.size >= 240) return out;
       }
     }
     return out;
   }
-  function memyPrijmi(nove) {
-    if (nove && nove.length && nast.model && !prohl.bezi) { clearTimeout(memyPrijmi.t); memyPrijmi.t = setTimeout(spustProhlubovani, 2000); }
-    if (!nove || !nove.length) return;
+  function memyPrijmi(nove, prepocet) {
+    if (!prepocet && nove && nove.length && nast.model && !prohl.bezi) { clearTimeout(memyPrijmi.t); memyPrijmi.t = setTimeout(spustProhlubovani, 2000); }
+    if (!nove || !nove.length) return memy.fronta;
     var omez = omezene();
     nove = nove.filter(function (p) { return !omez[p.k] && p.x; });
-    if (!nove.length) return;
+    if (!nove.length) return memy.fronta;
     memy.fronta = memy.fronta.then(memyNacti).then(function () {
       var kandidati = new Map();
       nove.forEach(function (p) {
         var rok = new Date(Date.parse(p.t) || 0).getFullYear(), au = hash32('a:' + (p.a || '?')) % 100000;
-        obratyPrispevku(p.x).forEach(function (povrch, klic) {
+        if (rok > 1990) { memy.vol[rok] = (memy.vol[rok] || 0) + 1; memy.zmena++; }
+        obratyPrispevku(p.x).forEach(function (o, klic) {
           var h1 = hash32(klic), h2 = hash32('~' + klic);
           var a = h1 & (CMS_N - 1), b = CMS_N + (h2 & (CMS_N - 1));
           if (memy.cms[a] < 65535) memy.cms[a]++;
@@ -2525,8 +2564,10 @@
           if (Math.min(memy.cms[a], memy.cms[b]) < 3) return;
           var h = 'o' + h1.toString(36) + h2.toString(36).slice(0, 3);
           var k = kandidati.get(h);
-          if (!k) { k = { h: h, f: povrch, n: 0, au: [], kl: [], y: {}, od: Infinity, do: 0, pr: [] }; kandidati.set(h, k); }
+          if (!k) { k = { h: h, f: o.f, n: 0, s: 0, c: 0, au: [], kl: [], y: {}, od: Infinity, do: 0, pr: [] }; kandidati.set(h, k); }
           k.n++;
+          if (o.konec) k.s++;
+          if (o.cela) k.c++;
           if (k.au.indexOf(au) < 0) k.au.push(au);
           if (k.kl.indexOf(p.k) < 0) k.kl.push(p.k);
           k.y[rok] = (k.y[rok] || 0) + 1;
@@ -2542,10 +2583,10 @@
         kandidati.forEach(function (k) {
           function sluc(r) {
             var novy = !r;
-            r = r || { h: k.h, f: k.f, n: 0, au: [], kl: [], y: {}, od: k.od, do: k.do, pr: [] };
+            r = r || { h: k.h, f: k.f, v: 2, n: 0, s: 0, c: 0, au: [], kl: [], y: {}, od: k.od, do: k.do, pr: [] };
             if (novy && memy.zaznamu > 400000) return;        // strop: nové obraty už nepřibírat
             if (novy) memy.zaznamu++;
-            r.n += k.n;
+            r.n += k.n; r.s = (r.s || 0) + k.s; r.c = (r.c || 0) + k.c;
             k.au.forEach(function (a) { if (r.au.length < 16 && r.au.indexOf(a) < 0) r.au.push(a); });
             k.kl.forEach(function (x) { if (r.kl.length < 24 && r.kl.indexOf(x) < 0) r.kl.push(x); });
             Object.keys(k.y).forEach(function (y) { r.y[y] = (r.y[y] || 0) + k.y[y]; });
@@ -2563,6 +2604,49 @@
         });
       });
     }).catch(function () { /* plné úložiště apod. */ });
+    return memy.fronta;
+  }
+  /* Přepočet memů z celé paměti (jednou po aktualizaci na 0.4.6: nové
+     měřítko – pointy, objem po letech, bez adres). Po dávkách, na pozadí. */
+  function memyPrepocitej() {
+    if (memy.prepocet) return memy.prepocet;
+    if (nacti('memy2', false)) return Promise.resolve();
+    memy.stavPrepoctu = { hotovo: 0 };
+    memy.prepocet = memyNacti().then(function () {
+      return tx('m', 'readwrite', function (t) {
+        if (!t) { Object.keys(dbNahradni.m).forEach(function (h) { if (dbNahradni.m[h] && dbNahradni.m[h].au) delete dbNahradni.m[h]; }); return; }
+        t.objectStore('m').openCursor().onsuccess = function (e) {
+          var c = e.target.result; if (!c) return;
+          if (c.value && c.value.au) c.delete();
+          c.continue();
+        };
+      });
+    }).then(function () {
+      memy.cms = new Uint16Array(2 * CMS_N); memy.vol = {}; memy.zaznamu = 0; memy.cache = null; memy.zmena++;
+      var posledni = null;
+      function davka() {
+        return otevriDb().then(function () {
+          if (!db) { var vse = Object.keys(dbNahradni.p).map(function (k) { return dbNahradni.p[k]; }); return memyPrijmi(vse, true).then(function () { return []; }); }
+          return new Promise(function (ok, chyba) {
+            var t = db.transaction('p', 'readonly'), st = t.objectStore('p');
+            var rq = posledni == null ? st.getAll(null, 800) : st.getAll(IDBKeyRange.lowerBound(posledni, true), 800);
+            rq.onsuccess = function () { ok(rq.result || []); };
+            rq.onerror = function () { chyba(rq.error); };
+          });
+        }).then(function (posty) {
+          if (!posty.length) return;
+          posledni = posty[posty.length - 1].id;
+          memy.stavPrepoctu.hotovo += posty.length;
+          if (okno && !okno.hidden && stav.rezim === 'memy') { var st = $('.hbp-memy__prepocet', vysledkyEl); if (st) st.textContent = 'Přepočítávám memy z paměti… ' + cislo(memy.stavPrepoctu.hotovo) + ' příspěvků'; }
+          return memyPrijmi(posty, true).then(function () { return spi(document.hidden ? 60 : 20); }).then(davka);
+        });
+      }
+      return davka();
+    }).then(function () {
+      uloz('memy2', true); memy.cache = null; memyUlozNacrt(); memy.stavPrepoctu = null;
+      if (okno && !okno.hidden && stav.rezim === 'memy') kresliMemy();
+    }, function () { memy.prepocet = null; memy.stavPrepoctu = null; });
+    return memy.prepocet;
   }
   function memyZapomenKlub(slug) {
     memy.cache = null;
@@ -2576,47 +2660,127 @@
       };
     }).catch(function () { /* nic */ });
   }
-  /* Nejživější memy: aspoň 3 autoři, 2 kluby; skóre = rozšíření × délka života,
-     obecné fráze („mám pocit že“) odfiltruje vzácnost slov v živé paměti. */
+  /* Co memem NENÍ: běžná česká spojení a výplňky (spojky, obraty, které
+     zná každá čeština). Bez diakritiky, malými písmeny. */
+  var BEZNE_TXT = 'vzhledem k tomu|na druhou stranu|na druhe strane|v kazdem pripade|na zaklade toho|v souvislosti s|co se tyce|pokud jde o|jde o to|jde o to ze|' +
+    'mam pocit ze|mam dojem ze|myslim si ze|zda se mi ze|nevim jestli|nevim proc|nevim co|ja nevim|to je pravda|to je fakt|to neni pravda|je to tak|' +
+    'to je jedno|je to jedno|je mi jedno|neni to tak|ze je to|ze to je|to je ten|to by bylo|by to bylo|by bylo dobre|bylo by dobre|jak to bylo|jak je to|' +
+    'v tomto pripade|v tom pripade|v kazdem pripade|v pripade ze|za to ze|kvuli tomu|diky tomu|proto ze|tim padem|na konci dne|v podstate|' +
+    'mimo jine|krome toho|navic je|a tak dale|a podobne|a tak|jak se rika|jak rikam|abych pravdu rekl|abych byl upřimny|abych byl uprimny|upřímně řečeno|uprimne receno|' +
+    'dobry den|dobre rano|dobrou noc|hezky den|preji hezky den|diky moc|dekuji moc|moc dekuji|predem dekuji|predem diky|vsem diky|dik za info|diky za info|diky za tip|' +
+    'v dnesni dobe|v posledni dobe|posledni dobou|cas od casu|cim dal tim|cim dal vic|tak jako tak|tak ci tak|na prvni pohled|z nicehoz nic|z niceho nic|' +
+    'na posledni chvili|za kazdou cenu|jednou provzdy|jako obvykle|jako vzdycky|za chvili|pred chvili|pred lety|o tom ze|o to ze|ze by to|ze to neni|' +
+    'neni zac|neni to|to neni|uz jsem|jsem uz|uz to|to uz|je to|to je|jak jsem psal|jak uz jsem psal|jak uz bylo receno|viz vyse|viz nize|' +
+    'na rozdil od|ve srovnani s|ve skutecnosti|na druhou stranu je|coz je|coz neni|tak nejak|nejak tak|tak trochu|trochu jinak|uplne jinak|' +
+    'stejne jako|podobne jako|tak jako|jako treba|treba to|treba jako|napriklad|a co|no a co|no nic|no jo|no tak|tak co|tak jo|' +
+    'kazdy den|kazdy rok|kazdy tyden|den co den|rok co rok|letos v lete|loni v lete|minuly tyden|pristi tyden|minuly rok|pristi rok';
+  var BEZNE = null;
+  function jeBezne(f) {
+    if (!BEZNE) { BEZNE = new Set(BEZNE_TXT.split('|')); FRAZE_TXT.forEach(function (r) { r.split('|').forEach(function (x) { BEZNE.add(bezDiakritiky(x.toLowerCase())); }); }); }
+    var w = bezDiakritiky(f.toLowerCase()).match(/[0-9a-z]+/g) || [];
+    if (!w.length) return true;
+    // obrat je (z větší části) běžné spojení?
+    for (var i = 0; i < w.length; i++) for (var j = w.length; j > i + 1; j--) {
+      if (BEZNE.has(w.slice(i, j).join(' ')) && (j - i) * 3 >= w.length * 2) return true;
+    }
+    return false;
+  }
+  var RE_ADRESNI = /\w[.\/:@]\w|https?|www|\.(cz|com|org|net|sk)\b/i;
+  /* „Memovost“: ne četnost, ale život obratu na Okounu.
+     + rozšíření: lidé a kluby; + pointa: obrat uzavírá větu, často je
+     celá věta / celý příspěvek (memy se říkají jako hláška, spojky ne);
+     + nosné slovo: aspoň jedno slovo je na Okounu vzácné (běžné fráze
+     jsou z běžných slov); + život v čase: vznik (nebyl tu od začátku),
+     vlny a návraty po letech ticha (ne plochá spotřeba jako u spojek);
+     + obměny: stejná kostra s vyměněným slovem („bába nebo sníh“ /
+     „bába nebo déšť“); + okounština (Okopædie).
+     Pryč: adresy a odkazy, běžná česká spojení, obraty bez nosného slova. */
   function memyNejlepsi(X) {
     if (memy.cache) return Promise.resolve(memy.cache);
-    var heap = [];
+    var vse = [];
     var omez = omezene();
-    return otevriDb().then(function () {
+    var L = lexAktivni();
+    return memyNacti().then(otevriDb).then(function () {
       return new Promise(function (ok) {
         function zpracuj(r) {
-          if (!r || r.h === '_nacrt' || !r.au) return;
+          if (!r || !r.au || r.h.charAt(0) === '_') return;
           var kl = r.kl.filter(function (x) { return !omez[x]; });
           if (r.au.length < 3 || kl.length < 3 || r.n < 4) return;
-          var roky = Object.keys(r.y).length, rozpeti = Math.max(1, new Date(r.do).getFullYear() - new Date(r.od).getFullYear() + 1);
-          var spec = 1;
-          if (X && X.N > 500) {
-            var t = tokeny(r.f), idfs = t.map(function (k) { var id = X.slovnik.get(k); return id === undefined ? Math.log(X.N) : idf(X, id); });
-            spec = idfs.length ? idfs.reduce(function (a, b) { return a + b; }, 0) / idfs.length / Math.log(X.N) : 0;
-            if (spec < 0.42) return;
-          }
-          var sk = Math.log(1 + r.n) * Math.sqrt(kl.length) * Math.sqrt(Math.min(r.au.length, 16)) * (0.6 + Math.min(1.4, roky / 4)) * spec;
-          heap.push({ r: r, sk: sk, kl: kl, roky: roky, rozpeti: rozpeti });
+          if (RE_ADRESNI.test(r.f) || jeBezne(r.f)) return;
+          vse.push({ r: r, kl: kl });
         }
         if (!db) { Object.keys(dbNahradni.m).forEach(function (h) { zpracuj(dbNahradni.m[h]); }); return ok(); }
         var t = db.transaction('m', 'readonly');
         t.objectStore('m').openCursor().onsuccess = function (e) {
           var c = e.target.result; if (!c) return;
           zpracuj(c.value);
-          if (heap.length > 600) { heap.sort(function (a, b) { return b.sk - a.sk; }); heap.length = 300; }
+          if (vse.length > 6000) { vse.sort(function (a, b) { return b.r.n * b.kl.length - a.r.n * a.kl.length; }); vse.length = 3000; }
           c.continue();
         };
         t.oncomplete = function () { ok(); };
         t.onerror = function () { ok(); };
       });
     }).then(function () {
-      heap.sort(function (a, b) { return b.sk - a.sk; });
-      // stejné jádro (čtveřice obsahuje trojici) → jen jednou
+      // objem Okouna po letech (kolik příspěvků paměť z kterého roku zná)
+      var vol = memy.vol || {}, rokyVol = Object.keys(vol).map(Number).filter(function (y) { return vol[y] >= 20; }).sort();
+      var prvniRok = rokyVol.length ? rokyVol[0] : 0;
+      // kostry pro obměny: kmeny obsahových slov, jedno nahrazené *
+      var kostry = new Map();
+      vse.forEach(function (m) {
+        m.km = tokeny(m.r.f);
+        if (m.km.length < 2) return;
+        for (var i = 0; i < m.km.length; i++) {
+          var k = m.km.slice(0, i).concat('*', m.km.slice(i + 1)).join(' ');
+          var g = kostry.get(k); if (!g) kostry.set(k, g = new Set());
+          g.add(m.km[i]);
+        }
+      });
+      vse.forEach(function (m) {
+        var r = m.r;
+        // nosné slovo: nejvzácnější obsahové slovo obratu (výskytů na milion slov)
+        var ipm = 1e6;
+        if (L && L.tok > 0) (bezDiakritiky(r.f.toLowerCase()).match(/[0-9a-z]+/g) || []).forEach(function (w) {
+          if (w.length < 3 || STOP[w]) return;
+          ipm = Math.min(ipm, (lexPocet(L, w) + 0.5) / L.tok * 1e6);
+        });
+        // běžná slova (≥ 2000 na milion) → skoro nic, vzácná (≤ 30 na milion) → plná váha
+        var nosne = L && L.tok > 15000 ? Math.max(0.15, Math.min(1.4, (Math.log(1e6 / ipm) - Math.log(500)) / (Math.log(1e6 / 30) - Math.log(500)))) : 1;
+        // pointa: jak často obrat uzavírá větu
+        var pointa = r.v === 2 ? (r.s / r.n) * 0.7 + (r.c / r.n) * 0.6 : 0.4;
+        // život v čase (míra = výskyty / objem roku)
+        var roky = Object.keys(r.y).map(Number).sort(), mira = [], navraty = 0, vlny = 1;
+        if (rokyVol.length >= 3) {
+          rokyVol.forEach(function (y) { mira.push((r.y[y] || 0) / vol[y]); });
+          var aktivni = mira.filter(function (x) { return x > 0; }).length, prum = mira.reduce(function (a, b) { return a + b; }, 0) / mira.length;
+          var max = Math.max.apply(null, mira), ticho = 0, bylo = false;
+          mira.forEach(function (x) { if (x > 0) { if (bylo && ticho >= 2) navraty++; bylo = true; ticho = 0; } else if (bylo) ticho++; });
+          var plochost = aktivni / mira.length;                // spojky jsou všude a pořád stejně
+          var spicka = prum > 0 ? max / prum : 1;
+          vlny = (plochost > 0.8 && spicka < 1.8 ? 0.55 : 1) * (1 + 0.12 * Math.min(4, spicka - 1)) * (1 + 0.25 * Math.min(3, navraty));
+          if (roky.length && roky[0] > prvniRok + 1) vlny *= 1.15;        // má zrod (nebyl tu odjakživa)
+        } else vlny = 0.8 + Math.min(0.6, roky.length / 6);
+        // obměny
+        var obmeny = 0;
+        if (m.km.length >= 2) for (var i = 0; i < m.km.length; i++) {
+          var g = kostry.get(m.km.slice(0, i).concat('*', m.km.slice(i + 1)).join(' '));
+          if (g) obmeny = Math.max(obmeny, g.size - 1);
+        }
+        m.obmeny = obmeny; m.navraty = navraty; m.pointa = pointa;
+        var oko = okoHesla(r.f).length ? 1.5 : 1;
+        m.sk = Math.log(1 + r.n) * Math.sqrt(Math.min(m.kl.length, 30)) * Math.sqrt(Math.min(r.au.length, 16)) *
+          (0.35 + pointa) * nosne * vlny * (1 + 0.2 * Math.min(4, obmeny)) * oko;
+        m.roky = roky.length;
+        m.rozpeti = Math.max(1, new Date(r.do).getFullYear() - new Date(r.od).getFullYear() + 1);
+      });
+      vse.sort(function (a, b) { return b.sk - a.sk; });
+      // stejné jádro (čtveřice obsahuje trojici, stejná kostra) → jen jednou
       var out = [];
       function dvojice(f) { var w = bezDiakritiky(f.toLowerCase()).match(/[0-9a-z]+/g) || [], o = []; for (var i = 0; i + 1 < w.length; i++) o.push(w[i] + ' ' + w[i + 1]); return o; }
-      heap.forEach(function (m) {
-        var d = dvojice(m.r.f);
+      vse.forEach(function (m) {
+        if (out.length >= 150) return;
+        var d = dvojice(m.r.f), km = m.km.join(' ');
         var stejny = out.some(function (o) {
+          if (km && o.km.join(' ') === km) { o.tvary = (o.tvary || 1) + 1; return true; }
           var e = o.dv, spol = d.filter(function (x) { return e.indexOf(x) >= 0; }).length, pomer = m.r.n / o.r.n;
           return spol >= Math.min(d.length, e.length) || (spol >= 1 && pomer > 0.6 && pomer < 1.6);
         });
@@ -2624,7 +2788,7 @@
         m.dv = d;
         out.push(m);
       });
-      memy.cache = out.slice(0, 150);
+      memy.cache = out;
       return memy.cache;
     });
   }
@@ -4320,7 +4484,10 @@
   function kresliMemy() {
     vysledkyEl.textContent = '';
     var box = el('div', 'hbp-pohled');
-    box.appendChild(el('p', 'hbp-uvod', 'Obraty, které na Okounu žijí dlouho a putují mezi kluby. Jen co použili aspoň tři lidé v aspoň třech klubech; bez jmen.'));
+    box.appendChild(el('p', 'hbp-uvod', 'Hlášky a obraty, které na Okounu žijí vlastním životem: vznikly tu, putují mezi kluby, vracejí se po letech a obměňují se. Ne běžné fráze ani odkazy. Jen co použili aspoň tři lidé v aspoň třech klubech; bez jmen.'));
+    var prep = el('p', 'hbp-tise hbp-memy__prepocet');
+    if (!nacti('memy2', false)) { prep.textContent = 'Přepočítávám memy z paměti…'; memyPrepocitej(); }
+    box.appendChild(prep);
     var seznam = el('div', 'hbp-memy'); seznam.appendChild(el('p', 'hbp-tise', 'Počítám…'));
     box.appendChild(seznam);
     vysledkyEl.appendChild(box);
@@ -4335,7 +4502,12 @@
         var hl = el('span', 'hbp-mem__f', '„' + r.f + '“');
         var oko = okoHesla(r.f)[0];
         if (oko) hl.title = oko.h + ': ' + oko.g + ' (Okopædie)';
-        var info = el('small', null, cislo(r.n) + '× · ' + pocetSlovem(x.kl.length, 'klub', 'kluby', 'klubů') + (r.kl.length >= 24 ? '+' : '') + ' · ' + new Date(r.od).getFullYear() + (x.rozpeti > 1 ? '–' + new Date(r.do).getFullYear() : ''));
+        var znaky = [];
+        if (oko) znaky.push('📖 okounština');
+        if (x.navraty) znaky.push('↺ ' + (x.navraty === 1 ? 'vrátil se po letech' : 'vrátil se ' + x.navraty + '×'));
+        if (x.obmeny) znaky.push('✎ ' + pocetSlovem(x.obmeny, 'obměna', 'obměny', 'obměn'));
+        if (x.pointa >= 0.6) znaky.push('❝ hláška');
+        var info = el('small', null, cislo(r.n) + '× · ' + pocetSlovem(x.kl.length, 'klub', 'kluby', 'klubů') + (r.kl.length >= 24 ? '+' : '') + ' · ' + new Date(r.od).getFullYear() + (x.rozpeti > 1 ? '–' + new Date(r.do).getFullYear() : '') + (znaky.length ? ' · ' + znaky.join(' · ') : ''));
         radek.append(hl, sparkline(r.y, od, po), info);
         radek.addEventListener('click', function () {
           // příklady z různých klubů nejdřív do živé paměti, pak hledání
