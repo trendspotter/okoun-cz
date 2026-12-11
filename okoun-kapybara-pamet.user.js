@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara · Paměť (hledání podle významu)
 // @namespace    okoun-kapybara-pamet
-// @version      0.4.4
+// @version      0.4.5
 // @description  Osobní paměť čtenáře Okouna: veřejné kluby, které si přečteš, si prohlížeč pamatuje podle významu – souvislosti napříč kluby, dlouhé memy, synonyma okounštiny. Jen pro tebe, nic nesdílí. chytré hledání ve veřejných klubech uložených v tvém prohlížeči. Navenek obyčejné pole, uvnitř význam (volitelně neuronový model v prohlížeči), okounština z Okopædie a sdělení obrázků. ≈ podobné, ⟿ proměny v čase. Nic neodesílá, kluby s omezeným přístupem vynechává.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -61,6 +61,11 @@
       k Okounu: nejvýš 1 stránka za 2 s, jen v jedné kartě, jen když je
       prohlížeč otevřený, s limitem místa na disku; pak už jen dočítá
       novinky. Kdykoli jde pozastavit ⏸ a paměť smazat.
+  - 0.4.5: "pojem v uvozovkách" se hledá jako celek: slova musí být po
+    sobě (v jakémkoli tvaru, ověří se v textu), jednotlivá slova body
+    nedostanou; k pojmu se přidají obdoby z vestavěného slovníčku
+    ustálených spojení („poslední dobou“ = v poslední době, nedávno…)
+    a model dostane pojem i s obdobami.
   - 0.4.4: rozbité mezery („jduna ve čeři“ = „jdu na večeři“): Paměť si
     z textů vede slovník tvarů a úseky s mezerami na divných místech
     znovu rozdělí na běžná slova; opravená slova připíše k příspěvku
@@ -113,7 +118,7 @@
   if (!/^(localhost$|127\.)/.test(location.hostname) && !document.documentElement.hasAttribute('data-ui-mode')) return;
   window.__hbxPamet = true;
 
-  var VERZE = '0.4.4';
+  var VERZE = '0.4.5';
   var KLIC = 'hbx-pamet-';
   var html = document.documentElement;
   var D = 128;                  // rozměr otisku (vektoru) slova a příspěvku
@@ -269,6 +274,140 @@
     var h = 2166136261;
     for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
     return h >>> 0;
+  }
+
+
+  /* ======================================================================
+     POJEM V UVOZOVKÁCH – "poslední dobou" se hledá jako celek
+     Slova v uvozovkách se nehledají jednotlivě („poslední“ samo nic
+     nepřinese), ale jako pojem: příspěvek musí mít ta slova po sobě
+     (v jakémkoli tvaru: „v poslední době“ = „poslední dobou“, mezi nimi
+     smí být nanejvýš jedno drobné slovo). Shoda se ověří přímo v textu
+     uloženém v paměti. K pojmu Paměť přidá i jeho významové obdoby
+     („nedávno“, „v posledních dnech“) ze slovníčku ustálených spojení
+     a model dostane pojem i s obdobami, takže hledá podle smyslu.
+     ====================================================================== */
+  var FRAZE_TXT = [
+    'poslední dobou|v poslední době|v posledních dnech|v posledních týdnech|v poslední čas|poslední dny|nedávno|posledně|v posledních letech',
+    'čas od času|občas|tu a tam|sem tam|chvílemi|semtam|tuhle a tamhle',
+    'na druhou stranu|na druhé straně|naopak|zato|druhá strana mince',
+    'tak či tak|tak jako tak|v každém případě|každopádně|stejně',
+    'co se týče|pokud jde o|ohledně|vzhledem k|co do',
+    'mimo jiné|kromě jiného|mimochodem|mezi řečí|navíc',
+    'za každou cenu|stůj co stůj|za všech okolností|všemi prostředky',
+    'jednou provždy|jednou pro vždy|nadobro|definitivně|navždy',
+    'k ničemu|na nic|nanic|zbytečné|zbytečný|nepoužitelné',
+    'jako obvykle|jako vždycky|jako vždy|jako obyčejně|tradičně|jak je zvykem',
+    'za chvíli|za chvilku|za moment|brzy|brzo|zakrátko|co nevidět|v dohledné době',
+    'před chvílí|před chvilkou|právě teď|zrovna|nyní|momentálně|v tuto chvíli',
+    'v dnešní době|dnešní doba|v současné době|v současnosti|dneska|dnes|v dnešních časech|současnost',
+    'na první pohled|zdánlivě|napohled|na pohled',
+    'čím dál tím víc|čím dál víc|čím dál více|stále víc|víc a víc|pořád víc|stále více',
+    'z ničeho nic|najednou|náhle|znenadání|bez varování|zčistajasna',
+    'na poslední chvíli|na poslední chvilku|v poslední chvíli|na poslední minutu|na poslední chvilce',
+    'je mi to jedno|je mi to fuk|je mi to šumák|kašlu na to|nezajímá mě to|mám to na háku',
+    'nemám tušení|netuším|nemám páru|nemám šajn|bůhví|kdovíco',
+    'mít pravdu|máš pravdu|má pravdu|souhlasím|přesně tak|svatá pravda',
+    'dávat pozor|dát pozor|dát bacha|dávat bacha|opatrně|pozor na',
+    'v každém případě|rozhodně|určitě|zaručeně|bezpochyby|bez debat',
+    'nakonec|koneckonců|v konečném důsledku|na konci dne|ve finále|nakonec stejně',
+    've skutečnosti|ve skutečnosti ale|ve finále|reálně|doopravdy|ve své podstatě|vlastně',
+    'den co den|každý den|denně|dnes a denně|den za dnem',
+    'rok co rok|každý rok|každoročně|rok za rokem|ročně',
+    'kdysi dávno|před lety|za starých časů|tenkrát|zamlada|kdysi',
+    'jak se říká|jak se praví|jak praví klasik|jak se traduje|podle přísloví',
+    'v kostce|stručně řečeno|zkrátka|ve zkratce|tl;dr|tldr|stručně',
+    'na vlastní oči|na vlastní kůži|osobně|z vlastní zkušenosti|sám jsem zažil',
+    'po čertech|zatraceně|sakra|hrozně|příšerně|děsně'
+  ];
+  var FRAZE_SKUP = null;
+  function kmenyTextu(text) { return tokeny(text); }
+  function frazeSkupiny() {
+    if (FRAZE_SKUP) return FRAZE_SKUP;
+    FRAZE_SKUP = FRAZE_TXT.map(function (r) {
+      return r.split('|').map(function (x) { return { text: x, kmeny: kmenyTextu(x) }; }).filter(function (c) { return c.kmeny.length; });
+    });
+    return FRAZE_SKUP;
+  }
+  /* obdoby pojmu (stejné kmeny v pořadí = stejný pojem) */
+  function obdobyFraze(kmeny) {
+    var klic = kmeny.join(' '), out = [];
+    frazeSkupiny().forEach(function (sk) {
+      if (!sk.some(function (c) { return c.kmeny.join(' ') === klic; })) return;
+      sk.forEach(function (c) { if (c.kmeny.join(' ') !== klic && !out.some(function (o) { return o.kmeny.join(' ') === c.kmeny.join(' '); })) out.push(c); });
+    });
+    return out;
+  }
+  var RE_UVOZ = /(["„“”«»])([^"„“”«»]{1,80})(["“”«»]|$)/g;
+  /* rozdělí dotaz na pojmy v uvozovkách a zbytek */
+  function rozeberUvozovky(t) {
+    var fraze = [], mimo = t.replace(RE_UVOZ, function (m, a, obsah) {
+      var k = kmenyTextu(obsah);
+      if (k.length >= 2) { fraze.push({ text: obsah.trim(), kmeny: k }); return ' '; }
+      return ' ' + obsah + ' ';            // jedno slovo v uvozovkách = prostě slovo
+    }).replace(/\s+/g, ' ').trim();
+    return { fraze: fraze, mimo: mimo };
+  }
+  /* má text ta slova po sobě? (kmeny v pořadí, mezi nimi nanejvýš jedno drobné slovo) */
+  function obsahujeFrazi(text, kmeny) {
+    var s = String(text || '').toLowerCase(), m, j = 0, mezera = 0;
+    var re = /[0-9a-záčďéěíňóřšťúůýžäôĺľŕöü]+|[.!?;:\n]+/g;
+    while ((m = re.exec(s))) {
+      var w = m[0];
+      if (/^[.!?;:\n]+$/.test(w)) { j = 0; mezera = 0; continue; }
+      var k = w.length < 2 ? '' : kmen(w);
+      if (j && k === kmeny[j]) { j++; mezera = 0; if (j === kmeny.length) return true; continue; }
+      if (!k && j) { if (++mezera > 1) { j = 0; mezera = 0; } continue; }
+      j = k === kmeny[0] ? 1 : 0; mezera = 0;
+      if (j === kmeny.length) return true;
+    }
+    return false;
+  }
+  /* příspěvky, které mají všechna slova pojmu (bez ohledu na pořadí) */
+  function prunikFraze(X, ids) {
+    if (!ids.length || ids.some(function (t) { return t === undefined; })) return [];
+    var srt = ids.slice().sort(function (a, b) { return X.pD[a].length - X.pD[b].length; });
+    var ostatni = srt.slice(1).map(function (t) { return new Set(X.pD[t]); });
+    var out = [], vid = new Set();
+    X.pD[srt[0]].forEach(function (d) { if (!vid.has(d) && ostatni.every(function (st) { return st.has(d); })) { vid.add(d); out.push(d); } });
+    return out;
+  }
+  /* ověří shodu pojmu přímo v textech (asynchronně, výsledek do X.frazeOver) */
+  function overFraze(X, seznam) {
+    if (!X.frazeOver) X.frazeOver = new Map();
+    var prace = seznam.filter(function (F) {
+      var z = X.frazeOver.get(F.klic);
+      return F.ids.every(function (t) { return t !== undefined; }) && !(z && z.N === X.N);
+    });
+    return prace.reduce(function (pr, F) {
+      return pr.then(function () {
+        var kand = prunikFraze(X, F.ids).slice(0, 8000);
+        var z = { ano: new Set(), ne: new Set(), N: X.N };
+        if (!kand.length) { X.frazeOver.set(F.klic, z); return; }
+        return dbTexty(kand.map(function (d) { return X.ids[d]; })).then(function (texty) {
+          kand.forEach(function (d) {
+            var p = texty[X.ids[d]];
+            if (!p) return;
+            var t = (p.x || '') + '\n' + textOprav(p.x || '');
+            (obsahujeFrazi(t, F.kmeny) ? z.ano : z.ne).add(d);
+          });
+          X.frazeOver.set(F.klic, z);
+        });
+      });
+    }, Promise.resolve()).catch(function () { /* bez ověření – jen odhad */ });
+  }
+  /* pojmy dotazu i s obdobami: [{klic, kmeny, ids, w, text}] + jednoslovné obdoby */
+  function pojmyDotazu(X) {
+    var fr = [], slova = [], ekv = [];
+    (hq.fraze || []).forEach(function (f) {
+      fr.push({ klic: f.kmeny.join(' '), kmeny: f.kmeny, ids: f.kmeny.map(function (k) { return X.slovnik.get(k); }), w: 1.5, text: f.text });
+      obdobyFraze(f.kmeny).forEach(function (c) {
+        ekv.push(c.text);
+        if (c.kmeny.length === 1) { var t = X.slovnik.get(c.kmeny[0]); if (t !== undefined) slova.push(t); }
+        else fr.push({ klic: c.kmeny.join(' '), kmeny: c.kmeny, ids: c.kmeny.map(function (k) { return X.slovnik.get(k); }), w: 1.1, text: c.text });
+      });
+    });
+    return { fraze: fr, slova: slova, ekv: ekv };
   }
 
   /* ======================================================================
@@ -1673,6 +1812,19 @@
         bm[d] += idfb * f * (k1 + 1) / (f + k1 * (1 - b + b * X.dLen[d] / avg));
       }
     });
+    // pojmy v uvozovkách: body jen za slova po sobě (ověřeno v textu), ne za jednotlivá slova
+    var frazeT = [];
+    (q.fraze || []).forEach(function (F) {
+      var kand = prunikFraze(X, F.ids);
+      if (!kand.length) return;
+      F.ids.forEach(function (t) { if (frazeT.indexOf(t) < 0) frazeT.push(t); });
+      var nP = F.over ? Math.max(1, F.over.ano.size) : kand.length;
+      var idfP = Math.log(1 + (N - nP + 0.5) / (nP + 0.5)) * F.w;
+      kand.forEach(function (d) {
+        var fakt = F.over ? (F.over.ano.has(d) ? 1 : F.over.ne.has(d) ? 0.1 : 0.5) : 0.5;
+        bm[d] += idfP * fakt * (k1 + 1) / (1 + k1 * (1 - b + b * X.dLen[d] / avg));
+      });
+    });
     var vyrazene = new Uint8Array(N);
     if (q.minus) q.minus.forEach(function (t) { X.pD[t].forEach(function (d) { vyrazene[d] = 1; }); });
     if (q.vynech) q.vynech.forEach(function (d) { if (d < N) vyrazene[d] = 1; });
@@ -1719,7 +1871,7 @@
     }
     kandidati.sort(function (a, b2) { return b2[1] - a[1]; });
     kandidati = kandidati.slice(0, 400);
-    return { vysledky: kandidati, terms: terms, qv: qv, neuron: !!ncos };
+    return { vysledky: kandidati, terms: terms.concat(frazeT.filter(function (t) { return terms.indexOf(t) < 0; })), qv: qv, neuron: !!ncos };
   }
   /* proč se příspěvek našel: slova, která nejvíc přispěla */
   function proc(X, d, qv, zvyraznit) {
@@ -3511,7 +3663,9 @@
     // -slovo = vyloučit (skrytá vymoženost pro zkušené)
     var minus = [], t = cely.replace(/(^|\s)-([0-9a-záčďéěíňóřšťúůýž]{2,})/gi, function (m, a, w) { minus.push(w); return a; }).replace(/\s+/g, ' ').trim();
     var stare = hq;
-    hq = { text: t, plus: new Set(), minus: new Set(), minusSlova: minus, navrhy: [], pos: [], neg: new Set(), proud: -1, podobne: null, vysledky: [], proudy: [], ukazano: 30, terms: [], qv: null,
+    var uv = rozeberUvozovky(t);
+    t = t.replace(/["„“”«»]/g, ' ').replace(/\s+/g, ' ').trim();
+    hq = { text: t, textSlova: uv.mimo, fraze: uv.fraze, plus: new Set(), minus: new Set(), minusSlova: minus, navrhy: [], pos: [], neg: new Set(), proud: -1, podobne: null, vysledky: [], proudy: [], ukazano: 30, terms: [], qv: null,
       pise: !!pise, obr: RE_CHCI_OBR.test(t), jenObr: false };
     if (stare && stare.nvText) { hq.nvText = stare.nvText; hq.nvDotaz = stare.nvDotaz; }
     spust(true);
@@ -3549,6 +3703,8 @@
       if (!hq.doplneno) hq.doplneno = rozepsane(X);
       if (neuron && hq.text && hq.nvText !== hq.text) {
         var proModel = hq.doplneno.length ? hq.text.replace(/[0-9a-záčďéěíňóřšťúůýž]+$/i, povrch(X, hq.doplneno[0])) : hq.text;
+        var obd = pojmyDotazu(X).ekv;
+        if (obd.length) proModel += ' (' + obd.slice(0, 6).join(', ') + ')';
         cekej = otisky([dotazProModel(proModel)], true).then(function (r) {
           hq.nvText = hq.text; hq.nvDotaz = normuj(Float32Array.from(r.data.subarray(0, r.dim)));
         }, function () { hq.nvDotaz = null; });
@@ -3567,12 +3723,15 @@
         hq.vyloveno = klic;
         return vylovZHloubky(X, v, aktualniRozsah(), hq.pise ? 120 : 300).then(function (n) { hq.zHloubky = n; }, function () { /* nic */ });
       });
+      // pojmy v uvozovkách: ověřit shodu v textech
+      if (hq.fraze && hq.fraze.length) cekej = cekej.then(function () { if (poradi === spust.n) return overFraze(X, pojmyDotazu(X).fraze); });
       return cekej.then(function () { if (poradi === spust.n) vyhodnot(X, noveNavrhy, neuron); });
     });
   }
   /* rozepsané poslední slovo (při psaní): doplní nejčastější slova, která tak začínají */
   function rozepsane(X) {
-    var posl = hq.pise ? /([0-9a-záčďéěíňóřšťúůýž]{3,})$/i.exec(hq.text) : null;
+    var posl = hq.pise ? /([0-9a-záčďéěíňóřšťúůýž]{3,})$/i.exec(hq.textSlova != null ? hq.textSlova : hq.text) : null;
+    if (posl && hq.fraze && hq.fraze.length && /["„“”«»][^"„“”«»]*$/.test(pole && pole.value || '')) posl = null;   // píše uvnitř uvozovek
     if (!posl) return [];
     var w = posl[1].toLowerCase(), kw = kmen(w);
     if (kw && X.slovnik.get(kw) !== undefined && X.df[X.slovnik.get(kw)] >= 2) return [];
@@ -3622,9 +3781,10 @@
     hq.oko.prime.forEach(function (h) { termyZ(h.s.join(' '), false); });
     // synonyma naučená z Okouna (ke každému slovu dotazu ≤ 2)
     hq.synonyma = [];
-    if (hq.text) {
+    var textSlova = hq.textSlova != null ? hq.textSlova : hq.text;
+    if (textSlova) {
       var videneT = new Set();
-      tokeny(hq.text).forEach(function (k) {
+      tokeny(textSlova).forEach(function (k) {
         var t = X.slovnik.get(k);
         if (t === undefined || videneT.has(t) || X.df[t] < 2) return;
         videneT.add(t);
@@ -3648,7 +3808,12 @@
     var lehce = new Set(hq.navrhy.filter(function (t) { return !hq.plus.has(t) && !hq.minus.has(t); }));
     okoT.forEach(function (t) { if (!hq.minus.has(t)) lehce.add(t); });
     if (hq.podobne) hq.podobne.terms.forEach(function (t) { lehce.add(t); });
-    var q = { text: hq.text, plus: hq.plus, minus: hq.minus, lehce: lehce, stredne: stredne, vektory: vektory, klub: aktualniRozsah(), vynech: vynech, nv: neuron ? vektorDotazuNV(X) : null, obr: hq.obr };
+    // pojmy v uvozovkách (celek) a jejich obdoby
+    var pojmy = pojmyDotazu(X);
+    hq.frazeEkv = pojmy.ekv;
+    pojmy.slova.forEach(function (t) { if (!hq.minus.has(t)) stredne.add(t); });
+    pojmy.fraze.forEach(function (F) { var z = X.frazeOver && X.frazeOver.get(F.klic); F.over = z && z.N === X.N ? z : null; });
+    var q = { text: textSlova, fraze: pojmy.fraze, plus: hq.plus, minus: hq.minus, lehce: lehce, stredne: stredne, vektory: vektory, klub: aktualniRozsah(), vynech: vynech, nv: neuron ? vektorDotazuNV(X) : null, obr: hq.obr };
     var r = hledej(X, q);
     if (noveNavrhy && r.qv) {
       var krome = new Set(r.terms);
@@ -3687,6 +3852,14 @@
       a.title = 'Heslo v Okopædii (pixy.cz/okoun) – otevře se v nové kartě';
       a.append(el('b', null, h.h), document.createTextNode(' ' + h.g));
       radekSlov.appendChild(a); nic = false;
+    });
+    // pojmy v uvozovkách: hledá se celek a jeho obdoby
+    (hq.fraze || []).slice(0, 2).forEach(function (f) {
+      var sp = el('span', 'hbp-mezery');
+      sp.title = 'Slova v uvozovkách se hledají jako jeden pojem (po sobě, v jakémkoli tvaru), ne jednotlivě';
+      var ob = obdobyFraze(f.kmeny).map(function (c) { return c.text; });
+      sp.append(el('span', 'hbp-nap__st', 'pojem'), document.createTextNode(' „' + f.text + '“' + (ob.length ? ' = i ' + ob.slice(0, 5).join(', ') : '')));
+      radekSlov.appendChild(sp); nic = false;
     });
     // dotaz s rozbitými mezerami: jak ho Paměť přečetla
     (hq.mezery || []).slice(0, 2).forEach(function (o) {
