@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Okoun kapybara · Paměť (hledání podle významu)
 // @namespace    okoun-kapybara-pamet
-// @version      0.4.6
+// @version      0.4.7
 // @description  Osobní paměť čtenáře Okouna: veřejné kluby, které si přečteš, si prohlížeč pamatuje podle významu – souvislosti napříč kluby, dlouhé memy, synonyma okounštiny. Jen pro tebe, nic nesdílí. chytré hledání ve veřejných klubech uložených v tvém prohlížeči. Navenek obyčejné pole, uvnitř význam (volitelně neuronový model v prohlížeči), okounština z Okopædie a sdělení obrázků. ≈ podobné, ⟿ proměny v čase. Nic neodesílá, kluby s omezeným přístupem vynechává.
 // @match        https://kapybara.okoun.cz/*
 // @match        https://www.okoun.cz/*
@@ -61,6 +61,11 @@
       k Okounu: nejvýš 1 stránka za 2 s, jen v jedné kartě, jen když je
       prohlížeč otevřený, s limitem místa na disku; pak už jen dočítá
       novinky. Kdykoli jde pozastavit ⏸ a paměť smazat.
+  - 0.4.7: z indexu i memů pryč HTML značky a entity (&nbsp;…), čáry
+    a řady znaků (-----, *****, ======), natažená písmena a opakované
+    slabiky („Jóóóóó“ = „Jó“, „hahahaha“ = „haha“). Nové tlačítko
+    ⚙ Údržba → 🧹 Přepočítat memy a slovník; po aktualizaci se memy
+    jednou přepočítají samy.
   - 0.4.6: chytřejší Memy – ne četnost, ale „memovost“: pryč adresy a
     odkazy a běžná česká spojení („vzhledem k tomu“); váží se pointa
     (obrat uzavírá větu = hláška), nosné vzácné slovo, zrod, vlny
@@ -124,7 +129,7 @@
   if (!/^(localhost$|127\.)/.test(location.hostname) && !document.documentElement.hasAttribute('data-ui-mode')) return;
   window.__hbxPamet = true;
 
-  var VERZE = '0.4.6';
+  var VERZE = '0.4.7';
   var KLIC = 'hbx-pamet-';
   var html = document.documentElement;
   var D = 128;                  // rozměr otisku (vektoru) slova a příspěvku
@@ -259,8 +264,19 @@
      („youtube.com/watch?v=dQw4w9WgXcQ“ → „youtube“), e-maily a @přezdívky
      pryč; kódy a ID (písmena smíchaná s číslicemi) se neindexují. */
   var RE_ADR_INDEX = /(?:https?:\/\/)?(?:www\.)?((?:[\w-]+\.)*([\w-]+)\.(?:cz|sk|com|org|net|eu|io|biz|info|de|at|pl|ru|uk|us|fr|it|tv|me|ly|be|gl|to|co|app|dev|gov|edu))\b(?:[\/?#]\S*)?|https?:\/\/\S+|[\w.+-]+@[\w-]+\.[\w.]+|(^|\s)@[\w-]{2,}/gi;
+  /* Šum pryč: HTML kód a entity, oddělovací čáry a ASCII art (řady
+     ne-písmen), přehnaně opakované znaky a slabiky zkrátí na běžný tvar
+     („!!!!!!“ → „!“, „jóóóóó“ → „jó“, „hahahaha“ → „haha“). */
+  var RE_HTML = /<\/?[a-z!][^<>]{0,300}>|&(?:[a-z]{2,8}|#\d{2,6}|#x[0-9a-f]{2,5});/gi;
+  var RE_CARY = /[^\s0-9a-zA-ZáčďéěíňóřšťúůýžäôĺľŕöüÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]{4,}/g;
+  var RE_OPAK_ZNAK = /([^\s0-9])\1{2,}/g;
+  var RE_OPAK_SLAB = /([a-záčďéěíňóřšťúůýž]{1,3}?)\1{2,}/gi;
+  function odsumuj(t) {
+    return String(t || '').replace(RE_HTML, ' ').replace(RE_CARY, function (m) { return /[.!?…]/.test(m) ? '. ' : ' '; })
+      .replace(RE_OPAK_ZNAK, '$1').replace(RE_OPAK_SLAB, '$1$1');
+  }
   function cistyText(t) {
-    t = String(t || '');
+    t = odsumuj(t);
     if (t.indexOf('.') < 0 && t.indexOf('@') < 0 && t.indexOf('://') < 0) return t;
     return t.replace(RE_ADR_INDEX, function (m, host, jmeno, mez) {
       if (jmeno && !/@/.test(m)) return ' ' + jmeno + ' ';
@@ -2513,7 +2529,7 @@
   var RE_ADRESA = /(?:https?:\/\/|www\.)\S+|[\w.+-]+@[\w-]+\.[\w.]+|\b[\w-]+(?:\.[\w-]+)*\.(?:cz|sk|com|org|net|eu|io|biz|info|de|at|pl|ru|uk|us|fr|it|tv|me|ly|be|gl|to|co|app|dev|gov|edu|html?|php|jpe?g|png|gif)\b(?:\/\S*)?|@[\w-]{2,}/gi;
   var RE_SLOVO_M = /[0-9a-záčďéěíňóřšťúůýžäôĺľŕöü]+/gi;
   function obratyPrispevku(text) {
-    var slova = [], m, t = String(text || '').replace(RE_ADRESA, ' ¶ ');
+    var slova = [], m, t = odsumuj(String(text || '').replace(RE_ADRESA, ' ¶ '));
     RE_SLOVO_M.lastIndex = 0;
     var veta = 0, konecPred = 0;
     while ((m = RE_SLOVO_M.exec(t)) && slova.length < 400) {
@@ -2610,7 +2626,7 @@
      měřítko – pointy, objem po letech, bez adres). Po dávkách, na pozadí. */
   function memyPrepocitej() {
     if (memy.prepocet) return memy.prepocet;
-    if (nacti('memy2', false)) return Promise.resolve();
+    if (nacti('memy3', false)) return Promise.resolve();
     memy.stavPrepoctu = { hotovo: 0 };
     memy.prepocet = memyNacti().then(function () {
       return tx('m', 'readwrite', function (t) {
@@ -2643,7 +2659,7 @@
       }
       return davka();
     }).then(function () {
-      uloz('memy2', true); memy.cache = null; memyUlozNacrt(); memy.stavPrepoctu = null;
+      uloz('memy3', true); memy.cache = null; memyUlozNacrt(); memy.stavPrepoctu = null;
       if (okno && !okno.hidden && stav.rezim === 'memy') kresliMemy();
     }, function () { memy.prepocet = null; memy.stavPrepoctu = null; });
     return memy.prepocet;
@@ -4486,7 +4502,7 @@
     var box = el('div', 'hbp-pohled');
     box.appendChild(el('p', 'hbp-uvod', 'Hlášky a obraty, které na Okounu žijí vlastním životem: vznikly tu, putují mezi kluby, vracejí se po letech a obměňují se. Ne běžné fráze ani odkazy. Jen co použili aspoň tři lidé v aspoň třech klubech; bez jmen.'));
     var prep = el('p', 'hbp-tise hbp-memy__prepocet');
-    if (!nacti('memy2', false)) { prep.textContent = 'Přepočítávám memy z paměti…'; memyPrepocitej(); }
+    if (!nacti('memy3', false)) { prep.textContent = 'Přepočítávám memy z paměti…'; memyPrepocitej(); }
     box.appendChild(prep);
     var seznam = el('div', 'hbp-memy'); seznam.appendChild(el('p', 'hbp-tise', 'Počítám…'));
     box.appendChild(seznam);
@@ -4761,6 +4777,20 @@
       dbSmazOtisky().then(function () { if (I) { I.NV = null; I.nvNorm = null; I.nvKap = 0; I.ndim = 0; I.nvN = 0; } smazO.textContent = '✓ smazáno'; prekresliPaticku(); });
     });
     nastPanel.appendChild(smazO);
+    nastPanel.appendChild(el('h3', null, 'Údržba'));
+    nastPanel.appendChild(el('p', null, 'Paměť se při každém otevření skládá znovu z uložených příspěvků, takže vylepšené čištění textu platí hned. Memy a slovník pro rozbité mezery se ale počítají průběžně – tímhle je přepočítáš znovu z toho, co máš v paměti (příspěvky zůstanou).'));
+    var precisti = tlac('hbp__tl', '🧹 Přepočítat memy a slovník', 'Spočítat memy a slovník znovu z uložených příspěvků', function () {
+      precisti.disabled = true; precisti.textContent = '🧹 Přepočítávám…';
+      tx('m', 'readwrite', function (t) { if (t) t.objectStore('m').delete('_lex'); else if (dbNahradni && dbNahradni.m) delete dbNahradni.m._lex; })
+        .catch(function () {}).then(function () {
+          LEXB = null; LEX = null; I = null;
+          uloz('memy3', false); memy.prepocet = null; memy.cache = null;
+          return memyPrepocitej();
+        }).then(function () { return pripravIndex(); })
+        .then(function () { precisti.textContent = '✓ přepočítáno'; precisti.disabled = false; prekresliPaticku(); },
+          function () { precisti.textContent = 'Nepodařilo se – zkus to znovu'; precisti.disabled = false; });
+    });
+    nastPanel.appendChild(precisti);
     nastPanel.appendChild(el('h3', null, 'Nastavení'));
     nastPanel.appendChild(zaskrt('Pamatovat si, co čtu ve veřejných klubech', 'pamatovat'));
     nastPanel.appendChild(zaskrt('Tlačítko ≈ (podobné) u příspěvků', 'cipy', cipy));
